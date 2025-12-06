@@ -6,7 +6,7 @@ export default function EventDetails() {
     const params = useLocalSearchParams<{
         id: string;
         title: string;
-        icon: string;
+        icon: React.ComponentProps<typeof Feather>['name'];
         description: string;
         event_creator: string;
         event_creator_num_stars: string;
@@ -24,18 +24,18 @@ export default function EventDetails() {
             }}/>
             <View style={styles.eventDetailsContainer}>
                 <View style={styles.eventTitleContainer}>
-                    <Text style={styles.eventTitle}>{params.title}</Text>
+                    <Text numberOfLines={4} adjustsFontSizeToFit style={styles.eventTitle}>{params.title}</Text>
                     <Feather name={params.icon as any} size={30} color="#080808ff" />
                 </View>
 
-                <Text style={styles.eventDescriptionHeader}>Description</Text>
-                <Text style={styles.eventDescriptionText}>{params.description}</Text>
+                <Text numberOfLines={4} adjustsFontSizeToFit style={styles.eventDescriptionHeader}>Description</Text>
+                <Text adjustsFontSizeToFit style={styles.eventDescriptionText}>{params.description}</Text>
 
                 <View style={styles.separator} />
 
-                <View style={styles.organizerSection}>
-                    <Text style={styles.organizerText}>Event organized by:</Text>
-                    <Text style={styles.organizerName}>{params.event_creator} ({Number(params.event_creator_num_stars)} ⭐)</Text>
+                <View style={styles.eventCreatorSection}>
+                    <Text style={styles.eventCreatorText}>Event organized by:</Text>
+                    <Text style={styles.eventCreatorName}>{params.event_creator} ({Number(params.event_creator_num_stars)} ⭐)</Text>
                 </View>
 
                 <View style={styles.separator} />
@@ -82,8 +82,8 @@ const styles = StyleSheet.create({
     },
     eventTitle: {
         color: "#111827",
-        fontSize: 30,
         fontWeight: "800",
+        fontSize: 28,
     },
     eventDetailsContainer: {
         flex: 1,
@@ -103,16 +103,16 @@ const styles = StyleSheet.create({
         marginBottom: 18,
         color: "#111827",
     },
-    organizerSection: {
+    eventCreatorSection: {
         marginBottom: 8
     },
-    organizerText: {
+    eventCreatorText: {
         fontSize: 20,
         fontWeight: "700",
         textAlign: "center",
         color: "#111827",
     },
-    organizerName: {
+    eventCreatorName: {
         fontSize: 20,
         fontWeight: "600",
         textAlign: "center",

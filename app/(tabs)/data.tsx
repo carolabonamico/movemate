@@ -9,6 +9,8 @@ export type Event = {
     time: string;
     num_participants: number;
     maximum_num_participants: number;
+    reviewed: boolean;
+    reviewScore: number;
 };
 
 export const upcomingEvents: Event[] = [
@@ -23,6 +25,8 @@ export const upcomingEvents: Event[] = [
         time: "Friday, 6:00 AM",
         num_participants: 5,
         maximum_num_participants: 15,
+        reviewed: false,
+        reviewScore: -1,
     },
     {
         id: 2,
@@ -31,10 +35,12 @@ export const upcomingEvents: Event[] = [
         description: "Group study session for upcoming exams.",
         event_creator: "Paula",
         event_creator_num_stars: 4.2,
-        location: "Paula’s House",
+        location: "Paula's House",
         time: "Wednesday, 10:00 AM",
         num_participants: 3,
         maximum_num_participants: 8,
+        reviewed: false,
+        reviewScore: -1,
     },
     {
         id: 3,
@@ -43,10 +49,12 @@ export const upcomingEvents: Event[] = [
         description: "Casual evening aperitif with friends.",
         event_creator: "Aldo",
         event_creator_num_stars: 4.8,
-        location: "Aldo’s Bakery",
+        location: "Aldo's Bakery",
         time: "Sunday, 5:30 PM",
         num_participants: 7,
         maximum_num_participants: 20,
+        reviewed: false,
+        reviewScore: -1,
     },
     {
         id: 4,
@@ -59,18 +67,22 @@ export const upcomingEvents: Event[] = [
         time: "Saturday, 11:00 PM",
         num_participants: 18,
         maximum_num_participants: 50,
+        reviewed: false,
+        reviewScore: -1,
     },
     {
         id: 5,
         title: "Dinner",
         icon: "coffee",
         description: "Potluck dinner—bring your favorite dish.",
-        event_creator: "Mirko",
+        event_creator: "Mattia",
         event_creator_num_stars: 4.1,
-        location: "Mirko’s House",
+        location: "Mirko's House",
         time: "Monday, 7:00 PM",
         num_participants: 6,
         maximum_num_participants: 12,
+        reviewed: false,
+        reviewScore: -1,
     },
     {
         id: 6,
@@ -83,6 +95,8 @@ export const upcomingEvents: Event[] = [
         time: "Sunday, 8:00 PM",
         num_participants: 4,
         maximum_num_participants: 8,
+        reviewed: false,
+        reviewScore: -1,
     },
     {
         id: 7,
@@ -95,6 +109,8 @@ export const upcomingEvents: Event[] = [
         time: "Saturday, 6:00 PM",
         num_participants: 8,
         maximum_num_participants: 12,
+        reviewed: false,
+        reviewScore: -1,
     },
     {
         id: 8,
@@ -107,6 +123,8 @@ export const upcomingEvents: Event[] = [
         time: "Thursday, 7:30 PM",
         num_participants: 12,
         maximum_num_participants: 30,
+        reviewed: false,
+        reviewScore: -1,
     },
     {
         id: 9,
@@ -119,6 +137,8 @@ export const upcomingEvents: Event[] = [
         time: "Tuesday, 6:30 PM",
         num_participants: 10,
         maximum_num_participants: 25,
+        reviewed: false,
+        reviewScore: -1,
     },
     {
         id: 10,
@@ -131,6 +151,8 @@ export const upcomingEvents: Event[] = [
         time: "Friday, 8:00 PM",
         num_participants: 9,
         maximum_num_participants: 16,
+        reviewed: false,
+        reviewScore: -1,
     },
 ];
 
@@ -146,6 +168,8 @@ export const pastEvents: Event[] = [
         time: "27 Nov, 2:30 PM",
         num_participants: 2,
         maximum_num_participants: 4,
+        reviewed: false,
+        reviewScore: -1,
     },
     {
         id: 12,
@@ -158,6 +182,8 @@ export const pastEvents: Event[] = [
         time: "24 Nov, 8:00 PM",
         num_participants: 7,
         maximum_num_participants: 15,
+        reviewed: true,
+        reviewScore: 5,
     },
     {
         id: 13,
@@ -170,6 +196,8 @@ export const pastEvents: Event[] = [
         time: "1 Dec, 9:00 PM",
         num_participants: 5,
         maximum_num_participants: 10,
+        reviewed: false,
+        reviewScore: -1,
     },
     {
         id: 14,
@@ -182,6 +210,8 @@ export const pastEvents: Event[] = [
         time: "1 Dec, 9:00 PM",
         num_participants: 5,
         maximum_num_participants: 10,
+        reviewed: false,
+        reviewScore: -1,
     },
     {
         id: 15,
@@ -194,6 +224,8 @@ export const pastEvents: Event[] = [
         time: "1 Dec, 9:00 PM",
         num_participants: 5,
         maximum_num_participants: 10,
+        reviewed: false,
+        reviewScore: -1,
     },
     {
         id: 16,
@@ -206,6 +238,8 @@ export const pastEvents: Event[] = [
         time: "1 Dec, 9:00 PM",
         num_participants: 5,
         maximum_num_participants: 10,
+        reviewed: false,
+        reviewScore: -1,
     },
     {
         id: 17,
@@ -218,5 +252,7 @@ export const pastEvents: Event[] = [
         time: "1 Dec, 9:00 PM",
         num_participants: 5,
         maximum_num_participants: 10,
+        reviewed: false,
+        reviewScore: -1,
     },
 ]

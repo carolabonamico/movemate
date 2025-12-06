@@ -1,8 +1,10 @@
-import EventCard from "@/assets/components/event-card";
+import { EventCard } from "@/assets/components/event-card";
+import { Feather } from "@expo/vector-icons";
 import { Link, useRouter } from "expo-router";
-import React, { useMemo } from "react";
+import React, { useContext, useMemo } from "react";
 import { FlatList, Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { UserContext } from "../_layout";
 import type { Event } from "./data";
 import { upcomingEvents } from "./data";
 
@@ -13,6 +15,8 @@ export default function Home() {
   const columns = useMemo(() => toColumns(upcomingEvents, 2), [upcomingEvents]);
 
   const router = useRouter();
+
+  const user = useContext(UserContext);
 
   const onEventPress = (e: Event) => {
     router.push({
@@ -33,42 +37,51 @@ export default function Home() {
   };
 
   return (
-    <SafeAreaView style={styles.home_container}>
+    <SafeAreaView style={styles.homeContainer}>
 
-      <View style={styles.checkin_card}>
-        <Text style={styles.checkin_text}>How are you feeling today?</Text>
+      <View style={styles.checkinCard}>
+        <Text style={styles.checkinText}>How are you feeling today?</Text>
         <Link href="/map" asChild>
-          <Pressable style={styles.checkin_button}>
-            <Text numberOfLines={2} style={styles.checkin_buttonText}>Check-in to see suggested events</Text>
+          <Pressable style={styles.checkinButton}>
+            <Text numberOfLines={2} style={styles.checkinButtonText}>Check-in to see suggested events</Text>
           </Pressable>
         </Link>
-        <View style={styles.checkin_streak_container}>
-          <Text style={styles.checkin_streak_text}>Your move streak: 8 days!</Text>
+        <View style={styles.checkinStreakContainer}>
+          <Text style={styles.checkinStreakText}>Your move streak: 8 days!</Text>
           <Image source={require("../../assets/images/flame-icon.png")} style={{ marginLeft: 3 }}/>
         </View>
       </View>
 
-      <Text style={styles.upcoming_events_header}>Upcoming Events</Text>
+      <Text style={styles.upcomingEventsHeader}>Upcoming Events</Text>
       <FlatList data={columns} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.flatlist} keyExtractor={(_, i) => `col-${i}`} renderItem={({ item: col }) => (
-          <View style={styles.upcoming_events_list}>
+          <View style={styles.upcomingEventsList}>
             {col.map((event) => (
-              <EventCard
-                key={event.id}
-                title={event.title}
-                icon={event.icon as any}
-                time={event.time}
-                location={event.location}
-                onPress={() => onEventPress(event)}
-                variant="upcoming"
-              />
+              <View key={event.id} style={styles.upcomingEventCardContainer}>
+                  {user === event.event_creator && (
+                    <View style={styles.creatorBadge}>
+                      <Feather name="user-check" size={20} color="#111827" />
+                    </View>
+                  )}
+                  <EventCard
+                    key={event.id}
+                    title={event.title}
+                    icon={event.icon as any}
+                    event_creator={event.event_creator}
+                    event_creator_num_stars={String(event.event_creator_num_stars)}
+                    time={event.time}
+                    location={event.location}
+                    onPress={() => onEventPress(event)}
+                    variant="upcoming"
+                  />
+              </View>
             ))}
           </View>
       )}/>
 
-      <Text style={styles.past_events_header}>You have partecipated to:</Text>
+      <Text style={styles.pastEventsHeader}>You have partecipated to:</Text>
       <Link href="/past-events" asChild>
-          <Pressable style={styles.pastEvents_button}>
-            <Text style={styles.pastEvents_buttonText}>2 events!</Text>
+          <Pressable style={styles.pastEventsButton}>
+            <Text style={styles.pastEventsButtonText}>2 events!</Text>
           </Pressable>
       </Link>
     </SafeAreaView>
@@ -76,13 +89,13 @@ export default function Home() {
 }
 
 const styles = StyleSheet.create({
-  home_container: {
+  homeContainer: {
     flex: 1,
     backgroundColor: "#528E5A",
     alignItems: "center",
     padding: 20,
   },
-  checkin_card: {
+  checkinCard: {
     width: "90%",
     backgroundColor: "#F2C57C",
     padding: 24,
@@ -94,12 +107,12 @@ const styles = StyleSheet.create({
     minHeight: 220,
     justifyContent: "space-between",
   },
-  checkin_text: {
+  checkinText: {
     color: "#111827",
     fontSize: 18,
     fontWeight: "800",
   },
-  checkin_button: {
+  checkinButton: {
     backgroundColor: "#DDAE7E",
     paddingVertical: 12,
     paddingHorizontal: 16,
@@ -107,53 +120,179 @@ const styles = StyleSheet.create({
     alignSelf: "center",
     marginVertical: 8,
   },
-  checkin_buttonText: {
+  checkinButtonText: {
     color: "#111827",
     fontSize: 18,
     fontWeight: "800",
     textAlign: "center",
   },
-  checkin_streak_container: {
+  checkinStreakContainer: {
     flexDirection: "row",
     alignItems: "center",
   },
-  checkin_streak_text: {
+  checkinStreakText: {
     color: "#111827",
     fontSize: 16,
     fontWeight: "600",
   },
-  upcoming_events_header: {
+  upcomingEventsHeader: {
     fontSize: 22,
     fontWeight: "700",
     marginTop: 12,
     alignSelf: "center",
+  },
+  upcomingEventCardContainer: {
+    position: "relative",
+  },
+  creatorBadge: {
+    position: "absolute",
+    top: -8,
+    right: -8,
+    backgroundColor: "#E15554",
+    padding: 4,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "#111827",
+    zIndex: 1,
   },
   flatlist: {
     paddingVertical: 8,
     paddingLeft: 4,
     paddingRight: 16,
   },
-  upcoming_events_list: {
+  upcomingEventsList: {
     marginRight: 12,
     gap: 12,
     justifyContent: "flex-start",
   },
-  past_events_header: {
+  pastEventsHeader: {
     fontSize: 20,
     fontWeight: "700",
     marginTop: 24,
     alignSelf: "center",
   },
-  pastEvents_button: {
+  pastEventsButton: {
     backgroundColor: "#DDAE7E",
     paddingVertical: 12,
     paddingHorizontal: 16,
     borderRadius: 30,
     marginTop: 12,
   },
-  pastEvents_buttonText: {
+  pastEventsButtonText: {
     color: "#111827",
     fontSize: 22,
     fontWeight: "800",
+  },
+  card: {
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "#25292e",
+    overflow: "hidden",
+    padding: 12,
+  },
+  top: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    justifyContent: "space-between",
+    gap: 8,
+    minHeight: 50,
+  },
+  iconContainer: {
+    paddingTop: 2,
+    minWidth: 24,
+    alignItems: "center",
+  },
+  title: {
+    color: "#111827",
+    fontSize: 18,
+    fontWeight: "700",
+    textAlign: "left",
+    flex: 1,
+  },
+  divider: {
+    height: 1,
+    backgroundColor: "#111827",
+    marginVertical: 8,
+  },
+  bottom: {
+    gap: 6,
+  },
+  row: {
+    flexDirection: "row",
+    gap: 8,
+  },
+  details: {
+    color: "#111827",
+    fontSize: 12,
+    fontStyle: "italic",
+    fontWeight: "600",
+    flex: 1,
+  },
+  cardPressed: {
+    opacity: 0.75,
+  },
+  upcomingEventsCard: {
+    width: 180,
+    minHeight: 160,
+    backgroundColor: "#F2C57C",
+  },
+  upcomingEventsTop: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 8,
+    minHeight: 60,
+  },
+  upcomingEventsTitle: {
+    color: "#111827",
+    fontSize: 20,
+    fontWeight: "700",
+    lineHeight: 24,
+  },
+  upcomingEventsIconContainer: {
+    marginRight: 8,
+  },
+  upcomingEventsBottom: {
+    gap: 8,
+  },
+  upcomingEventsDetails: {
+    color: "#111827",
+    fontSize: 12,
+    fontStyle: "italic",
+    fontWeight: "600"
+  },
+  pastEventsCard: {
+    width: "100%",
+    minHeight: 120,
+    backgroundColor: "#F2C57C",
+    marginBottom: 16,
+  },
+  pastEventsTop: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 8,
+    minHeight: 50,
+  },
+  pastEventsTitle: {
+    color: "#111827",
+    fontSize: 30,
+    fontWeight: "700",
+    lineHeight: 34,
+  },
+  pastEventsIconContainer: {
+    marginRight: 8,
+  },
+  pastEventsBottom: {
+    gap: 8,
+  },
+  pastEventsRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+  },
+  pastEventsDetails: {
+    color: "#111827",
+    fontSize: 12,
+    fontStyle: "italic",
+    fontWeight: "600"
   },
 });

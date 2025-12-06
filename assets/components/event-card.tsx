@@ -1,26 +1,32 @@
 import { Feather } from "@expo/vector-icons";
 import { Pressable, StyleSheet, Text, TextStyle, View, ViewStyle } from "react-native";
 
-type CardVariant = 'upcoming' | 'past' | 'default';
+type CardVariant = 'upcoming' | 'past';
 
 type Props = {
     title: string;
-    icon: React.ComponentProps<typeof Feather>["name"];
-    time: string;
+    icon: React.ComponentProps<typeof Feather>['name'];
+    event_creator: string;
+    event_creator_num_stars: string;
     location: string;
+    time: string;
+    reviewed?: boolean;
     onPress?: () => void;
-    variant?: CardVariant;
+    variant: CardVariant;
     style?: ViewStyle;
+    topStyle?: ViewStyle;
     titleStyle?: TextStyle;
+    iconContainerStyle?: ViewStyle;
+    bottomStyle?: ViewStyle;
     detailsStyle?: TextStyle;
 };
 
-export default function EventCard({ title, icon, time, location, onPress, variant = 'default', style, titleStyle, detailsStyle}: Props) {
+export function EventCard({ title, icon, event_creator, event_creator_num_stars, time, location, reviewed, onPress, variant, style, topStyle, titleStyle, iconContainerStyle, bottomStyle, detailsStyle}: Props) {
     const variantStyles = getVariantStyles(variant);
 
     return (
-        <Pressable 
-            onPress={onPress} 
+        <Pressable
+            onPress={onPress}
             style={({ pressed }) => [
                 styles.card,
                 variantStyles.card,
@@ -28,26 +34,37 @@ export default function EventCard({ title, icon, time, location, onPress, varian
                 pressed && styles.cardPressed
             ]}
         >
-            <View style={styles.top}>
-                <Text 
-                    numberOfLines={2} 
+            <View style={[styles.top, variantStyles.top, topStyle]}>
+                <Text
+                    numberOfLines={2}
                     ellipsizeMode="tail"
                     style={[styles.title, variantStyles.title, titleStyle]}
                 >
                     {title}
                 </Text>
-                <View style={styles.iconContainer}>
+                <View style={[styles.iconContainer, variantStyles.iconContainer, iconContainerStyle]}>
                     <Feather name={icon} size={variantStyles.iconSize} color={variantStyles.iconColor} />
                 </View>
             </View>
 
             <View style={styles.divider} />
 
-            <View style={styles.bottom}>
+            <View style={[styles.bottom, variantStyles.bottom, bottomStyle]}>
+                { variant === 'past' && (
+                    <View style={styles.pastEventsRow}>
+                        <Text
+                            style={[styles.details, variantStyles.details, detailsStyle]}
+                        >
+                            Organized by: {event_creator} - {event_creator_num_stars}
+                        </Text>
+                        <Feather name="star" size={15} color="#111827" />
+                    </View>
+                )}
+
                 <View style={styles.row}>
                     <Feather name="clock" size={15} color="#111827" />
-                    <Text 
-                        style={[styles.details, variantStyles.details, detailsStyle]} 
+                    <Text
+                        style={[styles.details, variantStyles.details, detailsStyle]}
                         numberOfLines={1}
                         ellipsizeMode="tail"
                     >
@@ -56,8 +73,8 @@ export default function EventCard({ title, icon, time, location, onPress, varian
                 </View>
                 <View style={styles.row}>
                     <Feather name="map-pin" size={15} color="#111827" />
-                    <Text 
-                        style={[styles.details, variantStyles.details, detailsStyle]} 
+                    <Text
+                        style={[styles.details, variantStyles.details, detailsStyle]}
                         numberOfLines={1}
                         ellipsizeMode="tail"
                     >
@@ -73,26 +90,24 @@ function getVariantStyles(variant: CardVariant) {
     switch (variant) {
         case 'upcoming':
             return {
-                card: styles.upcoming_events_card,
-                title: styles.upcoming_events_title,
-                details: styles.upcoming_events_details,
-                iconSize: 40,
+                card: styles.upcomingEventsCard,
+                top: styles.upcomingEventsTop,
+                title: styles.upcomingEventsTitle,
+                iconContainer: styles.upcomingEventsIconContainer,
+                bottom: styles.upcomingEventsBottom,
+                details: styles.upcomingEventsDetails,
+                iconSize: 45,
                 iconColor: "#111827",
             };
         case 'past':
             return {
-                card: styles.past_events_card,
-                title: styles.past_events_title,
-                details: styles.past_events_details,
-                iconSize: 40,
-                iconColor: "#111827",
-            }
-        default:
-            return {
-                card: styles.default_card,
-                title: {},
-                details: {},
-                iconSize: 24,
+                card: styles.pastEventsCard,
+                top: styles.pastEventsTop,
+                title: styles.pastEventsTitle,
+                iconContainer: styles.pastEventsIconContainer,
+                bottom: styles.pastEventsBottom,
+                details: styles.pastEventsDetails,
+                iconSize: 50,
                 iconColor: "#111827",
             };
     }
@@ -124,7 +139,6 @@ const styles = StyleSheet.create({
         fontWeight: "700",
         textAlign: "left",
         flex: 1,
-        lineHeight: 22,
     },
     divider: {
         height: 1,
@@ -136,7 +150,6 @@ const styles = StyleSheet.create({
     },
     row: {
         flexDirection: "row",
-        alignItems: "center",
         gap: 8,
     },
     details: {
@@ -144,42 +157,70 @@ const styles = StyleSheet.create({
         fontSize: 12,
         fontStyle: "italic",
         fontWeight: "600",
-        flex: 1,
     },
     cardPressed: {
         opacity: 0.75,
     },
-    default_card: {
-        backgroundColor: "#F2C57C",
-    },
-    upcoming_events_card: {
+    upcomingEventsCard: {
         width: 180,
         minHeight: 160,
         backgroundColor: "#F2C57C",
     },
-    upcoming_events_title: {
+    upcomingEventsTop: {
+        flexDirection: "row",
+        alignItems: "flex-start",
+        gap: 8,
+        minHeight: 60,
+    },
+    upcomingEventsTitle: {
         color: "#111827",
         fontSize: 20,
         fontWeight: "700",
+        lineHeight: 24,
     },
-    upcoming_events_details: {
+    upcomingEventsIconContainer: {
+        marginRight: 8,
+    },
+    upcomingEventsBottom: {
+        gap: 8,
+    },
+    upcomingEventsDetails: {
         color: "#111827",
         fontSize: 12,
         fontStyle: "italic",
         fontWeight: "600"
     },
-    past_events_card: {
+    pastEventsCard: {
         width: "100%",
         minHeight: 120,
         backgroundColor: "#F2C57C",
         marginBottom: 16,
     },
-    past_events_title: {
-        color: "#111827",
-        fontSize: 24,
-        fontWeight: "700",
+    pastEventsTop: {
+        flexDirection: "row",
+        alignItems: "flex-start",
+        gap: 8,
+        minHeight: 50,
     },
-    past_events_details: {
+    pastEventsTitle: {
+        color: "#111827",
+        fontSize: 30,
+        fontWeight: "700",
+        lineHeight: 34,
+    },
+    pastEventsIconContainer: {
+        marginRight: 8,
+    },
+    pastEventsBottom: {
+        gap: 8,
+    },
+    pastEventsRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 4,
+        flexWrap: "wrap",
+    },
+    pastEventsDetails: {
         color: "#111827",
         fontSize: 12,
         fontStyle: "italic",
