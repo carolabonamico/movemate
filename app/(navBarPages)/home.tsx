@@ -1,26 +1,36 @@
-import { EventCard } from "@/assets/components/event-card";
+import { EventCard } from "@/assets/components/eventCard";
 import { Feather } from "@expo/vector-icons";
-import { Link, useRouter } from "expo-router";
-import React, { useContext, useMemo } from "react";
+import { Link, useFocusEffect, useRouter } from "expo-router";
+import { useCallback, useContext, useMemo, useState } from "react";
 import { FlatList, Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { UserContext } from "../_layout";
-import type { Event } from "./data";
-import { upcomingEvents } from "./data";
+import { CheckInContext, UserContext } from "../_layout";
+import type { Event } from "../data";
+import { myUpcomingEvents, pastEvents } from "../data";
 
 const toColumns = <T,>(items: T[], rows = 2) => Array.from({ length: Math.ceil(items.length / rows) }, (_, i) => items.slice(i * rows, i * rows + rows));
 
 export default function Home() {
-
-  const columns = useMemo(() => toColumns(upcomingEvents, 2), [upcomingEvents]);
-
   const router = useRouter();
 
   const user = useContext(UserContext);
+  const { checkInCompleted, userMood, setCheckInStatus } = useContext(CheckInContext);
+
+  // Mockup
+  const [upcomingEvents, setUpcomingEvents] = useState<Event[]>(myUpcomingEvents);
+
+  // Refresh the events list when the screen comes into focus
+  useFocusEffect(
+    useCallback(() => {
+      setUpcomingEvents([...myUpcomingEvents]);
+    }, [])
+  );
+
+  const columns = useMemo(() => toColumns(upcomingEvents, 2), [upcomingEvents])
 
   const onEventPress = (e: Event) => {
     router.push({
-      pathname: "/event-details",
+      pathname: "/eventDetails",
       params: {
         id: String(e.id),
         title: e.title,
@@ -32,6 +42,7 @@ export default function Home() {
         time: e.time,
         num_participants: String(e.num_participants),
         maximum_num_participants: String(e.maximum_num_participants),
+        joined: String(e.joined),
       },
     });
   };
@@ -40,16 +51,29 @@ export default function Home() {
     <SafeAreaView style={styles.homeContainer}>
 
       <View style={styles.checkinCard}>
-        <Text style={styles.checkinText}>How are you feeling today?</Text>
-        <Link href="/map" asChild>
-          <Pressable style={styles.checkinButton}>
-            <Text numberOfLines={2} style={styles.checkinButtonText}>Check-in to see suggested events</Text>
-          </Pressable>
-        </Link>
-        <View style={styles.checkinStreakContainer}>
-          <Text style={styles.checkinStreakText}>Your move streak: 8 days!</Text>
-          <Image source={require("../../assets/images/flame-icon.png")} style={{ marginLeft: 3 }}/>
-        </View>
+        {checkInCompleted ? (
+          <>
+            <Text style={styles.checkinText}>Today you're feeling:</Text>
+            <View style={styles.moodContainer}>
+              <Text style={styles.checkinText}>{userMood}</Text>
+              <Feather name="smile" size={40} color="#111827" />
+            </View>
+            <Pressable style={styles.checkinButton} onPress={() => router.push("/(individualPages)/suggestedEvents")}>
+              <Text numberOfLines={1} style={styles.checkinButtonText}>View suggested events</Text>
+            </Pressable>
+          </>
+        ) : (
+          <>
+            <Text style={styles.checkinText}>How are you feeling today?</Text>
+            <Pressable style={styles.checkinButton} onPress={() => router.push("/(individualPages)/checkIn")}>
+              <Text numberOfLines={2} style={styles.checkinButtonText}>Check-in to see suggested events</Text>
+            </Pressable>
+          </>
+        )}
+          <View style={styles.checkinStreakContainer}>
+            <Text style={styles.checkinStreakText}>Your move streak: 8 days!</Text>
+            <Image source={require("../../assets/images/flame-icon.png")} style={{ marginLeft: 3 }}/>
+          </View>
       </View>
 
       <Text style={styles.upcomingEventsHeader}>Upcoming Events</Text>
@@ -79,9 +103,9 @@ export default function Home() {
       )}/>
 
       <Text style={styles.pastEventsHeader}>You have partecipated to:</Text>
-      <Link href="/past-events" asChild>
+      <Link href="/pastEvents" asChild>
           <Pressable style={styles.pastEventsButton}>
-            <Text style={styles.pastEventsButtonText}>2 events!</Text>
+            <Text style={styles.pastEventsButtonText}>{pastEvents.length} events!</Text>
           </Pressable>
       </Link>
     </SafeAreaView>
@@ -111,6 +135,11 @@ const styles = StyleSheet.create({
     color: "#111827",
     fontSize: 18,
     fontWeight: "800",
+  },
+  moodContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
   },
   checkinButton: {
     backgroundColor: "#DDAE7E",

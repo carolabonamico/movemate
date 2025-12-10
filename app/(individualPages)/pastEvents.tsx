@@ -2,9 +2,9 @@ import { Feather } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
-import { EventCard } from "../assets/components/event-card";
-import type { Event } from "./(tabs)/data";
-import { pastEvents } from "./(tabs)/data";
+import { EventCard } from "../../assets/components/eventCard";
+import type { Event } from "../data";
+import { pastEvents } from "../data";
 
 
 export default function PastEventsScreen() {
@@ -23,7 +23,7 @@ export default function PastEventsScreen() {
 
     const onPastEventPress = (e: Event) => {
         router.push({
-            pathname: "/past-events-details",
+            pathname: "/pastEventDetails",
             params: {
                 id: String(e.id),
                 title: e.title,
@@ -58,7 +58,6 @@ export default function PastEventsScreen() {
                             event_creator_num_stars={String(event.event_creator_num_stars)}
                             time={event.time}
                             location={event.location}
-                            reviewed={event.reviewed}
                             onPress={() => onPastEventPress(event)}
                             variant="past"
                         />

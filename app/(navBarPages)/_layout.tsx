@@ -46,7 +46,7 @@ export default function TabLayout() {
                     )}}
             />
             <Tabs.Screen
-                name="plan-event"
+                name="planEvent"
                 options={{
                     title: 'Plan Event',
                     tabBarIcon: ({ color, focused }) => (

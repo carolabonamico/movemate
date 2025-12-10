@@ -11,9 +11,21 @@ export type Event = {
     maximum_num_participants: number;
     reviewed: boolean;
     reviewScore: number;
+    joined: boolean;
 };
 
-export const upcomingEvents: Event[] = [
+export type Question = {
+    id: number;
+    text: string;
+    options: string[];
+}
+
+export type Answer = {
+    questionId: number;
+    answer: string;
+}
+
+export const myUpcomingEvents: Event[] = [
     {
         id: 1,
         title: "Sunrise Yoga",
@@ -22,11 +34,12 @@ export const upcomingEvents: Event[] = [
         event_creator: "Tim",
         event_creator_num_stars: 4.6,
         location: "Central Park",
-        time: "Friday, 6:00 AM",
+        time: "2025-12-13, 06:00",
         num_participants: 5,
         maximum_num_participants: 15,
         reviewed: false,
         reviewScore: -1,
+        joined: true,
     },
     {
         id: 2,
@@ -36,11 +49,12 @@ export const upcomingEvents: Event[] = [
         event_creator: "Paula",
         event_creator_num_stars: 4.2,
         location: "Paula's House",
-        time: "Wednesday, 10:00 AM",
+        time: "2025-12-11, 10:00",
         num_participants: 3,
         maximum_num_participants: 8,
         reviewed: false,
         reviewScore: -1,
+        joined: true,
     },
     {
         id: 3,
@@ -50,11 +64,12 @@ export const upcomingEvents: Event[] = [
         event_creator: "Aldo",
         event_creator_num_stars: 4.8,
         location: "Aldo's Bakery",
-        time: "Sunday, 5:30 PM",
+        time: "2025-12-14, 17:30",
         num_participants: 7,
         maximum_num_participants: 20,
         reviewed: false,
         reviewScore: -1,
+        joined: true,
     },
     {
         id: 4,
@@ -64,11 +79,12 @@ export const upcomingEvents: Event[] = [
         event_creator: "Jimmy",
         event_creator_num_stars: 4.4,
         location: "Jimmy Club",
-        time: "Saturday, 11:00 PM",
+        time: "2025-12-14, 23:00",
         num_participants: 18,
         maximum_num_participants: 50,
         reviewed: false,
         reviewScore: -1,
+        joined: true,
     },
     {
         id: 5,
@@ -78,11 +94,12 @@ export const upcomingEvents: Event[] = [
         event_creator: "Mattia",
         event_creator_num_stars: 4.1,
         location: "Mirko's House",
-        time: "Monday, 7:00 PM",
+        time: "2025-12-09, 19:00",
         num_participants: 6,
         maximum_num_participants: 12,
         reviewed: false,
         reviewScore: -1,
+        joined: true,
     },
     {
         id: 6,
@@ -92,11 +109,12 @@ export const upcomingEvents: Event[] = [
         event_creator: "Sara",
         event_creator_num_stars: 4.7,
         location: "Tennis Club",
-        time: "Sunday, 8:00 PM",
+        time: "2025-12-15, 20:00",
         num_participants: 4,
         maximum_num_participants: 8,
         reviewed: false,
         reviewScore: -1,
+        joined: true,
     },
     {
         id: 7,
@@ -106,11 +124,12 @@ export const upcomingEvents: Event[] = [
         event_creator: "Leon",
         event_creator_num_stars: 4.3,
         location: "Basket Gym",
-        time: "Saturday, 6:00 PM",
+        time: "2025-12-14, 18:00",
         num_participants: 8,
         maximum_num_participants: 12,
         reviewed: false,
         reviewScore: -1,
+        joined: true,
     },
     {
         id: 8,
@@ -120,11 +139,12 @@ export const upcomingEvents: Event[] = [
         event_creator: "Rita",
         event_creator_num_stars: 4.9,
         location: "Tech Hub",
-        time: "Thursday, 7:30 PM",
+        time: "2025-12-12, 19:30",
         num_participants: 12,
         maximum_num_participants: 30,
         reviewed: false,
         reviewScore: -1,
+        joined: true,
     },
     {
         id: 9,
@@ -134,11 +154,12 @@ export const upcomingEvents: Event[] = [
         event_creator: "Marco",
         event_creator_num_stars: 4.0,
         location: "Riverside Trail",
-        time: "Tuesday, 6:30 PM",
+        time: "2025-12-10, 18:30",
         num_participants: 10,
         maximum_num_participants: 25,
         reviewed: false,
         reviewScore: -1,
+        joined: true,
     },
     {
         id: 10,
@@ -148,11 +169,12 @@ export const upcomingEvents: Event[] = [
         event_creator: "Nina",
         event_creator_num_stars: 4.5,
         location: "Community Center",
-        time: "Friday, 8:00 PM",
+        time: "2025-12-13, 20:00",
         num_participants: 9,
         maximum_num_participants: 16,
         reviewed: false,
         reviewScore: -1,
+        joined: true,
     },
 ];
 
@@ -165,11 +187,12 @@ export const pastEvents: Event[] = [
         event_creator: "Marco",
         event_creator_num_stars: 3.7,
         location: "Padel camp",
-        time: "27 Nov, 2:30 PM",
+        time: "2025-11-27, 14:30",
         num_participants: 2,
         maximum_num_participants: 4,
         reviewed: false,
         reviewScore: -1,
+        joined: true,
     },
     {
         id: 12,
@@ -179,11 +202,12 @@ export const pastEvents: Event[] = [
         event_creator: "Samuel",
         event_creator_num_stars: 4.7,
         location: "Il Cantinone",
-        time: "24 Nov, 8:00 PM",
+        time: "2025-11-24, 20:00",
         num_participants: 7,
         maximum_num_participants: 15,
         reviewed: true,
         reviewScore: 5,
+        joined: true,
     },
     {
         id: 13,
@@ -193,11 +217,12 @@ export const pastEvents: Event[] = [
         event_creator: "Fabio",
         event_creator_num_stars: 3.7,
         location: "Fabio's house",
-        time: "1 Dec, 9:00 PM",
+        time: "2025-12-01, 21:00",
         num_participants: 5,
         maximum_num_participants: 10,
         reviewed: false,
         reviewScore: -1,
+        joined: true,
     },
     {
         id: 14,
@@ -207,11 +232,12 @@ export const pastEvents: Event[] = [
         event_creator: "Fabio",
         event_creator_num_stars: 3.7,
         location: "Fabio's house",
-        time: "1 Dec, 9:00 PM",
+        time: "2025-12-02, 21:00",
         num_participants: 5,
         maximum_num_participants: 10,
         reviewed: false,
         reviewScore: -1,
+        joined: true,
     },
     {
         id: 15,
@@ -221,11 +247,12 @@ export const pastEvents: Event[] = [
         event_creator: "Fabio",
         event_creator_num_stars: 3.7,
         location: "Fabio's house",
-        time: "1 Dec, 9:00 PM",
+        time: "2025-12-03, 21:00",
         num_participants: 5,
         maximum_num_participants: 10,
         reviewed: false,
         reviewScore: -1,
+        joined: true,
     },
     {
         id: 16,
@@ -235,11 +262,12 @@ export const pastEvents: Event[] = [
         event_creator: "Fabio",
         event_creator_num_stars: 3.7,
         location: "Fabio's house",
-        time: "1 Dec, 9:00 PM",
+        time: "2025-12-04, 21:00",
         num_participants: 5,
         maximum_num_participants: 10,
         reviewed: false,
         reviewScore: -1,
+        joined: true,
     },
     {
         id: 17,
@@ -249,10 +277,71 @@ export const pastEvents: Event[] = [
         event_creator: "Fabio",
         event_creator_num_stars: 3.7,
         location: "Fabio's house",
-        time: "1 Dec, 9:00 PM",
+        time: "2025-12-05, 21:00",
         num_participants: 5,
         maximum_num_participants: 10,
         reviewed: false,
         reviewScore: -1,
+        joined: true,
     },
 ]
+
+export const questions = [
+    { id: 1, text: "What's your current mood?" , options: ["Happy", "Neutral", "Sad", "Stressed"] },
+    { id: 2, text: "How energetic do you feel today?" , options: ["Great", "Good", "Okay", "Not great"] },
+    { id: 3, text: "What's your preferred activity intensity?" , options: ["High", "Medium", "Low"] },
+    { id: 4, text: "Today, do you prefer indoor or outdoor activities?" , options: ["Indoor", "Outdoor", "No preference"] },
+    { id: 5, text: "Are you looking for social or solo activities?" , options: ["Social", "Solo", "No preference"] },
+    { id: 6, text: "What's your available time for activities today?" , options: ["Less than 1 hour", "1-2 hours", "More than 2 hours"] },
+    { id: 7, text: "Do you have any specific activity preferences?" , options: ["Yes", "No"] },
+    { id: 8, text: "Are there any activities you'd like to avoid today?" , options: ["Yes", "No"] },
+    { id: 9, text: "How important is trying new activities to you today?" , options: ["Very important", "Somewhat important", "Not important"] },
+]
+
+export const suggestedEvents: Event[] = [
+    {
+        id: 21,
+        title: "Morning Meditation",
+        icon: "feather",
+        description: "Start your day with a calming meditation session.",
+        event_creator: "Luna",
+        event_creator_num_stars: 4.8,
+        location: "Zen Garden",
+        time: "2025-12-10, 07:00",
+        num_participants: 4,
+        maximum_num_participants: 10,
+        reviewed: false,
+        reviewScore: -1,
+        joined: false,
+    },
+    {
+        id: 22,
+        title: "Art Walk",
+        icon: "music",
+        description: "Explore local art galleries and exhibits.",
+        event_creator: "Carlos",
+        event_creator_num_stars: 4.5,
+        location: "Downtown Art District",
+        time: "2025-12-10, 15:00",
+        num_participants: 6,
+        maximum_num_participants: 15,
+        reviewed: false,
+        reviewScore: -1,
+        joined: false,
+    },
+    {
+        id: 23,
+        title: "Evening Jog",
+        icon: "feather",
+        description: "Join us for a refreshing jog around the park.",
+        event_creator: "Mia",
+        event_creator_num_stars: 4.2,
+        location: "Lakeside Park",
+        time: "2025-12-10, 18:00",
+        num_participants: 5,
+        maximum_num_participants: 12,
+        reviewed: false,
+        reviewScore: -1,
+        joined: false,
+    },
+];

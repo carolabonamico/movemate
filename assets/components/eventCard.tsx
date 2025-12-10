@@ -1,7 +1,7 @@
 import { Feather } from "@expo/vector-icons";
 import { Pressable, StyleSheet, Text, TextStyle, View, ViewStyle } from "react-native";
 
-type CardVariant = 'upcoming' | 'past';
+type CardVariant = 'upcoming' | 'past' | 'suggested';
 
 type Props = {
     title: string;
@@ -10,7 +10,6 @@ type Props = {
     event_creator_num_stars: string;
     location: string;
     time: string;
-    reviewed?: boolean;
     onPress?: () => void;
     variant: CardVariant;
     style?: ViewStyle;
@@ -21,7 +20,7 @@ type Props = {
     detailsStyle?: TextStyle;
 };
 
-export function EventCard({ title, icon, event_creator, event_creator_num_stars, time, location, reviewed, onPress, variant, style, topStyle, titleStyle, iconContainerStyle, bottomStyle, detailsStyle}: Props) {
+export function EventCard({ title, icon, event_creator, event_creator_num_stars, time, location, onPress, variant, style, topStyle, titleStyle, iconContainerStyle, bottomStyle, detailsStyle}: Props) {
     const variantStyles = getVariantStyles(variant);
 
     return (
@@ -100,6 +99,17 @@ function getVariantStyles(variant: CardVariant) {
                 iconColor: "#111827",
             };
         case 'past':
+            return {
+                card: styles.pastEventsCard,
+                top: styles.pastEventsTop,
+                title: styles.pastEventsTitle,
+                iconContainer: styles.pastEventsIconContainer,
+                bottom: styles.pastEventsBottom,
+                details: styles.pastEventsDetails,
+                iconSize: 50,
+                iconColor: "#111827",
+            };
+        case 'suggested':
             return {
                 card: styles.pastEventsCard,
                 top: styles.pastEventsTop,

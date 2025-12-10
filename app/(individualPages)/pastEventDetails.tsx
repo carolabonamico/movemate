@@ -3,7 +3,7 @@ import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import StarRating from 'react-native-star-rating-widget';
-import { pastEvents } from "./(tabs)/data";
+import { pastEvents } from "../data";
 
 export default function PastEventDetails() {
     const router = useRouter();
@@ -45,7 +45,7 @@ export default function PastEventDetails() {
         // Simulate the page refresh
         setTimeout(() => {
             router.back();
-        }, 1500);
+        }, 1000);
     }
 
     const handleClosure = () => {
@@ -57,7 +57,7 @@ export default function PastEventDetails() {
         <>
             <Stack.Screen options={{
                 headerStyle: { backgroundColor: "#528E5A" },
-                title: "Past event details"
+                title: "Past event details",
             }}/>
             <View style={styles.eventDetailsContainer}>
 
@@ -290,7 +290,7 @@ const styles = StyleSheet.create({
         borderRadius: 12,
     },
     modalButtonText: {
-        color: "#111827",
+        color: "#FFFFFF",
         fontSize: 18,
         fontWeight: "700",
     },
