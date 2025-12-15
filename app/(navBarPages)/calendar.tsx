@@ -1,8 +1,9 @@
 import { EventCard } from "@/assets/components/eventCard";
-import { Feather } from "@expo/vector-icons";
+import { horizontalScale, moderateScale, verticalScale } from "@/assets/utils/dimensions";
+import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useRef, useState } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Calendar, DateData } from "react-native-calendars";
 import { SafeAreaView } from "react-native-safe-area-context";
 import type { Event } from "../data";
@@ -50,14 +51,14 @@ export default function CalendarScreen() {
         const selectedDate = selectedDateRef.current;
         if (dictionary[selectedDate]) {
             dictionary[selectedDate].selected = true;
-            dictionary[selectedDate].selectedColor = "#DDAE7E";
+            dictionary[selectedDate].selectedColor = "#4cb345ff";
         }
         else{
             dictionary[selectedDate] = {
                 marked: false,
                 dotColor: "#ca3919ff",
                 selected: true,
-                selectedColor: "#DDAE7E",
+                selectedColor: "#4cb345ff",
             };
         }
 
@@ -104,7 +105,7 @@ export default function CalendarScreen() {
             updatedMarkedDates[selectedDate] = {
                 ...updatedMarkedDates[selectedDate],
                 selected: true,
-                selectedColor: "#DDAE7E",
+                selectedColor: "#4cb345ff",
             };
         }
         else {
@@ -112,7 +113,7 @@ export default function CalendarScreen() {
                 marked: false,
                 dotColor: "#ca3919ff",
                 selected: true,
-                selectedColor: "#DDAE7E",
+                selectedColor: "#4cb345ff",
             };
         }
 
@@ -145,49 +146,85 @@ export default function CalendarScreen() {
     return (
         <SafeAreaView style={styles.calendarPageContainer}>
             <View style={styles.calendarContainer}>
-                <Calendar style={styles.calendar}
-                    markedDates={markedDates}
-                    onDayPress={(day: DateData) => handleDayPress(day)}
-                    theme={{
-                        arrowColor: "#111827",
-                        backgroundColor: "#F2C57C",
-                        calendarBackground: "#F2C57C",
-                        textSectionTitleColor: "#111827",
-                        selectedDayBackgroundColor: "#DDAE7E",
-                        selectedDayTextColor: "#FFFFFF",
-                        todayTextColor: "#e12222ff",
-                        dotColor: "#ca3919ff",
-                        selectedDotColor: "#111827",
-                        textDisabledColor: "#9ca3af",
-                }}/>
+                <View style={styles.calendarShadow} >
+                    <Calendar
+                        style={styles.calendar}
+                        markedDates={markedDates}
+                        onDayPress={(day: DateData) => handleDayPress(day)}
+                        firstDay={1}
+                        hideDayNames={true}
+                        customHeader={({ month, addMonth }: { month: any; addMonth: (num: number) => void }) => {
+                            const monthName = month.toString('MMMM');
+                            const year = month.toString('yyyy');
+                            return (
+                                <View style={styles.customHeaderContainer}>
+                                    <View style={styles.customHeader}>
+                                        <Pressable onPress={() => addMonth(-1)} style={styles.arrowButton}>
+                                            <Ionicons name="chevron-back" size={24} color="#111827" />
+                                        </Pressable>
+                                        <Text style={styles.monthYearText}>{monthName} {year}</Text>
+                                        <Pressable onPress={() => addMonth(1)} style={styles.arrowButton}>
+                                            <Ionicons name="chevron-forward" size={24} color="#111827" />
+                                        </Pressable>
+                                    </View>
+                                    <View style={styles.dayNamesContainer}>
+                                        {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((day) => (
+                                            <Text key={day} style={styles.dayName}>{day}</Text>
+                                        ))}
+                                    </View>
+                                </View>
+                            );
+                        }}
+                        theme={{
+                            arrowColor: "#111827",
+                            backgroundColor: "#F5F5F5",
+                            calendarBackground: "#F5F5F5",
+                            textSectionTitleColor: "#111827",
+                            selectedDayBackgroundColor: "#4cb345ff",
+                            selectedDayTextColor: "#F5F5F5",
+                            todayTextColor: "#e12222ff",
+                            dayTextColor: "#111827",
+                            textDisabledColor: "#9ca3af",
+                            monthTextColor: "#111827",
+                            textMonthFontWeight: "bold",
+                            textMonthFontSize: 18,
+                            dotColor: "#ca3919ff",
+                            selectedDotColor: "#111827",
+                    }}/>
+                </View>
             </View>
 
-            <ScrollView style={styles.selectedDateEventsContainer} contentContainerStyle={[styles.selectedDateEventsContent, selectedDateEvents.length === 0 && { flex: 1, justifyContent: 'center' }]}>
-                {selectedDateEvents.length === 0 ? (
+            {selectedDateEvents.length === 0 ? (
+                <View style={{ flex: 1, justifyContent: 'center' }}>
                     <Text style={styles.noSelectedDateEventsText}>No events for the selected date</Text>
-                ) : (
-                    <View style={styles.selectedDateEventsList}>
-                        {selectedDateEvents.map((event) => (
-                            <View key={event.id} style={styles.selectedDateEventCardContainer}>
-                                { event.joined && (
-                                    <Feather style={styles.joinBadge} name="check-circle" size={20} color="#111827" />
-                                )}
-                                <EventCard
-                                    key={event.id}
-                                    title={event.title}
-                                    icon={event.icon as any}
-                                    event_creator={event.event_creator}
-                                    event_creator_num_stars={String(event.event_creator_num_stars)}
-                                    time={event.time}
-                                    location={event.location}
-                                    onPress={() => onSelectedDateEventPress(event)}
-                                    variant="past"
-                                />
-                            </View>
-                        ))}
-                    </View>
-                )}
-            </ScrollView>
+                </View>
+            ) : (
+                <>
+                    <Text style={styles.selectedDateEventsHeader}>Events on this day</Text>
+                    <ScrollView style={styles.selectedDateEventsContainer} contentContainerStyle={[styles.selectedDateEventsContent, selectedDateEvents.length === 0 && { flex: 1, justifyContent: 'center' }]}>
+                        <View style={styles.selectedDateEventsList}>
+                            {selectedDateEvents.map((event) => (
+                                <View key={event.id} style={styles.selectedDateEventCardContainer}>
+                                    { event.joined && (
+                                        <Image source={require("../../assets/images/check-mark-2.png")} style={styles.joinBadge} />
+                                    )}
+                                    <EventCard
+                                        key={event.id}
+                                        title={event.title}
+                                        icon={event.icon}
+                                        event_creator={event.event_creator}
+                                        event_creator_num_stars={String(event.event_creator_num_stars)}
+                                        time={event.time}
+                                        location={event.location}
+                                        onPress={() => onSelectedDateEventPress(event)}
+                                        variant="past"
+                                    />
+                                </View>
+                            ))}
+                        </View>
+                    </ScrollView>
+                </>
+            )}
         </SafeAreaView>
     );
 }
@@ -195,31 +232,88 @@ export default function CalendarScreen() {
 const styles = StyleSheet.create({
     calendarPageContainer: {
         flex: 1,
-        backgroundColor: "#528E5A",
+        backgroundColor: "#F5F5F5",
+    },
+    calendarShadow: {
+        borderRadius: moderateScale(30),
+        backgroundColor: "#F5F5F5",
+        shadowColor: "#000",
+        shadowOffset: { width: 0, height: verticalScale(2) },
+        shadowOpacity: 0.1,
+        shadowRadius: moderateScale(4),
+        elevation: 5,
     },
     calendarContainer: {
-        backgroundColor: "#528E5A",
-        paddingHorizontal: 16,
-        paddingVertical: 16,
+        backgroundColor: "#F5F5F5",
+        paddingHorizontal: horizontalScale(16),
+        paddingVertical: verticalScale(16),
     },
     calendar: {
-        borderRadius: 16,
+        borderRadius: moderateScale(30),
         borderWidth: 1,
-        borderColor: "#111827",
+        borderColor: "transparent",
         overflow: "hidden",
     },
+    customHeaderContainer: {
+        paddingHorizontal: horizontalScale(10),
+        paddingTop: verticalScale(10),
+        paddingBottom: verticalScale(20),
+    },
+    customHeader: {
+        flexDirection: "row",
+        justifyContent: "space-between",
+        alignItems: "center",
+        backgroundColor: "#F5F5F5",
+        borderRadius: moderateScale(30),
+        paddingVertical: verticalScale(12),
+        paddingHorizontal: horizontalScale(16),
+        shadowColor: "#000",
+        shadowOffset: { width: 0, height: verticalScale(2) },
+        shadowOpacity: 0.1,
+        shadowRadius: moderateScale(4),
+        elevation: 3,
+    },
+    arrowButton: {
+        padding: moderateScale(4),
+    },
+    monthYearText: {
+        fontSize: moderateScale(18),
+        fontWeight: "600",
+        color: "#111827",
+    },
+    dayNamesContainer: {
+        flexDirection: "row",
+        justifyContent: "space-around",
+        paddingTop: verticalScale(16),
+        gap: "4%",
+    },
+    dayName: {
+        fontSize: moderateScale(14),
+        fontWeight: "500",
+        color: "#111827",
+        width: horizontalScale(28),
+        textAlign: "center",
+    },
+    selectedDateEventsHeader: {
+        fontSize: moderateScale(20),
+        color: "#111827",
+        fontWeight: "800",
+        marginBottom: verticalScale(12),
+        textAlign: "center",
+        marginTop: verticalScale(16),
+    },
     selectedDateEventsContainer: {
-        width: "92%",
-        backgroundColor: "#F2C57C",
+        width: "90%",
+        backgroundColor: "#F5F5F5",
         alignSelf: "center",
-        borderRadius: 16,
+        borderRadius: moderateScale(16),
         borderWidth: 1,
-        borderColor: "#111827",
+        borderColor: "transparent",
         overflow: "hidden",
     },
     selectedDateEventsContent: {
         alignItems: "center",
-        paddingVertical: 16,
+        paddingVertical: verticalScale(16),
     },
     selectedDateEventsList: {
         flexDirection: "column",
@@ -227,21 +321,19 @@ const styles = StyleSheet.create({
     },
     selectedDateEventCardContainer: {
         position: "relative",
-        marginBottom: 10,
+        marginBottom: verticalScale(10),
     },
     joinBadge: {
         position: "absolute",
-        top: -8,
-        right: -8,
-        backgroundColor: "#E15554",
-        padding: 4,
-        borderRadius: 12,
-        borderWidth: 1,
-        borderColor: "#111827",
+        width: horizontalScale(30),
+        height: verticalScale(30),
+        top: verticalScale(-8),
+        right: horizontalScale(-8),
+        padding: moderateScale(4),
         zIndex: 1,
     },
     noSelectedDateEventsText: {
-        fontSize: 20,
+        fontSize: moderateScale(20),
         color: "#111827",
         fontWeight: "800",
         alignSelf: "center",

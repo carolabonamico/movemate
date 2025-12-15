@@ -1,7 +1,7 @@
-import { Feather } from "@expo/vector-icons";
+import { horizontalScale, moderateScale, verticalScale } from "@/assets/utils/dimensions";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { Image, ScrollView, StyleSheet, View } from "react-native";
 import { EventCard } from "../../assets/components/eventCard";
 import type { Event } from "../data";
 import { pastEvents } from "../data";
@@ -48,12 +48,12 @@ export default function PastEventsScreen() {
                 {events.map((event) => (
                     <View key={event.id} style={styles.pastEventCardContainer}>
                         { event.reviewed && (
-                            <Feather style={styles.reviewedBadge} name="check-circle" size={20} color="#111827" />
+                            <Image source={require("../../assets/images/memo.png")} style={styles.reviewedBadge}  />
                         )}
                         <EventCard
                             key={event.id}
                             title={event.title}
-                            icon={event.icon as any}
+                            icon={event.icon}
                             event_creator={event.event_creator}
                             event_creator_num_stars={String(event.event_creator_num_stars)}
                             time={event.time}
@@ -70,28 +70,29 @@ export default function PastEventsScreen() {
 
 const styles = StyleSheet.create({
     container: {
-        backgroundColor: "#F2C57C",
+        backgroundColor: "#F5F5F5",
         alignItems: "center",
         justifyContent: "flex-start",
+        flexGrow: 1,
     },
     pastEventsList: {
         flexDirection: "column",
-        alignContent: "center",
-        width: "90%",
-        padding: 10,
+        width: "100%",
+        paddingHorizontal: horizontalScale(20),
+        paddingVertical: verticalScale(10),
+        gap: verticalScale(16),
     },
     pastEventCardContainer: {
         position: "relative",
+        width: "100%",
     },
     reviewedBadge: {
         position: "absolute",
-        top: -8,
-        right: -8,
-        backgroundColor: "#E15554",
-        padding: 4,
-        borderRadius: 12,
-        borderWidth: 1,
-        borderColor: "#111827",
+        width: horizontalScale(30),
+        height: verticalScale(30),
+        top: verticalScale(-8),
+        right: horizontalScale(-8),
+        padding: moderateScale(4),
         zIndex: 1,
     },
 });

@@ -1,7 +1,8 @@
-import { Feather } from '@expo/vector-icons';
+import { horizontalScale, moderateScale, verticalScale } from "@/assets/utils/dimensions";
+import { LinearGradient } from 'expo-linear-gradient';
 import { Stack, useRouter } from "expo-router";
 import { useContext, useState } from "react";
-import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { Image, Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import * as Progress from 'react-native-progress';
 import Animated from 'react-native-reanimated';
 import { CheckInContext } from '../_layout';
@@ -9,6 +10,7 @@ import type { Answer } from "../data";
 import { questions } from "../data";
 
 export default function CheckIn() {
+
     const router = useRouter();
 
     const { checkInCompleted, userMood, setCheckInStatus } = useContext(CheckInContext);
@@ -28,6 +30,13 @@ export default function CheckIn() {
     
     // Show the option selected for the current question, if any
     const selectedOption = currentAnswer?.answer || "";
+
+    const selectedOptionGradients: [string, string][] = [
+        ['#528E5A', '#2D5A30'],  // Green gradient
+        ['#F2C57C', '#D4A84B'],  // Gold gradient
+        ['#E15554', '#B33A39'],  // Red gradient
+        ['#8B5CF6', '#6D28D9'],  // Purple gradient
+    ];
 
     const [showSubmitConfirmation, setShowSubmitConfirmation] = useState(false);
     const [showQuitConfirmation, setShowQuitConfirmation] = useState(false);
@@ -77,11 +86,7 @@ export default function CheckIn() {
 
     return (
         <>
-            <Stack.Screen options={{
-                headerStyle: { backgroundColor: "#528E5A" },
-                title: "Daily Check-In",
-                contentStyle: { backgroundColor: '#F2C57C' },
-            }}/>
+            <Stack.Screen/>
             <View style={styles.checkInContainer}>
                 <View style={styles.progressBarContainer}>
                     <Text style={styles.progressText}>Question {currentQuestionIndex + 1} of {questions.length}</Text>
@@ -90,12 +95,14 @@ export default function CheckIn() {
                         width={null}
                         height={15}
                         color="#528E5A"
-                        unfilledColor="#DDAE7E"
+                        unfilledColor="#F5F5F5"
                         borderColor="111827"
                         borderWidth={1}
                         borderRadius={10}
                     />
                 </View>
+                <View style={styles.questionOptionsContainer}>
+                    <Text adjustsFontSizeToFit numberOfLines={2} style={styles.questionText}>{currentQuestion.text}</Text>
                     <Animated.View
                         style={[styles.optionsContainer,
                         currentQuestion.options.length === 2 && styles.optionsContainerTwoOptions,
@@ -105,21 +112,22 @@ export default function CheckIn() {
                         {currentQuestion.options.map((option, index) => (
                             <Pressable
                                 key={index}
-                                style={[
-                                    styles.optionButton,
-                                    selectedOption === option && styles.selectedOptionButton
-                                ]}
+                                style={styles.optionButtonWrapper}
                                 onPress={() => handleAnswer(option)}
                             >
-                                <Text style={[
-                                    styles.optionText,
-                                    selectedOption === option && styles.selectedOptionText
-                                ]}>
-                                    {option}
-                                </Text>
+                                {selectedOption === option ? (
+                                    <LinearGradient colors={selectedOptionGradients[index % selectedOptionGradients.length]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.optionButton} >
+                                        <Text style={[ styles.optionText, styles.selectedOptionText]}>{option}</Text>
+                                    </LinearGradient>
+                                    ) : (
+                                        <View style={styles.optionButton}>
+                                            <Text style={styles.optionText}>{option}</Text>
+                                        </View>
+                                )}
                             </Pressable>
                         ))}
                     </Animated.View>
+                </View>
 
                     <View style={styles.navigationButtonsContainer}>
                         {currentQuestionIndex !== 0 && (
@@ -132,7 +140,6 @@ export default function CheckIn() {
                         )}
 
                         <View style={{ flex: 1 }} />
-
                         {currentQuestionIndex === questions.length - 1 ? (
                             <Pressable
                                 style={[styles.navigationButton, !selectedOption && styles.navigationButtonDisabled]}
@@ -166,7 +173,7 @@ export default function CheckIn() {
                                 <Text style={styles.modalTitle}>Do you want to submit the check-in?</Text>
                                 <View style={styles.modalSubtitleContainer}>
                                     <Text adjustsFontSizeToFit style={styles.modalSubtitle}>You won't be able to edit your answers after submitting!</Text>
-                                    <Feather name="alert-triangle" size={24} color="#111827"/>
+                                    <Image source={require("../../assets/images/warning.png")} style={{ width: 24, height: 24, }}/>
                                 </View>
                                 <View style={styles.modalButtons}>
                                     <Pressable style={styles.modalButtonConfirm} onPress={() => handleSubmit()}>
@@ -186,7 +193,7 @@ export default function CheckIn() {
                                 <Text style={styles.modalTitle}>Are you sure you want to stop compiling the check-in?</Text>
                                 <View style={styles.modalSubtitleContainer}>
                                     <Text style={styles.modalSubtitle}>Your progress will not be saved!</Text>
-                                    <Feather name="alert-triangle" size={24} color="#111827" />
+                                    <Image source={require("../../assets/images/warning.png")} style={{ width: 24, height: 24 }}/>
                                 </View>
                                 <View style={styles.modalButtons}>
                                     <Pressable style={styles.modalButtonConfirm} onPress={() => handleQuit()}>
@@ -204,103 +211,115 @@ export default function CheckIn() {
     );
 }
 
-const styles=StyleSheet.create({
+const styles = StyleSheet.create({
     checkInContainer: {
         flex: 1,
         justifyContent: 'flex-start',
         alignItems: 'center',
-        padding: 20,
-        backgroundColor: '#F2C57C',
+        padding: moderateScale(20),
     },
     progressBarContainer: {
         width: '90%',
         marginTop: "10%",
     },
     progressText: {
-        fontSize: 24,
+        fontSize: moderateScale(24),
         fontWeight: '600',
-        marginBottom: 10,
         color: '#111827',
         textAlign: 'center',
+        fontFamily: 'Montserrat',
+    },
+    questionOptionsContainer: {
+        flex: 1,
+        justifyContent: 'center',
+        alignItems: 'center',
+        width: "100%",
+        marginBottom: "50%",
+    },
+    questionText: {
+        fontSize: moderateScale(22),
+        fontWeight: "600",
+        fontFamily: "Montserrat",
+        textAlign: "center",
+        paddingHorizontal: horizontalScale(20),
+        marginBottom: verticalScale(30),
     },
     optionsContainer: {
-        marginTop: "20%",
         width: '75%',
     },
     optionsContainerTwoOptions: {
-        marginTop: "40%",
         justifyContent: 'center',
-        gap: 20,
+        gap: verticalScale(20),
     },
     optionsContainerThreeOptions: {
-        marginTop: "30%",
         justifyContent: 'space-evenly',
     },
     optionsContainerFourOptions: {
         flexDirection: 'column',
         justifyContent: 'space-between',
     },
-    optionButton: {
-        padding: 15,
-        borderRadius: 30,
-        backgroundColor: '#DDAE7E',
-        borderWidth: 1,
-        borderColor: '#111827',
+    optionButtonWrapper: {
         marginBottom: "10%",
     },
-    selectedOptionButton: {
-        backgroundColor: '#528E5A',
+    optionButton: {
+        padding: moderateScale(15),
+        borderRadius: moderateScale(30),
+        backgroundColor: '#F5F5F5',
+        borderWidth: 1,
+        borderColor: '#111827',
     },
     optionText: {
-        fontSize: 20,
+        fontSize: moderateScale(20),
         color: '#111827',
         textAlign: 'center',
         fontWeight: '600',
+        fontFamily: 'Montserrat',
     },
     selectedOptionText: {
-        color: '#FFFFFF',
+        color: '#F5F5F5',
         fontWeight: '700',
+        fontFamily: 'Montserrat',
     },
     navigationButtonsContainer: {
         position: 'absolute',
         bottom: "25%",
-        left: 20,
-        right: 20,
+        left: horizontalScale(20),
+        right: horizontalScale(20),
         flexDirection: 'row',
         justifyContent: 'space-between',
-        marginTop: 50,
-        gap: 12,
+        marginTop: verticalScale(50),
+        gap: horizontalScale(12),
     },
     navigationButton: {
-        padding: 12,
-        paddingHorizontal: 24,
-        borderRadius: 30,
+        padding: moderateScale(12),
+        paddingHorizontal: horizontalScale(24),
+        borderRadius: moderateScale(30),
         backgroundColor: '#528E5A',
-        borderWidth: 1,
-        borderColor: '#111827',
     },
     navigationButtonDisabled: {
         opacity: 0.3,
     },
     navigationButtonText: {
-        color: '#FFFFFF',
-        fontSize: 18,
+        color: '#F5F5F5',
+        fontSize: moderateScale(18),
         fontWeight: '800',
+        fontFamily: 'Montserrat',
     },
     quitButton: {
         position: 'absolute',
         bottom: "15%",
-        marginTop: 15,
+        marginTop: verticalScale(15),
         alignItems: 'center',
         backgroundColor: "#E15554",
-        padding: 10,
-        paddingHorizontal: 20,
-        borderRadius: 30,
+        padding: moderateScale(10),
+        paddingHorizontal: horizontalScale(20),
+        borderRadius: moderateScale(30),
     },
     quitButtonText: {
-        color: '#FFFFFF',
-        fontSize: 24,
-        fontWeight: '600',
+        color: '#F5F5F5',
+        fontSize: moderateScale(24),
+        fontWeight: '800',
+        fontFamily: 'Montserrat',
     },
     modalLayout: {
         flex: 1,
@@ -310,54 +329,58 @@ const styles=StyleSheet.create({
         width: "100%",
     },
     modalContent: {
-        backgroundColor: "#F2C57C",
-        borderRadius: 20,
-        padding: 30,
+        backgroundColor: "#F5F5F5",
+        borderRadius: moderateScale(20),
+        padding: moderateScale(30),
         alignItems: "center",
         borderWidth: 2,
         borderColor: "#111827",
         maxWidth: "75%",
     },
     modalTitle: {
-        fontSize: 20,
+        fontSize: moderateScale(20),
         fontWeight: "800",
         color: "#111827",
-        marginBottom: 20,
+        marginBottom: verticalScale(20),
         textAlign: "center",
+        fontFamily: 'Montserrat',
     },
     modalSubtitleContainer: {
         flexDirection: "row",
+        flexWrap: "wrap",
         justifyContent: "center",
-        alignItems: "center",
-        gap: 8,
-        marginBottom: 10,
+        alignItems: "flex-start",
+        gap: horizontalScale(8),
+        marginBottom: verticalScale(10),
     },
     modalSubtitle: {
-        fontSize: 16,
+        fontSize: moderateScale(16),
         fontWeight: "500",
         color: "#111827",
         textAlign: "center",
+        fontFamily: 'Montserrat',
     },
     modalButtons: {
         flexDirection: "row",
-        gap: 16,
-        marginTop: 24,
+        gap: horizontalScale(16),
+        marginTop: verticalScale(24),
     },
     modalButtonCancel: {
         backgroundColor: "#E15554",
-        paddingVertical: 10,
-        paddingHorizontal: 20,
-        borderRadius: 12,
+        paddingVertical: verticalScale(10),
+        paddingHorizontal: horizontalScale(20),
+        borderRadius: moderateScale(12),
     },
     modalButtonConfirm: {
         backgroundColor: "#528E5A",
-        paddingVertical: 10,
-        paddingHorizontal: 20,
-        borderRadius: 12,
+        paddingVertical: verticalScale(10),
+        paddingHorizontal: horizontalScale(20),
+        borderRadius: moderateScale(12),
     },
     modalButtonText: {
-        color: "#111827",
-        fontSize: 18,
+        color: "#F5F5F5",
+        fontSize: moderateScale(18),
         fontWeight: "700",
+        fontFamily: 'Montserrat',
     },
 });

@@ -1,7 +1,8 @@
-import Feather from "@expo/vector-icons/Feather";
+import { horizontalScale, moderateScale, verticalScale } from "@/assets/utils/dimensions";
+import { LinearGradient } from "expo-linear-gradient";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
-import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { Image, Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { myUpcomingEvents, suggestedEvents } from "../data";
 
 export default function EventDetails() {
@@ -12,7 +13,7 @@ export default function EventDetails() {
     const params = useLocalSearchParams<{
         id: string;
         title: string;
-        icon: React.ComponentProps<typeof Feather>['name'];
+        icon: string;
         description: string;
         event_creator: string;
         event_creator_num_stars: string;
@@ -72,14 +73,11 @@ export default function EventDetails() {
 
     return (
         <>
-            <Stack.Screen options={{
-                headerStyle: { backgroundColor: "#528E5A" },
-                title: "Event details"
-            }}/>
+            <Stack.Screen/>
             <View style={styles.eventDetailsContainer}>
                 <View style={styles.eventTitleContainer}>
                     <Text numberOfLines={4} adjustsFontSizeToFit style={styles.eventTitle}>{params.title}</Text>
-                    <Feather name={params.icon as any} size={30} color="#080808ff" />
+                    <Image source={{ uri: params.icon }} style={{ width: horizontalScale(30), height: verticalScale(30) }} resizeMode="contain" />
                 </View>
 
                 <Text numberOfLines={4} adjustsFontSizeToFit style={styles.eventDescriptionHeader}>Description</Text>
@@ -95,21 +93,21 @@ export default function EventDetails() {
                 <View style={styles.separator} />
 
                 <View style={styles.eventLocationSection}>
-                    <Feather name="map-pin" size={24} color="#25292e" />
+                    <Image source={require("../../assets/images/pin.png")} style={{ width: horizontalScale(24), height: verticalScale(24) }}/>
                     <Text style={styles.eventLocationText}>{params.location}</Text>
                 </View>
 
                 <View style={styles.separator} />
 
                 <View style={styles.eventTimeSection}>
-                    <Feather name="clock" size={24} color="#25292e" />
+                    <Image source={require("../../assets/images/alarm-clock.png")} style={{ width: horizontalScale(24), height: verticalScale(24) }} />
                     <Text style={styles.eventTimeText}>{params.time}</Text>
                 </View>
 
                 <View style={styles.separator} />
 
                 <View style={styles.eventParticipantsSection}>
-                    <Feather name="users" size={24} color="#25292e" />
+                    <Image source={require("../../assets/images/bell.png")} style={{ width: horizontalScale(24), height: verticalScale(24) }} />
                     <Text style={styles.eventParticipantsText}>{params.num_participants} / {params.maximum_num_participants} participants</Text>
                 </View>
 
@@ -124,9 +122,11 @@ export default function EventDetails() {
                         </Pressable>
                     )}
                     
-                    <Pressable style={styles.chatButton} onPress={() => { /* Logic to join the event chat */ }}>
-                        <Text style={styles.chatButtonText}>Chat</Text>
-                    </Pressable>
+                    <LinearGradient colors={['#f9be7aff', '#fde68a', '#edd77eff']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.chatButton} >
+                        <Pressable onPress={() => { /* Logic to join the event chat */ }}>
+                            <Text style={styles.chatButtonText}>Chat</Text>
+                        </Pressable>
+                    </LinearGradient>
                 </View>
 
                 <Modal visible={showJoinConfirmation} transparent animationType="fade" onRequestClose={() => handleClosure()}>
@@ -172,129 +172,138 @@ const styles = StyleSheet.create({
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "center",
-        gap: 10,
+        gap: verticalScale(10),
     },
     eventTitle: {
         color: "#111827",
         fontWeight: "800",
-        fontSize: 28,
+        fontSize: moderateScale(26),
+        fontFamily: "Montserrat",
     },
     eventDetailsContainer: {
         flex: 1,
-        padding: 28,
-        backgroundColor: "#F2C57C",
-        gap: 18,
+        padding: horizontalScale(28),
+        gap: verticalScale(16),
     },
     eventDescriptionHeader: {
-        fontSize: 20,
+        fontSize: moderateScale(18),
         fontWeight: "800",
-        marginBottom: 10,
+        marginBottom: verticalScale(10),
         textAlign: "center",
         color: "#111827",
+        fontFamily: "Montserrat",
     },
     eventDescriptionText: {
-        fontSize: 18,
-        marginBottom: 18,
+        fontSize: moderateScale(16),
+        marginBottom: verticalScale(16),
         color: "#111827",
+        fontFamily: "Montserrat",
     },
     eventCreatorSection: {
-        marginBottom: 8
+        marginBottom: verticalScale(8),
     },
     eventCreatorText: {
-        fontSize: 20,
+        fontSize: moderateScale(18),
         fontWeight: "700",
         textAlign: "center",
         color: "#111827",
+        fontFamily: "Montserrat",
     },
     eventCreatorName: {
-        fontSize: 20,
+        fontSize: moderateScale(18),
         fontWeight: "600",
         textAlign: "center",
         color: "#111827",
+        fontFamily: "Montserrat",
     },
     eventLocationSection: {
         flexDirection: "row",
         alignItems: "center",
-        gap: 10,
-        marginBottom: 8,
+        gap: horizontalScale(10),
+        marginBottom: verticalScale(8),
     },
     eventLocationText: {
-        fontSize: 20,
+        fontSize: moderateScale(18),
         color: "#111827",
+        fontFamily: "Montserrat",
     },
     eventTimeSection: {
         flexDirection: "row",
         alignItems: "center",
-        gap: 10,
-        marginBottom: 8,
+        gap: horizontalScale(10),
+        marginBottom: verticalScale(8),
     },
     eventTimeText: {
-        fontSize: 20,
+        fontSize: moderateScale(18),
         color: "#111827",
+        fontFamily: "Montserrat",
     },
     eventParticipantsSection: {
         flexDirection: "row",
         alignItems: "center",
-        gap: 10,
+        gap: horizontalScale(10),
     },
     eventParticipantsText: {
-        fontSize: 20,
+        fontSize: moderateScale(18),
         color: "#111827",
+        fontFamily: "Montserrat",
     },
     buttons: {
         flexDirection: "column",
         alignItems: "center",
-        marginTop: 24,
-        gap: 16,
+        marginTop: verticalScale(24),
+        gap: verticalScale(12),
     },
     joinButton: {
-        marginTop: 24,
+        marginTop: verticalScale(24),
         backgroundColor: "#528E5A",
-        paddingVertical: 8,
+        paddingVertical: verticalScale(8),
         width: "35%",
         alignSelf: "center",
         borderRadius: 18,
     },
     joinButtonText: {
-        color: "#FFFFFF",
-        fontSize: 30,
+        color: "#F5F5F5",
+        fontSize: moderateScale(28),
         fontWeight: "800",
         textAlign: "center",
+        fontFamily: "Montserrat",
     },
     quitButton: {
-        marginTop: 24,
+        marginTop: verticalScale(24),
         backgroundColor: "#E15554",
-        paddingVertical: 8,
+        paddingVertical: verticalScale(8),
         width: "35%",
         alignSelf: "center",
         borderRadius: 18,
     },
     quitButtonText: {
-        color: "#FFFFFF",
-        fontSize: 30,
+        color: "#F5F5F5",
+        fontSize: moderateScale(28),
         fontWeight: "800",
         textAlign: "center",
+        fontFamily: "Montserrat",
     },
     chatButton: {
-        marginTop: 24,
-        marginBottom: 12,
-        backgroundColor: "#DDAE7E",
-        paddingVertical: 8,
+        marginTop: verticalScale(16),
+        marginBottom: verticalScale(12),
+        paddingVertical: verticalScale(8),
         width: "35%",
         alignSelf: "center",
         borderRadius: 18,
     },
     chatButtonText: {
         color: "#111827",
-        fontSize: 30,
+        fontSize: moderateScale(28),
         fontWeight: "800",
         textAlign: "center",
+        fontFamily: "Montserrat",
     },
     separator: {
         width: "50%",
         height: StyleSheet.hairlineWidth,
         backgroundColor: "#111827",
-        marginVertical: 6,
+        marginVertical: verticalScale(6),
         marginLeft: "25%",
     },
     modalLayout: {
@@ -305,47 +314,50 @@ const styles = StyleSheet.create({
         width: "100%",
     },
     modalContent: {
-        backgroundColor: "#F2C57C",
+        backgroundColor: "#F5F5F5",
         borderRadius: 20,
-        padding: 30,
+        padding: horizontalScale(30),
         alignItems: "center",
         borderWidth: 2,
         borderColor: "#111827",
         maxWidth: "75%",
     },
     modalTitle: {
-        fontSize: 20,
+        fontSize: moderateScale(18),
         fontWeight: "800",
         color: "#111827",
-        marginBottom: 20,
+        marginBottom: verticalScale(20),
         textAlign: "center",
+        fontFamily: "Montserrat",
     },
     modalSubtitle: {
-        fontSize: 16,
+        fontSize: moderateScale(14),
         fontWeight: "500",
         color: "#111827",
         textAlign: "center",
+        fontFamily: "Montserrat",
     },
     modalButtons: {
         flexDirection: "row",
-        gap: 16,
-        marginTop: 24,
+        gap: horizontalScale(16),
+        marginTop: verticalScale(24),
     },
     modalButtonCancel: {
         backgroundColor: "#E15554",
-        paddingVertical: 10,
-        paddingHorizontal: 20,
+        paddingVertical: verticalScale(10),
+        paddingHorizontal: horizontalScale(20),
         borderRadius: 12,
     },
     modalButtonConfirm: {
         backgroundColor: "#528E5A",
-        paddingVertical: 10,
-        paddingHorizontal: 20,
+        paddingVertical: verticalScale(10),
+        paddingHorizontal: horizontalScale(20),
         borderRadius: 12,
     },
     modalButtonText: {
-        color: "#FFFFFF",
-        fontSize: 18,
+        color: "#F5F5F5",
+        fontSize: moderateScale(16),
         fontWeight: "700",
+        fontFamily: "Montserrat",
     },
 })

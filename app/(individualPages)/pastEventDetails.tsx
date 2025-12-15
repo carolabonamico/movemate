@@ -1,7 +1,8 @@
-import Feather from "@expo/vector-icons/Feather";
+import { horizontalScale, moderateScale, verticalScale } from "@/assets/utils/dimensions";
+import { LinearGradient } from "expo-linear-gradient";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
-import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { Image, Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import StarRating from 'react-native-star-rating-widget';
 import { pastEvents } from "../data";
 
@@ -13,7 +14,7 @@ export default function PastEventDetails() {
     const params = useLocalSearchParams<{
         id: string;
         title: string;
-        icon: React.ComponentProps<typeof Feather>['name'];
+        icon: string;
         description: string;
         event_creator: string;
         event_creator_num_stars: string;
@@ -55,15 +56,12 @@ export default function PastEventDetails() {
 
     return (
         <>
-            <Stack.Screen options={{
-                headerStyle: { backgroundColor: "#528E5A" },
-                title: "Past event details",
-            }}/>
+            <Stack.Screen/>
             <View style={styles.eventDetailsContainer}>
 
                 <View style={styles.eventTitleContainer}>
                     <Text numberOfLines={4} adjustsFontSizeToFit style={styles.eventTitle}>{params.title}</Text>
-                    <Feather name={params.icon as any} size={30} color="#080808ff" />
+                    <Image source={{ uri: params.icon }} style={{ width: 30, height: 30 }} />
                 </View>
 
                 <Text numberOfLines={4} adjustsFontSizeToFit style={styles.eventDescriptionHeader}>Description</Text>
@@ -73,39 +71,46 @@ export default function PastEventDetails() {
 
                 <View style={styles.eventCreatorSection}>
                     <Text style={styles.eventCreatorText}>Event organized by:</Text>
-                    <Text style={styles.eventCreatorName}>{params.event_creator} ({Number(params.event_creator_num_stars)} ⭐)</Text>
+                    <View style={styles.eventCreatorNameContainer}>
+                        <Text style={styles.eventCreatorName}>{params.event_creator} ({Number(params.event_creator_num_stars)}</Text>
+                        <Image source={require("../../assets/images/star.png")} style={styles.creatorStarIcon} />
+                        <Text style={styles.eventCreatorName}>)</Text>
+                    </View>
                 </View>
 
                 <View style={styles.separator} />
 
                 <View style={styles.eventLocationSection}>
-                    <Feather name="map-pin" size={24} color="#25292e" />
+                    <Image source={require("../../assets/images/pin.png")} style={{ width: 24, height: 24}}/>
                     <Text style={styles.eventLocationText}>{params.location}</Text>
                 </View>
 
                 <View style={styles.separator} />
 
                 <View style={styles.eventTimeSection}>
-                    <Feather name="clock" size={24} color="#25292e" />
+                    <Image source={require("../../assets/images/alarm-clock.png")} style={{ width: 24, height: 24}} />
                     <Text style={styles.eventTimeText}>{params.time}</Text>
                 </View>
 
                 <View style={styles.separator} />
 
                 <View style={styles.eventParticipantsSection}>
-                    <Feather name="users" size={24} color="#25292e" />
+                    <Image source={require("../../assets/images/bell.png")} style={{ width: 24, height: 24}} />
                     <Text style={styles.eventParticipantsText}>{params.num_participants} / {params.maximum_num_participants} participants</Text>
                 </View>
 
                 { params.reviewed ==='false' ? (
                     <View style={styles.buttons}>
-                        <Pressable style={styles.reviewButton} onPress={() => { setShowStarRating(true); }}>
-                            <Text style={styles.reviewButtonText}>Review</Text>
-                        </Pressable>
+                        <LinearGradient colors={['#f9be7aff', '#fde68a', '#edd77eff']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.reviewButton} >
+                            <Pressable onPress={() => { setShowStarRating(true); }}>
+                                <Text style={styles.reviewButtonText}>Review</Text>
+                            </Pressable>
+                        </LinearGradient>
                     </View>
                 ) : (
-                    <View>
-                        <Text style={styles.ratingGiven}>You have given a score of {ratingGiven} ⭐</Text>
+                    <View style={styles.ratingGivenContainer}>
+                        <Text style={styles.ratingGiven}>You have given a score of {ratingGiven}</Text>
+                        <Image source={require("../../assets/images/star.png")} style={styles.ratingStarIcon} />
                     </View>
                 )}
 
@@ -137,118 +142,135 @@ const styles = StyleSheet.create({
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "center",
-        gap: 10,
+        gap: horizontalScale(10),
     },
     eventTitle: {
         color: "#111827",
         fontWeight: "800",
-        fontSize: 28,
-    },
-    reviewedBadge: {
-        position: "absolute",
-        top: -8,
-        right: -8,
-        backgroundColor: "#E15554",
-        padding: 4,
-        borderRadius: 12,
-        borderWidth: 1,
-        borderColor: "#111827",
-        zIndex: 1,
+        fontSize: moderateScale(28),
+        fontFamily: "Montserrat",
     },
     eventDetailsContainer: {
         flex: 1,
-        padding: 28,
-        backgroundColor: "#F2C57C",
-        gap: 18,
+        padding: moderateScale(28),
+        gap: verticalScale(18),
     },
     eventDescriptionHeader: {
-        fontSize: 20,
+        fontSize: moderateScale(20),
         fontWeight: "800",
-        marginBottom: 10,
+        marginBottom: verticalScale(10),
         textAlign: "center",
         color: "#111827",
+        fontFamily: "Montserrat",
     },
     eventDescriptionText: {
-        fontSize: 18,
-        marginBottom: 18,
+        fontSize: moderateScale(18),
+        marginBottom: verticalScale(18),
         color: "#111827",
+        fontFamily: "Montserrat",
     },
     eventCreatorSection: {
-        marginBottom: 8
+        marginBottom: verticalScale(8),
     },
     eventCreatorText: {
-        fontSize: 20,
+        fontSize: moderateScale(20),
         fontWeight: "700",
         textAlign: "center",
         color: "#111827",
+        fontFamily: "Montserrat",
+    },
+    eventCreatorNameContainer: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: horizontalScale(4),
     },
     eventCreatorName: {
-        fontSize: 20,
+        fontSize: moderateScale(20),
         fontWeight: "600",
         textAlign: "center",
         color: "#111827",
+        fontFamily: "Montserrat",
+    },
+    creatorStarIcon: {
+        width: horizontalScale(16),
+        height: verticalScale(16),
     },
     eventLocationSection: {
         flexDirection: "row",
         alignItems: "center",
-        gap: 10,
-        marginBottom: 8,
+        gap: horizontalScale(10),
+        marginBottom: verticalScale(8),
     },
     eventLocationText: {
-        fontSize: 20,
+        fontSize: moderateScale(20),
         color: "#111827",
+        fontFamily: "Montserrat",
     },
     eventTimeSection: {
         flexDirection: "row",
         alignItems: "center",
-        gap: 10,
-        marginBottom: 8,
+        gap: horizontalScale(10),
+        marginBottom: verticalScale(8),
     },
     eventTimeText: {
-        fontSize: 20,
+        fontSize: moderateScale(20),
         color: "#111827",
+        fontFamily: "Montserrat",
     },
     eventParticipantsSection: {
         flexDirection: "row",
         alignItems: "center",
-        gap: 10,
+        gap: horizontalScale(10),
     },
     eventParticipantsText: {
-        fontSize: 20,
+        fontSize: moderateScale(20),
         color: "#111827",
+        fontFamily: "Montserrat",
     },
     buttons: {
         flexDirection: "column",
         alignItems: "center",
-        marginTop: 24,
-        gap: 16,
+        marginTop: verticalScale(24),
+        gap: verticalScale(16),
     },
     reviewButton: {
-        marginTop: 24,
+        marginTop: verticalScale(24),
         backgroundColor: "#DDAE7E",
-        paddingVertical: 8,
+        paddingVertical: verticalScale(8),
         width: "35%",
         alignSelf: "center",
-        borderRadius: 18,
+        borderRadius: moderateScale(18),
     },
     reviewButtonText: {
         color: "#111827",
-        fontSize: 30,
+        fontSize: moderateScale(30),
         fontWeight: "800",
         textAlign: "center",
+        fontFamily: "Montserrat",
+    },
+    ratingGivenContainer: {
+        flexDirection: "row",
+        justifyContent: "center",
+        alignItems: "center",
+        marginTop: verticalScale(24),
+        gap: horizontalScale(6),
     },
     ratingGiven: {
-        marginTop: 24,
-        fontSize: 24,
+        fontSize: moderateScale(24),
         fontWeight: "600",
-        textAlign: "center",
         color: "#111827",
+        fontFamily: "Montserrat",
+    },
+    ratingStarIcon: {
+        width: horizontalScale(30),
+        height: verticalScale(30),
     },
     separator: {
         width: "50%",
         height: StyleSheet.hairlineWidth,
         backgroundColor: "#111827",
-        marginVertical: 6,
+        marginVertical: verticalScale(6),
         marginLeft: "25%",
     },
     modalLayout: {
@@ -258,40 +280,42 @@ const styles = StyleSheet.create({
         alignItems: "center",
     },
     modalContent: {
-        backgroundColor: "#F2C57C",
-        borderRadius: 20,
-        padding: 30,
+        backgroundColor: "#F5F5F5",
+        borderRadius: moderateScale(20),
+        padding: moderateScale(30),
         alignItems: "center",
         borderWidth: 2,
         borderColor: "#111827",
-        minWidth: 300,
+        minWidth: horizontalScale(300),
     },
     modalTitle: {
-        fontSize: 24,
+        fontSize: moderateScale(24),
         fontWeight: "800",
         color: "#111827",
-        marginBottom: 20,
+        marginBottom: verticalScale(20),
+        fontFamily: "Montserrat",
     },
     modalButtons: {
         flexDirection: "row",
-        gap: 16,
-        marginTop: 24,
+        gap: horizontalScale(16),
+        marginTop: verticalScale(24),
     },
     modalButtonCancel: {
         backgroundColor: "#E15554",
-        paddingVertical: 10,
-        paddingHorizontal: 20,
-        borderRadius: 12,
+        paddingVertical: verticalScale(10),
+        paddingHorizontal: horizontalScale(20),
+        borderRadius: moderateScale(12),
     },
     modalButtonSubmit: {
         backgroundColor: "#528E5A",
-        paddingVertical: 10,
-        paddingHorizontal: 20,
-        borderRadius: 12,
+        paddingVertical: verticalScale(10),
+        paddingHorizontal: horizontalScale(20),
+        borderRadius: moderateScale(12),
     },
     modalButtonText: {
-        color: "#FFFFFF",
-        fontSize: 18,
+        color: "#F5F5F5",
+        fontSize: moderateScale(18),
         fontWeight: "700",
+        fontFamily: "Montserrat",
     },
 })

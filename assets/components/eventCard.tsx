@@ -1,11 +1,12 @@
-import { Feather } from "@expo/vector-icons";
-import { Pressable, StyleSheet, Text, TextStyle, View, ViewStyle } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
+import { Image, Pressable, StyleSheet, Text, TextStyle, View, ViewStyle } from "react-native";
+import { Shadow } from "react-native-shadow-2";
 
 type CardVariant = 'upcoming' | 'past' | 'suggested';
 
 type Props = {
     title: string;
-    icon: React.ComponentProps<typeof Feather>['name'];
+    icon: string;
     event_creator: string;
     event_creator_num_stars: string;
     location: string;
@@ -23,65 +24,85 @@ type Props = {
 export function EventCard({ title, icon, event_creator, event_creator_num_stars, time, location, onPress, variant, style, topStyle, titleStyle, iconContainerStyle, bottomStyle, detailsStyle}: Props) {
     const variantStyles = getVariantStyles(variant);
 
-    return (
+    
+    const CardContent = (
         <Pressable
-            onPress={onPress}
-            style={({ pressed }) => [
-                styles.card,
-                variantStyles.card,
-                style,
-                pressed && styles.cardPressed
-            ]}
-        >
-            <View style={[styles.top, variantStyles.top, topStyle]}>
-                <Text
-                    numberOfLines={2}
-                    ellipsizeMode="tail"
-                    style={[styles.title, variantStyles.title, titleStyle]}
-                >
-                    {title}
-                </Text>
-                <View style={[styles.iconContainer, variantStyles.iconContainer, iconContainerStyle]}>
-                    <Feather name={icon} size={variantStyles.iconSize} color={variantStyles.iconColor} />
+                onPress={onPress}
+                style={({ pressed }) => [
+                    styles.card,
+                    variantStyles.card,
+                    variant === 'upcoming' && { backgroundColor: 'transparent' },
+                    style,
+                    pressed && styles.cardPressed
+                ]}
+            >
+                <View style={[styles.top, variantStyles.top, topStyle]}>
+                    <Text
+                        numberOfLines={2}
+                        ellipsizeMode="tail"
+                        style={[styles.title, variantStyles.title, titleStyle]}
+                    >
+                        {title}
+                    </Text>
+                    <View style={[styles.iconContainer, variantStyles.iconContainer, iconContainerStyle]}>
+                        <Image source={{ uri: icon }} style={{ width: variantStyles.iconSize, height: variantStyles.iconSize }} resizeMode="contain" />
+                    </View>
                 </View>
-            </View>
 
-            <View style={styles.divider} />
+                <View style={styles.divider} />
 
-            <View style={[styles.bottom, variantStyles.bottom, bottomStyle]}>
-                { variant === 'past' && (
-                    <View style={styles.pastEventsRow}>
+                <View style={[styles.bottom, variantStyles.bottom, bottomStyle]}>
+                    { variant === 'past' && (
+                        <View style={styles.pastEventsRow}>
+                            <Text
+                                style={[styles.details, variantStyles.details, detailsStyle]}
+                            >
+                                Organized by: {event_creator} - {event_creator_num_stars}
+                            </Text>
+                            <Image source={require("../../assets/images/star.png")} style={{ width: 15, height: 15}} />
+                        </View>
+                    )}
+
+                    <View style={styles.row}>
+                        <Image source={require("../../assets/images/alarm-clock.png")} style={{ width: 15, height: 15}} />
                         <Text
                             style={[styles.details, variantStyles.details, detailsStyle]}
+                            numberOfLines={1}
+                            ellipsizeMode="tail"
                         >
-                            Organized by: {event_creator} - {event_creator_num_stars}
+                            {time}
                         </Text>
-                        <Feather name="star" size={15} color="#111827" />
                     </View>
-                )}
+                    <View style={styles.row}>
+                        <Image source={require("../../assets/images/pin.png")} style={{ width: 15, height: 15}} />
+                        <Text
+                            style={[styles.details, variantStyles.details, detailsStyle]}
+                            numberOfLines={1}
+                            ellipsizeMode="tail"
+                        >
+                            {location}
+                        </Text>
+                    </View>
+                </View>
+            </Pressable>
+        );
 
-                <View style={styles.row}>
-                    <Feather name="clock" size={15} color="#111827" />
-                    <Text
-                        style={[styles.details, variantStyles.details, detailsStyle]}
-                        numberOfLines={1}
-                        ellipsizeMode="tail"
-                    >
-                        {time}
-                    </Text>
-                </View>
-                <View style={styles.row}>
-                    <Feather name="map-pin" size={15} color="#111827" />
-                    <Text
-                        style={[styles.details, variantStyles.details, detailsStyle]}
-                        numberOfLines={1}
-                        ellipsizeMode="tail"
-                    >
-                        {location}
-                    </Text>
-                </View>
-            </View>
-        </Pressable>
+    if (variant === 'upcoming') {
+        return (
+            <Shadow distance={4} startColor={'#00000040'} endColor={'#00000000'} offset={[4, 2]} style={{ borderRadius: 14}}>
+                <LinearGradient colors={['#8b5cf6', '#d946ef', '#ec4899']} style={styles.card} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
+                    {CardContent}
+                </LinearGradient>
+            </Shadow>
+        );
+    }
+
+    return (
+        <View style={{ width: '100%' }}>
+            <Shadow distance={4} startColor={'#00000040'} endColor={'#00000000'} offset={[4, 2]} style={{ borderRadius: 14, alignSelf: 'stretch' }}>
+                {CardContent}
+            </Shadow>
+        </View>
     );
 }
 
@@ -95,8 +116,8 @@ function getVariantStyles(variant: CardVariant) {
                 iconContainer: styles.upcomingEventsIconContainer,
                 bottom: styles.upcomingEventsBottom,
                 details: styles.upcomingEventsDetails,
-                iconSize: 45,
-                iconColor: "#111827",
+                iconSize: 40,
+                iconColor: "#F5F5F5",
             };
         case 'past':
             return {
@@ -126,9 +147,6 @@ function getVariantStyles(variant: CardVariant) {
 const styles = StyleSheet.create({
     card: {
         borderRadius: 16,
-        borderWidth: 1,
-        borderColor: "#25292e",
-        overflow: "hidden",
         padding: 12,
     },
     top: {
@@ -149,11 +167,12 @@ const styles = StyleSheet.create({
         fontWeight: "700",
         textAlign: "left",
         flex: 1,
+        fontFamily: "Montserrat",
     },
     divider: {
         height: 1,
         backgroundColor: "#111827",
-        marginVertical: 8,
+        marginVertical: 24,
     },
     bottom: {
         gap: 6,
@@ -167,14 +186,14 @@ const styles = StyleSheet.create({
         fontSize: 12,
         fontStyle: "italic",
         fontWeight: "600",
+        fontFamily: "Montserrat",
     },
     cardPressed: {
         opacity: 0.75,
     },
     upcomingEventsCard: {
-        width: 180,
-        minHeight: 160,
-        backgroundColor: "#F2C57C",
+        width: 200,
+        minHeight: 240,
     },
     upcomingEventsTop: {
         flexDirection: "row",
@@ -183,10 +202,11 @@ const styles = StyleSheet.create({
         minHeight: 60,
     },
     upcomingEventsTitle: {
-        color: "#111827",
-        fontSize: 20,
+        color: "#F5F5F5",
+        fontSize: 30,
         fontWeight: "700",
-        lineHeight: 24,
+        lineHeight: 40,
+        fontFamily: "Montserrat",
     },
     upcomingEventsIconContainer: {
         marginRight: 8,
@@ -195,16 +215,16 @@ const styles = StyleSheet.create({
         gap: 8,
     },
     upcomingEventsDetails: {
-        color: "#111827",
-        fontSize: 12,
+        color: "#F5F5F5",
+        fontSize: 16,
         fontStyle: "italic",
-        fontWeight: "600"
+        fontWeight: "600",
+        fontFamily: "Montserrat",
     },
     pastEventsCard: {
         width: "100%",
         minHeight: 120,
-        backgroundColor: "#F2C57C",
-        marginBottom: 16,
+        backgroundColor: "#FAFAFA",
     },
     pastEventsTop: {
         flexDirection: "row",
@@ -217,9 +237,10 @@ const styles = StyleSheet.create({
         fontSize: 30,
         fontWeight: "700",
         lineHeight: 34,
+        fontFamily: "Montserrat",
     },
     pastEventsIconContainer: {
-        marginRight: 8,
+        marginRight: 18,
     },
     pastEventsBottom: {
         gap: 8,
@@ -234,6 +255,7 @@ const styles = StyleSheet.create({
         color: "#111827",
         fontSize: 12,
         fontStyle: "italic",
-        fontWeight: "600"
+        fontWeight: "600",
+        fontFamily: "Montserrat",
     },
 });

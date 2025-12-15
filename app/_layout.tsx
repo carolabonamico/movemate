@@ -1,5 +1,7 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import { Stack } from 'expo-router';
 import { createContext, useState } from 'react';
+
 
 export const UserContext = createContext("Mattia");
 
@@ -15,6 +17,15 @@ export const CheckInContext = createContext<CheckInContext>({
   setCheckInStatus: () => {},
 });
 
+const HeaderGradient = () => (
+  <LinearGradient
+    colors={['#f9be7aff', '#fde68a', '#edd77eff']}
+    start={{ x: 0, y: 0 }}
+    end={{ x: 1, y: 0 }}
+    style={{ flex: 1 }}
+  />
+);
+
 export default function RootLayout() {
   const [checkInCompleted, setCheckInCompleted] =  useState(false);
   const [userMood, setUserMood] = useState("");
@@ -27,19 +38,14 @@ export default function RootLayout() {
   return (
     <UserContext.Provider value="Mattia">
       <CheckInContext.Provider value={{ checkInCompleted, userMood, setCheckInStatus }}>
-        <Stack screenOptions={{
-          headerStyle: { backgroundColor: '#528E5A' },
-          headerTintColor: "#080808ff",
-          contentStyle: { backgroundColor: '#F2C57C' },
-          animation: "slide_from_right",
-        }}>
+        <Stack screenOptions={{ headerTintColor: "#111827", animation: "slide_from_right", headerTitleStyle: { fontFamily: 'Montserrat' }}}>
           <Stack.Screen name="(navBarPages)" options={{ headerShown: false }} />
-          <Stack.Screen name="(individualPages)/checkIn" options={{ title: 'Check-In' }} />
-          <Stack.Screen name="(individualPages)/eventDetails" options={{ presentation: 'card', title: 'Event details' }} />
-          <Stack.Screen name="(individualPages)/pastEvents" options={{ title: 'Past events '}} />
-          <Stack.Screen name="(individualPages)/pastEventDetails" options={{ title: 'Past Event details' }} />
-          <Stack.Screen name="(individualPages)/suggestedEvents" options={{ title: 'Suggested Events' }} />
-          <Stack.Screen name="(individualPages)/notFound" options={{ title: 'Oops! Not Found' }} />
+          <Stack.Screen name="(individualPages)/checkIn" options={{ title: 'Check-In', headerBackground: HeaderGradient }} />
+          <Stack.Screen name="(individualPages)/eventDetails" options={{ title: 'Event details', headerBackground: HeaderGradient }} />
+          <Stack.Screen name="(individualPages)/pastEvents" options={{ title: 'Past events', headerBackground: HeaderGradient }} />
+          <Stack.Screen name="(individualPages)/pastEventDetails" options={{ title: 'Past event details', headerBackground: HeaderGradient, }} />
+          <Stack.Screen name="(individualPages)/suggestedEvents" options={{ title: 'Suggested events', headerBackground: HeaderGradient }} />
+          <Stack.Screen name="(individualPages)/notFound" options={{ title: 'Oops! Not Found', headerBackground: HeaderGradient }} />
         </Stack>
       </CheckInContext.Provider>
     </UserContext.Provider>
