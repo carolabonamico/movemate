@@ -6,8 +6,8 @@ import { useCallback, useRef, useState } from "react";
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Calendar, DateData } from "react-native-calendars";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useEvents } from "../../assets/utils/eventsContext";
 import type { Event } from "../data";
-import { myUpcomingEvents } from "../data";
 
 type MarkedDates = {
     [date: string]: {
@@ -22,8 +22,7 @@ export default function CalendarScreen() {
 
     const router = useRouter();
 
-    // Mockup
-    const [upcomingEvents, setUpcomingEvents] = useState<Event[]>(myUpcomingEvents);
+    const { upcomingEvents, refreshEvents } = useEvents();
 
     const [markedDates, setMarkedDates] = useState<MarkedDates>({});
 
@@ -77,10 +76,9 @@ export default function CalendarScreen() {
     // Refresh the events list when the screen comes into focus
     useFocusEffect(
         useCallback(() => {
-            setUpcomingEvents([...myUpcomingEvents]);
             retrieveMarkedDates(upcomingEvents);
             retrieveSelectedDateEvents(selectedDateRef.current);
-        }, [])
+        }, [upcomingEvents])
     );
 
     const handleDayPress = (day: DateData) => {
@@ -130,7 +128,7 @@ export default function CalendarScreen() {
             params: {
                 id: String(e.id),
                 title: e.title,
-                icon: e.icon,
+                type: e.type,
                 description: e.description,
                 event_creator: e.event_creator,
                 event_creator_num_stars: String(e.event_creator_num_stars),
@@ -211,7 +209,7 @@ export default function CalendarScreen() {
                                     <EventCard
                                         key={event.id}
                                         title={event.title}
-                                        icon={event.icon}
+                                        type={event.type}
                                         event_creator={event.event_creator}
                                         event_creator_num_stars={String(event.event_creator_num_stars)}
                                         time={event.time}

@@ -4,17 +4,20 @@ import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { Image, Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import StarRating from 'react-native-star-rating-widget';
-import { pastEvents } from "../data";
+import { useEvents } from "../../assets/utils/eventsContext";
+import { getImageFromType } from "../../assets/utils/imageProvider";
 
 export default function PastEventDetails() {
     const router = useRouter();
     const [tempRating, setTempRating] = useState(0);
     const [showStarRating, setShowStarRating] = useState(false);
 
+    const { pastEvents, reviewEvent, refreshEvents } = useEvents();
+
     const params = useLocalSearchParams<{
         id: string;
         title: string;
-        icon: string;
+        type: string;
         description: string;
         event_creator: string;
         event_creator_num_stars: string;
@@ -26,18 +29,18 @@ export default function PastEventDetails() {
         reviewScore: string;
     }>();
 
+    const icon = getImageFromType(params.type);
+
     const [isReviewed, setReviewed] = useState(params.reviewed === 'true' ? true : false);
     const [ratingGiven, setRatingGiven] = useState(isReviewed ? Number(params.reviewScore) : -1);
 
     const handleSubmit = () => {
 
         // Update the data
-        const eventIndex = pastEvents.findIndex(e => e.id === Number(params.id));
-        if (eventIndex !== -1) {
-            pastEvents[eventIndex].reviewed = true;
-            pastEvents[eventIndex].reviewScore = tempRating;
-        }
 
+        const eventID = Number(params.id);
+
+        reviewEvent(eventID, tempRating);
         setRatingGiven(tempRating);
         setTempRating(0);
         setReviewed(true);
@@ -61,7 +64,7 @@ export default function PastEventDetails() {
 
                 <View style={styles.eventTitleContainer}>
                     <Text numberOfLines={4} adjustsFontSizeToFit style={styles.eventTitle}>{params.title}</Text>
-                    <Image source={{ uri: params.icon }} style={{ width: 30, height: 30 }} />
+                    <Image source={icon} style={{ width: 30, height: 30 }} />
                 </View>
 
                 <Text numberOfLines={4} adjustsFontSizeToFit style={styles.eventDescriptionHeader}>Description</Text>

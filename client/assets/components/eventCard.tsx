@@ -1,12 +1,13 @@
 import { LinearGradient } from "expo-linear-gradient";
 import { Image, Pressable, StyleSheet, Text, TextStyle, View, ViewStyle } from "react-native";
 import { Shadow } from "react-native-shadow-2";
+import { getImageFromType } from "../utils/imageProvider";
 
 type CardVariant = 'upcoming' | 'past' | 'suggested';
 
 type Props = {
     title: string;
-    icon: string;
+    type: string;
     event_creator: string;
     event_creator_num_stars: string;
     location: string;
@@ -21,9 +22,10 @@ type Props = {
     detailsStyle?: TextStyle;
 };
 
-export function EventCard({ title, icon, event_creator, event_creator_num_stars, time, location, onPress, variant, style, topStyle, titleStyle, iconContainerStyle, bottomStyle, detailsStyle}: Props) {
+export function EventCard({ title, type, event_creator, event_creator_num_stars, time, location, onPress, variant, style, topStyle, titleStyle, iconContainerStyle, bottomStyle, detailsStyle}: Props) {
     const variantStyles = getVariantStyles(variant);
 
+    const icon = getImageFromType(type);
     
     const CardContent = (
         <Pressable
@@ -45,7 +47,7 @@ export function EventCard({ title, icon, event_creator, event_creator_num_stars,
                         {title}
                     </Text>
                     <View style={[styles.iconContainer, variantStyles.iconContainer, iconContainerStyle]}>
-                        <Image source={{ uri: icon }} style={{ width: variantStyles.iconSize, height: variantStyles.iconSize }} resizeMode="contain" />
+                        <Image source={icon} style={{ width: variantStyles.iconSize, height: variantStyles.iconSize }} resizeMode="contain" />
                     </View>
                 </View>
 

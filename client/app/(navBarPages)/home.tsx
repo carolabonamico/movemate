@@ -1,13 +1,13 @@
 import { EventCard } from "@/assets/components/eventCard";
 import { horizontalScale, moderateScale, verticalScale } from "@/assets/utils/dimensions";
 import { LinearGradient } from "expo-linear-gradient";
-import { Link, useFocusEffect, useRouter } from "expo-router";
-import { useCallback, useContext, useMemo, useState } from "react";
+import { Link, useRouter } from "expo-router";
+import { useContext, useMemo } from "react";
 import { FlatList, Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useEvents } from "../../assets/utils/eventsContext";
 import { CheckInContext, UserContext } from "../_layout";
 import type { Event } from "../data";
-import { myUpcomingEvents, pastEvents } from "../data";
 
 const toColumns = <T,>(items: T[], rows = 2) => Array.from({ length: Math.ceil(items.length / rows) }, (_, i) => items.slice(i * rows, i * rows + rows));
 
@@ -17,15 +17,7 @@ export default function Home() {
   const user = useContext(UserContext);
   const { checkInCompleted, userMood, setCheckInStatus } = useContext(CheckInContext);
 
-  // Mockup
-  const [upcomingEvents, setUpcomingEvents] = useState<Event[]>(myUpcomingEvents);
-
-  // Refresh the events list when the screen comes into focus
-  useFocusEffect(
-    useCallback(() => {
-      setUpcomingEvents([...myUpcomingEvents]);
-    }, [])
-  );
+  const { upcomingEvents, pastEvents, refreshEvents } = useEvents();
 
   const columns = useMemo(() => toColumns(upcomingEvents, 1), [upcomingEvents])
 
@@ -35,7 +27,7 @@ export default function Home() {
       params: {
         id: String(e.id),
         title: e.title,
-        icon: e.icon,
+        type: e.type,
         description: e.description,
         event_creator: e.event_creator,
         event_creator_num_stars: String(e.event_creator_num_stars),
@@ -91,7 +83,7 @@ export default function Home() {
                     <EventCard
                       key={event.id}
                       title={event.title}
-                      icon={event.icon}
+                      type={event.type}
                       event_creator={event.event_creator}
                       event_creator_num_stars={String(event.event_creator_num_stars)}
                       time={event.time}

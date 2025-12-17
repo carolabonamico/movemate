@@ -3,17 +3,20 @@ import { LinearGradient } from "expo-linear-gradient";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { Image, Modal, Pressable, StyleSheet, Text, View } from "react-native";
-import { myUpcomingEvents, suggestedEvents } from "../data";
+import { useEvents } from "../../assets/utils/eventsContext";
+import { getImageFromType } from "../../assets/utils/imageProvider";
 
 export default function EventDetails() {
     const router = useRouter();
     const [showJoinConfirmation, setShowJoinConfirmation] = useState(false);
     const [showQuitConfirmation, setShowQuitConfirmation] = useState(false);
 
+    const { joinEvent, quitEvent } = useEvents();
+
     const params = useLocalSearchParams<{
         id: string;
         title: string;
-        icon: string;
+        type: string;
         description: string;
         event_creator: string;
         event_creator_num_stars: string;
@@ -24,47 +27,16 @@ export default function EventDetails() {
         joined: string;
     }>();
 
-    const handleJoin = () => {
-        const eventIndex = suggestedEvents.findIndex(e => e.id === Number(params.id));
-        if (eventIndex !== -1) {
-            suggestedEvents[eventIndex].joined = true;
-            suggestedEvents[eventIndex].num_participants += 1;
-            myUpcomingEvents.push(suggestedEvents[eventIndex]);
-        }
+    const icon = getImageFromType(params.type);
 
-        setTimeout(() => {
-            router.back();
-        }, 500);
+    const handleJoin = () => {
+        joinEvent(Number(params.id));
+        router.back();
     }
 
     const handleQuit = () => {
-        const eventIndex = myUpcomingEvents.findIndex(e => e.id === Number(params.id));
-        if (eventIndex !== -1) {
-            // Check if the event removed from the upcomingEvents is already in suggested events (i.e check if the user has joined an event and then quit it)
-            const suggestedIndex = suggestedEvents.findIndex(e => e.id === eventIndex);
-            if (suggestedIndex !== -1) {
-                // Update the event status to set it to not joined after the user has joined it before
-                suggestedEvents[suggestedIndex].joined = false;
-                suggestedEvents[suggestedIndex].num_participants -= 1;
-            }
-            else{
-                // If the user removes an upcoming event from the home, repush it into the suggested events
-                const event = myUpcomingEvents[eventIndex];
-
-                event.joined = false;
-                event.num_participants -= 1;
-
-                // Remove the event from the upcoming events
-                myUpcomingEvents.splice(eventIndex, 1);
-
-                // Re-add it to the suggested events
-                suggestedEvents.push(event);
-            }
-        }
-
-        setTimeout(() => {
-            router.back();
-        }, 500);
+        quitEvent(Number(params.id));
+        router.back();
     }
 
     const handleClosure = () => {
@@ -77,7 +49,7 @@ export default function EventDetails() {
             <View style={styles.eventDetailsContainer}>
                 <View style={styles.eventTitleContainer}>
                     <Text numberOfLines={4} adjustsFontSizeToFit style={styles.eventTitle}>{params.title}</Text>
-                    <Image source={{ uri: params.icon }} style={{ width: horizontalScale(30), height: verticalScale(30) }} resizeMode="contain" />
+                    <Image source={icon} style={{ width: horizontalScale(30), height: verticalScale(30) }} resizeMode="contain" />
                 </View>
 
                 <Text numberOfLines={4} adjustsFontSizeToFit style={styles.eventDescriptionHeader}>Description</Text>
@@ -260,7 +232,7 @@ const styles = StyleSheet.create({
         paddingVertical: verticalScale(8),
         width: "35%",
         alignSelf: "center",
-        borderRadius: 18,
+        borderRadius: moderateScale(18),
     },
     joinButtonText: {
         color: "#F5F5F5",
@@ -275,7 +247,7 @@ const styles = StyleSheet.create({
         paddingVertical: verticalScale(8),
         width: "35%",
         alignSelf: "center",
-        borderRadius: 18,
+        borderRadius: moderateScale(18),
     },
     quitButtonText: {
         color: "#F5F5F5",
@@ -290,7 +262,7 @@ const styles = StyleSheet.create({
         paddingVertical: verticalScale(8),
         width: "35%",
         alignSelf: "center",
-        borderRadius: 18,
+        borderRadius: moderateScale(18),
     },
     chatButtonText: {
         color: "#111827",
@@ -315,7 +287,7 @@ const styles = StyleSheet.create({
     },
     modalContent: {
         backgroundColor: "#F5F5F5",
-        borderRadius: 20,
+        borderRadius: moderateScale(20),
         padding: horizontalScale(30),
         alignItems: "center",
         borderWidth: 2,
@@ -346,13 +318,13 @@ const styles = StyleSheet.create({
         backgroundColor: "#E15554",
         paddingVertical: verticalScale(10),
         paddingHorizontal: horizontalScale(20),
-        borderRadius: 12,
+        borderRadius: moderateScale(12),
     },
     modalButtonConfirm: {
         backgroundColor: "#528E5A",
         paddingVertical: verticalScale(10),
         paddingHorizontal: horizontalScale(20),
-        borderRadius: 12,
+        borderRadius: moderateScale(12),
     },
     modalButtonText: {
         color: "#F5F5F5",
