@@ -7,7 +7,7 @@ type EventsContextType = {
     suggestedEvents: Event[];
     joinEvent: (eventID: number) => void;
     quitEvent: (eventID: number) => void;
-    createEvent: (newEvent: Event) => void;
+    planEvent: (newEvent: Event) => void;
     reviewEvent: (eventID: number, score: number) => void;
     refreshEvents: () => void;
 };
@@ -46,7 +46,7 @@ export const EventsProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         }
     };
 
-    const createEvent = (newEvent: Event) => {
+    const planEvent = (newEvent: Event) => {
         setUpcomingEvents(prev => [...prev, newEvent]);
     };
 
@@ -57,7 +57,7 @@ export const EventsProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     };
 
     return (
-        <EventsContext.Provider value={{ upcomingEvents, pastEvents, suggestedEvents, joinEvent, quitEvent, reviewEvent, createEvent, refreshEvents }}>
+        <EventsContext.Provider value={{ upcomingEvents, pastEvents, suggestedEvents, joinEvent, quitEvent, reviewEvent, planEvent, refreshEvents }}>
             {children}
         </EventsContext.Provider>
     );

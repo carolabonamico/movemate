@@ -10,7 +10,7 @@ export default function PlanEventScreen() {
 
     const user = useContext(UserContext);
 
-    const { upcomingEvents, createEvent } = useEvents();
+    const { upcomingEvents, planEvent } = useEvents();
 
     const [eventTitle, setEventTitle] = useState("");
     const [eventType, setEventType] = useState("");
@@ -31,8 +31,8 @@ export default function PlanEventScreen() {
         { key: "Games", label: "Games", icon: require("../../assets/images/video-game.png") },
     ];
 
-    const [showCreateError, setShowCreateError] = useState(false);
-    const [createError, setCreateError] = useState("");
+    const [showPlanError, setShowPlanError] = useState(false);
+    const [planError, setPlanError] = useState("");
     const [showCreationConfirmation, setShowCreationConfirmation] = useState(false);
 
     const validateInputs = () => {
@@ -87,13 +87,13 @@ export default function PlanEventScreen() {
         setEventDescription("");
     }
 
-    const handleCreateButtonPress = () => {
+    const handlePlanButtonPress = () => {
 
         const error = validateInputs();
 
         if (error) {
-            setCreateError(error);
-            setShowCreateError(true);
+            setPlanError(error);
+            setShowPlanError(true);
             return;
         }
 
@@ -125,12 +125,12 @@ export default function PlanEventScreen() {
         );
 
         if (alreadyExistingEvent) {
-            setCreateError("You have already created this event");
-            setShowCreateError(true);
+            setPlanError("You have already planned this event");
+            setShowPlanError(true);
             return;
         }
 
-        createEvent(newEvent);
+        planEvent(newEvent);
         setShowCreationConfirmation(false);
         resetFields();
     }
@@ -138,12 +138,12 @@ export default function PlanEventScreen() {
     return (
         <View style={styles.planEventPageContainer}>
 
-            <Modal visible={showCreateError} transparent animationType="fade" onRequestClose={() => setShowCreateError(false)}>
+            <Modal visible={showPlanError} transparent animationType="fade" onRequestClose={() => setShowPlanError(false)}>
                 <View style={styles.modalLayout}>
                     <View style={styles.modalContent}>
                         <Text style={styles.modalTitle}>Event Creation Failure</Text>
-                        <Text style={styles.modalSubtitle}>The event was not created. {createError} </Text>
-                        <Pressable onPress={() => setShowCreateError(false) } style={styles.modalButtonContinue}>
+                        <Text style={styles.modalSubtitle}>The event was not Pland. {planError} </Text>
+                        <Pressable onPress={() => setShowPlanError(false) } style={styles.modalButtonContinue}>
                             <Text style={styles.modalButtonContinueText}>Got it</Text>
                         </Pressable>
                     </View>
@@ -200,11 +200,11 @@ export default function PlanEventScreen() {
                     <TextInput placeholder="Tell people what this event is about..." value={eventDescription} onChangeText={setEventDescription} style={styles.input} />
                 </View>
             </ScrollView>
-            <View style={styles.createButtonBackground}>
-                <LinearGradient colors={['#8b5cf6', '#d946ef', '#ec4899']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.createButtonContainer}>
-                    <Pressable style={styles.createButtonContent} onPress={() => setShowCreationConfirmation(true)}>
-                        <Image source={require("../../assets/images/glowing-star.png")} style={styles.createButton} />
-                        <Text style={styles.createButtonText}>Create Event</Text>
+            <View style={styles.PlanButtonBackground}>
+                <LinearGradient colors={['#8b5cf6', '#d946ef', '#ec4899']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.PlanButtonContainer}>
+                    <Pressable style={styles.PlanButtonContent} onPress={() => setShowCreationConfirmation(true)}>
+                        <Image source={require("../../assets/images/glowing-star.png")} style={styles.PlanButton} />
+                        <Text style={styles.planButtonText}>Plan Event</Text>
                     </Pressable>
                 </LinearGradient>
             </View>
@@ -212,9 +212,9 @@ export default function PlanEventScreen() {
             <Modal visible={showCreationConfirmation} transparent animationType="fade" onRequestClose={() => setShowCreationConfirmation(false)}>
                 <Pressable style={styles.modalLayout} onPress={() => setShowCreationConfirmation(false)}>
                     <View style={styles.modalContent}>
-                        <Text style={styles.modalTitle}>Are you sure you want to create this event?</Text>
+                        <Text style={styles.modalTitle}>Are you sure you want to Plan this event?</Text>
                         <View style={styles.modalButtons}>
-                            <Pressable style={styles.modalButtonConfirm} onPress={() => handleCreateButtonPress()}>
+                            <Pressable style={styles.modalButtonConfirm} onPress={() => handlePlanButtonPress()}>
                                 <Text style={styles.modalButtonText}>Yes</Text>
                             </Pressable>
                             <Pressable style={styles.modalButtonCancel} onPress={() => setShowCreationConfirmation(false)}>
@@ -429,7 +429,7 @@ const styles = StyleSheet.create({
         marginRight: horizontalScale(10),
         resizeMode: "contain",
     },
-    createButtonBackground: {
+    PlanButtonBackground: {
         position: "absolute",
         left: 0,
         right: 0,
@@ -442,25 +442,25 @@ const styles = StyleSheet.create({
         alignItems: "center",
         zIndex: 1,
     },
-    createButtonContainer : {
+    PlanButtonContainer : {
         position: "absolute",
         alignSelf: "center",
         bottom: verticalScale(20),
         padding: moderateScale(16),
         borderRadius: moderateScale(30),
     },
-    createButtonContent: {
+    PlanButtonContent: {
         flexDirection: "row",
         justifyContent: "center",
         alignItems: "center",
     },
-    createButton: {
+    PlanButton: {
         width: horizontalScale(24),
         height: verticalScale(24),
         marginRight: horizontalScale(10),
         alignSelf: "center",
     },
-    createButtonText: {
+    planButtonText: {
         color: "#fff",
         fontSize: moderateScale(18),
         fontWeight: "bold",
