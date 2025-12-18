@@ -17,7 +17,7 @@ app-example/
 *.key
 *.mobileprovision
 
-# --- Backend & Database (IMPORTANTE) ---
+# --- Backend & Database ---
 *.db
 *.sqlite
 *.sqlite3
@@ -25,7 +25,7 @@ server/movemate.db
 npm-debug.log
 yarn-error.log
 
-# --- Environment Variables (Sicurezza) ---
+# --- Environment Variables ---
 .env
 .env.local
 .env.development.local
