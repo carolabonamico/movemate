@@ -28,10 +28,25 @@ const checkinsRouter = require('./routes/checkins');
 const messagesRouter = require('./routes/messages');
 const reviewsRouter = require('./routes/reviews');
 
+
 app.use('/api/events', eventsRouter);
 app.use('/api/checkin', checkinsRouter);
 app.use('/api/chat', messagesRouter);
 app.use('/api/reviews', reviewsRouter);
+
+// Error handling for invalid JSON
+app.use((err, req, res, next) => {
+  if (err instanceof SyntaxError && err.status === 400 && 'body' in err) {
+    return res.status(400).json({ error: 'Invalid JSON in request body' });
+  }
+  next(err);
+});
+
+// Generic error handler
+app.use((err, req, res, next) => {
+  console.error('Unhandled error:', err);
+  res.status(500).json({ error: 'Internal server error', details: err.message });
+});
 
 // Root endpoint
 app.get('/', (req, res) => {
