@@ -93,27 +93,6 @@
             }
           },
           "response": []
-        },
-        {
-          "name": "Review Event",
-          "request": {
-            "method": "PUT",
-            "header": [
-              { "key": "Content-Type", "value": "application/json" }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"score\": 5\n}"
-            },
-            "url": {
-              "raw": "http://localhost:3000/api/events/{{eventId}}/review",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "3000",
-              "path": ["api", "events", "{{eventId}}", "review"]
-            }
-          },
-          "response": []
         }
       ]
     },
