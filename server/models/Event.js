@@ -7,21 +7,25 @@ class Event {
 
   // Business logic methods
   canJoin(user) {
-    return !this.dto.joined && this.dto.num_participants < this.dto.maximum_num_participants;
+    // Permetti join solo se non superato il massimo
+    return this.dto.num_participants < this.dto.maxParticipants;
   }
 
   canQuit(user) {
-    return this.dto.joined;
+    // Puoi sempre "quit" se almeno 1 partecipante
+    return this.dto.num_participants > 0;
   }
 
   canReview(user) {
-    // Assume user is creator or participant
-    return this.dto.joined && !this.dto.reviewed;
+    // Assume che si possa recensire solo se non già recensito
+    return !this.dto.reviewed;
   }
 
   join() {
     if (this.canJoin()) {
-      this.dto.joined = true;
+      if (typeof this.dto.num_participants !== 'number' || isNaN(this.dto.num_participants)) {
+        this.dto.num_participants = 0;
+      }
       this.dto.num_participants += 1;
       return true;
     }
@@ -30,15 +34,19 @@ class Event {
 
   quit() {
     if (this.canQuit()) {
-      this.dto.joined = false;
-      this.dto.num_participants -= 1;
+      if (typeof this.dto.num_participants !== 'number' || isNaN(this.dto.num_participants)) {
+        this.dto.num_participants = 0;
+      }
+      if (this.dto.num_participants > 0) {
+        this.dto.num_participants -= 1;
+      }
       return true;
     }
     return false;
   }
 
   review(score) {
-    if (this.canReview() && score >= 1 && score <= 5) {
+    if (this.canReview() && typeof score === 'number' && score >= 1 && score <= 5) {
       this.dto.reviewed = true;
       this.dto.reviewScore = score;
       return true;

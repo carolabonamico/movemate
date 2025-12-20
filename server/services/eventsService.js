@@ -13,34 +13,38 @@ class EventsService {
   }
 
   async joinEvent(eventId) {
-    const eventData = eventsDAO.findEventById(eventId);
+    const eventData = await eventsDAO.findEventById(eventId);
     if (!eventData) return null;
 
     const event = new Event(eventData);
     if (event.join()) {
-      return eventsDAO.updateEvent(eventId, event.toJSON());
+      await eventsDAO.updateEvent(eventId, event.toJSON());
+      // Ritorna l'evento aggiornato
+      return await eventsDAO.findEventById(eventId);
     }
     return null;
   }
 
   async quitEvent(eventId) {
-    const eventData = eventsDAO.findEventById(eventId);
+    const eventData = await eventsDAO.findEventById(eventId);
     if (!eventData) return null;
 
     const event = new Event(eventData);
     if (event.quit()) {
-      return eventsDAO.updateEvent(eventId, event.toJSON());
+      await eventsDAO.updateEvent(eventId, event.toJSON());
+      // Ritorna l'evento aggiornato
+      return await eventsDAO.findEventById(eventId);
     }
     return null;
   }
 
   async reviewEvent(eventId, score) {
-    const eventData = eventsDAO.findEventById(eventId);
+    const eventData = await eventsDAO.findEventById(eventId);
     if (!eventData) return null;
 
     const event = new Event(eventData);
     if (event.review(score)) {
-      return eventsDAO.updateEvent(eventId, event.toJSON());
+      return await eventsDAO.updateEvent(eventId, event.toJSON());
     }
     return null;
   }

@@ -11,14 +11,17 @@ db.serialize(() => {
     CREATE TABLE IF NOT EXISTS events (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       title TEXT NOT NULL,
+      type TEXT,
       description TEXT,
-      typology TEXT,
       date TEXT,
-      locationName TEXT,
+      location TEXT,
       latitude REAL,
       longitude REAL,
       organizerId TEXT,
-      maxParticipants INTEGER
+      maxParticipants INTEGER,
+      num_participants INTEGER DEFAULT 0,
+      reviewed INTEGER DEFAULT 0,
+      reviewScore INTEGER DEFAULT -1
     )
   `);
 

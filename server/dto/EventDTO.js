@@ -4,17 +4,15 @@ class EventDTO {
     this.title = data.title;
     this.type = data.type;
     this.description = data.description;
-    this.event_creator = data.event_creator;
-    this.event_creator_num_stars = data.event_creator_num_stars;
     this.location = data.location;
     this.latitude = data.latitude;
     this.longitude = data.longitude;
-    this.time = data.time;
-    this.num_participants = data.num_participants;
-    this.maximum_num_participants = data.maximum_num_participants;
-    this.reviewed = data.reviewed || false;
-    this.reviewScore = data.reviewScore || -1;
-    this.joined = data.joined || false;
+    this.date = data.date;
+    this.organizerId = data.organizerId;
+    this.maxParticipants = data.maxParticipants;
+    this.num_participants = data.num_participants !== undefined ? data.num_participants : 0;
+    this.reviewed = typeof data.reviewed === 'boolean' ? data.reviewed : !!data.reviewed;
+    this.reviewScore = typeof data.reviewScore === 'number' ? data.reviewScore : (data.reviewScore !== undefined ? Number(data.reviewScore) : -1);
   }
 
   // Method to validate data
@@ -32,17 +30,15 @@ class EventDTO {
       title: this.title,
       type: this.type,
       description: this.description,
-      event_creator: this.event_creator,
-      event_creator_num_stars: this.event_creator_num_stars,
       location: this.location,
       latitude: this.latitude,
       longitude: this.longitude,
-      time: this.time,
+      date: this.date,
+      organizerId: this.organizerId,
+      maxParticipants: this.maxParticipants,
       num_participants: this.num_participants,
-      maximum_num_participants: this.maximum_num_participants,
       reviewed: this.reviewed,
       reviewScore: this.reviewScore,
-      joined: this.joined,
     };
   }
 }
