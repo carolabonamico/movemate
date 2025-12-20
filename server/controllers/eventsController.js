@@ -46,25 +46,9 @@ const quitEvent = async (req, res) => {
   }
 };
 
-const reviewEvent = async (req, res) => {
-  try {
-    const eventId = parseInt(req.params.id);
-    const { score } = req.body;
-    const event = await eventsService.reviewEvent(eventId, score);
-    if (event) {
-      res.json(event);
-    } else {
-      res.status(404).json({ error: 'Event not found or cannot review' });
-    }
-  } catch (error) {
-    res.status(500).json({ error: error.message });
-  }
-};
-
 module.exports = {
   getEvents,
   createEvent,
   joinEvent,
   quitEvent,
-  reviewEvent,
 };
