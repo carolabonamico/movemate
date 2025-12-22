@@ -66,7 +66,7 @@ export default function CheckIn() {
         setCheckInStatus(true, "Happy");
 
         setTimeout(() => {
-            router.replace("/(individualPages)/suggestedEvents");
+            router.replace("/suggestedEvents");
         }, 500);
     }
 

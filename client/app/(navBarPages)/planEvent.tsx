@@ -1,16 +1,19 @@
 import { LinearGradient } from "expo-linear-gradient";
 import { useContext, useState } from "react";
-import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
-import { UserContext } from "../../app/_layout";
+import { Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { horizontalScale, moderateScale, verticalScale } from "../../assets/utils/dimensions";
 import { useEvents } from "../../assets/utils/eventsContext";
+import type { ValidateResult } from "../../assets/utils/inputValidator";
+import { validateInputs } from "../../assets/utils/inputValidator";
+import { UserContext } from "../_layout";
 import type { Event } from "../data";
+import { eventTypes } from "../data";
 
 export default function PlanEventScreen() {
 
     const user = useContext(UserContext);
 
-    const { upcomingEvents, planEvent } = useEvents();
+    const { upcomingEvents, checkIfEventAlreadyExists, planEvent } = useEvents();
 
     const [eventTitle, setEventTitle] = useState("");
     const [eventType, setEventType] = useState("");
@@ -20,61 +23,16 @@ export default function PlanEventScreen() {
     const [maxParticipants, setMaxParticipants] = useState("");
     const [eventDescription, setEventDescription] = useState("");
 
-    const evenTypes = [
-        { key: "Nature", label: "Nature", icon: require("../../assets/images/feather.png") },
-        { key: "Sports", label: "Sports", icon: require("../../assets/images/basketball.png") },
-        { key: "Culture", label: "Culture", icon: require("../../assets/images/closed-book.png") },
-        { key: "Party", label: "Party", icon: require("../../assets/images/musical-note.png") },
-        { key: "Leisure", label: "Leisure", icon: require("../../assets/images/film-projector.png") },
-        { key: "Food & Drinks", label: "Food & Drinks", icon: require("../../assets/images/hot-beverage.png") },
-        { key: "Wellness", label: "Wellness", icon: require("../../assets/images/heart-suit.png") },
-        { key: "Games", label: "Games", icon: require("../../assets/images/video-game.png") },
-    ];
-
     const [showPlanError, setShowPlanError] = useState(false);
     const [planError, setPlanError] = useState("");
     const [showCreationConfirmation, setShowCreationConfirmation] = useState(false);
 
-    const validateInputs = () => {
-        if (!eventTitle.trim()) {
-            return "Title cannot be empty";
-        }
+    const inputValidator = () => {
+        const result: ValidateResult = validateInputs(eventTitle, eventType, eventDescription, eventLocation, eventDate, eventTime, maxParticipants);
 
-        if (!eventLocation.trim()) {
-            return "Location cannot be empty";
+        if (!result.valid) {
+            return result.errorMessage;
         }
-        if (!eventDescription.trim()) {
-            return "Description cannot be empty";
-        }
-
-
-        if(!eventDate.trim().match(/^\d{4}-\d{2}-\d{2}$/)) {
-            return "Date must be in aaaa-mm-dd format";
-        }
-
-        if (!eventTime.trim().match(/^\d{2}:\d{2}$/)) {
-            return "Time must be in hh:mm format";
-        }
-
-        const inputDateTime = new Date(`${eventDate.trim()}T${eventTime.trim()}:00`);
-        const currentDateTime = new Date();
-        currentDateTime.setSeconds(0, 0);
-
-        if (inputDateTime < currentDateTime) {
-            return "Event date and time must be in the future";
-        }
-
-        if (!maxParticipants.trim()) {
-            return "Max participants cannot be empty";
-        }
-        else{
-            const maxPartNum = Number(maxParticipants);
-            if (isNaN(maxPartNum) || !Number.isInteger(maxPartNum) || maxPartNum <= 0) {
-                return "Max participants must be a positive integer";
-            }
-        }
-
-        return null;
     }
 
     const resetFields = () => {
@@ -89,27 +47,27 @@ export default function PlanEventScreen() {
 
     const handlePlanButtonPress = () => {
 
-        const error = validateInputs();
+        const error = inputValidator();
 
         if (error) {
             setPlanError(error);
             setShowPlanError(true);
+            setShowCreationConfirmation(false);
             return;
         }
 
-        const time = `${eventDate.trim()}, ${eventTime.trim()}`;
-
         const newEvent: Event = {
             id: upcomingEvents.length + 1,
-            title: eventTitle,
+            title: eventTitle.trim(),
             type: eventType,
-            description: eventDescription,
+            description: eventDescription.trim(),
             event_creator: user,
             event_creator_num_stars: 3.0,
-            location: eventLocation,
+            location: eventLocation.trim(),
             latitude: 0.0,
             longitude: 0.0,
-            time: time,
+            date: eventDate.trim(),
+            time: eventTime.trim(),
             num_participants: 1,
             maximum_num_participants: parseInt(maxParticipants),
             reviewed: false,
@@ -117,14 +75,7 @@ export default function PlanEventScreen() {
             joined: true,
         };
 
-        const alreadyExistingEvent = upcomingEvents.find(event =>
-            event.title === newEvent.title &&
-            event.time === newEvent.time &&
-            event.location === newEvent.location &&
-            event.event_creator === newEvent.event_creator
-        );
-
-        if (alreadyExistingEvent) {
+        if (checkIfEventAlreadyExists(newEvent)) {
             setPlanError("You have already planned this event");
             setShowPlanError(true);
             return;
@@ -136,13 +87,13 @@ export default function PlanEventScreen() {
     }
 
     return (
-        <View style={styles.planEventPageContainer}>
+        <KeyboardAvoidingView style={styles.planEventPageContainer} behavior={Platform.OS === "ios" ? "padding" : "height"} keyboardVerticalOffset={Platform.OS === "ios" ? 80 : 20}>
 
             <Modal visible={showPlanError} transparent animationType="fade" onRequestClose={() => setShowPlanError(false)}>
                 <View style={styles.modalLayout}>
                     <View style={styles.modalContent}>
                         <Text style={styles.modalTitle}>Event Creation Failure</Text>
-                        <Text style={styles.modalSubtitle}>The event was not Pland. {planError} </Text>
+                        <Text style={styles.modalSubtitle}>The event was not planned. {planError} </Text>
                         <Pressable onPress={() => setShowPlanError(false) } style={styles.modalButtonContinue}>
                             <Text style={styles.modalButtonContinueText}>Got it</Text>
                         </Pressable>
@@ -152,7 +103,7 @@ export default function PlanEventScreen() {
 
 
             <Text style={styles.pageHeader}>Plan an Event</Text>
-            <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+            <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === "ios" ? "on-drag" : "interactive"} showsVerticalScrollIndicator={false}>
                 <View style={styles.titleInput}>
                     <Text style={styles.title}>Event Title</Text>
                     <TextInput placeholder="ex. Summer Party" value={eventTitle} onChangeText={setEventTitle} style={styles.input} />
@@ -161,7 +112,7 @@ export default function PlanEventScreen() {
                     <Text style={styles.title}>Event Type</Text>
                     <ScrollView horizontal={true} showsHorizontalScrollIndicator={false} style={{ marginVertical: 10 }}>
                         <View style={styles.eventTypesList}>
-                            {evenTypes.map((type) => (
+                            {eventTypes.map((type) => (
                                 <Pressable key={type.key} onPress={() => setEventType(type.key)} style={[styles.eventTypeItem, { backgroundColor: eventType === type.key ? "#8b5cf6" : "#F3F4F6" }]}>
                                     <Image source={type.icon} style={styles.eventTypeIcon} />
                                     <Text style={{ color: eventType === type.key ? "#FFFFFF" : "#111827", fontWeight: "600" }}>{type.label}</Text>
@@ -199,20 +150,19 @@ export default function PlanEventScreen() {
                     <Text numberOfLines={5} style={styles.title}>Description</Text>
                     <TextInput placeholder="Tell people what this event is about..." value={eventDescription} onChangeText={setEventDescription} style={styles.input} />
                 </View>
-            </ScrollView>
-            <View style={styles.PlanButtonBackground}>
+
                 <LinearGradient colors={['#8b5cf6', '#d946ef', '#ec4899']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.PlanButtonContainer}>
                     <Pressable style={styles.PlanButtonContent} onPress={() => setShowCreationConfirmation(true)}>
                         <Image source={require("../../assets/images/glowing-star.png")} style={styles.PlanButton} />
                         <Text style={styles.planButtonText}>Plan Event</Text>
                     </Pressable>
                 </LinearGradient>
-            </View>
+            </ScrollView>
 
             <Modal visible={showCreationConfirmation} transparent animationType="fade" onRequestClose={() => setShowCreationConfirmation(false)}>
                 <Pressable style={styles.modalLayout} onPress={() => setShowCreationConfirmation(false)}>
                     <View style={styles.modalContent}>
-                        <Text style={styles.modalTitle}>Are you sure you want to Plan this event?</Text>
+                        <Text style={styles.modalTitle}>Are you sure you want to plan this event?</Text>
                         <View style={styles.modalButtons}>
                             <Pressable style={styles.modalButtonConfirm} onPress={() => handlePlanButtonPress()}>
                                 <Text style={styles.modalButtonText}>Yes</Text>
@@ -224,7 +174,7 @@ export default function PlanEventScreen() {
                     </View>
                 </Pressable>
             </Modal>
-        </View>
+        </KeyboardAvoidingView>
     );
 }
 
@@ -290,6 +240,7 @@ const styles = StyleSheet.create({
     scrollContent: {
         padding: moderateScale(20),
         paddingBottom: verticalScale(120),
+        flexGrow: 1,
     },
     titleInput: {
         backgroundColor: "#F5F5F5",
@@ -429,23 +380,8 @@ const styles = StyleSheet.create({
         marginRight: horizontalScale(10),
         resizeMode: "contain",
     },
-    PlanButtonBackground: {
-        position: "absolute",
-        left: 0,
-        right: 0,
-        bottom: 0,
-        backgroundColor: "#FFFFFF",
-        borderTopWidth: 2,
-        borderTopColor: "#E5E7EB",
-        paddingTop: verticalScale(60),
-        paddingBottom: verticalScale(24),
-        alignItems: "center",
-        zIndex: 1,
-    },
     PlanButtonContainer : {
-        position: "absolute",
         alignSelf: "center",
-        bottom: verticalScale(20),
         padding: moderateScale(16),
         borderRadius: moderateScale(30),
     },

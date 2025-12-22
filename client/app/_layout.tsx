@@ -44,9 +44,11 @@ export default function RootLayout() {
             <Stack.Screen name="(navBarPages)" options={{ headerShown: false }} />
             <Stack.Screen name="(individualPages)/checkIn" options={{ title: 'Check-In', headerBackground: HeaderGradient }} />
             <Stack.Screen name="(individualPages)/eventDetails" options={{ title: 'Event details', headerBackground: HeaderGradient }} />
+            <Stack.Screen name="(individualPages)/editEvent" options={{ title: 'Edit event', headerBackground: HeaderGradient }} />
             <Stack.Screen name="(individualPages)/pastEvents" options={{ title: 'Past events', headerBackground: HeaderGradient }} />
             <Stack.Screen name="(individualPages)/pastEventDetails" options={{ title: 'Past event details', headerBackground: HeaderGradient, }} />
             <Stack.Screen name="(individualPages)/suggestedEvents" options={{ title: 'Suggested events', headerBackground: HeaderGradient }} />
+            <Stack.Screen name="(individualPages)/chat" options={{ title: 'Chat Room', headerBackground: HeaderGradient }} />
             <Stack.Screen name="(individualPages)/notFound" options={{ title: 'Oops! Not Found', headerBackground: HeaderGradient }} />
           </Stack>
         </EventsProvider>

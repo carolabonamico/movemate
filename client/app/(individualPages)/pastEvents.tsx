@@ -14,20 +14,7 @@ export default function PastEventsScreen() {
     const onPastEventPress = (e: Event) => {
         router.push({
             pathname: "/pastEventDetails",
-            params: {
-                id: String(e.id),
-                title: e.title,
-                type: e.type,
-                description: e.description,
-                event_creator: e.event_creator,
-                event_creator_num_stars: String(e.event_creator_num_stars),
-                location: e.location,
-                time: e.time,
-                num_participants: String(e.num_participants),
-                maximum_num_participants: String(e.maximum_num_participants),
-                reviewed: String(e.reviewed),
-                reviewScore: String(e.reviewScore),
-            },
+            params: { id: String(e.id) },
         });
     };
 
@@ -46,6 +33,7 @@ export default function PastEventsScreen() {
                             type={event.type}
                             event_creator={event.event_creator}
                             event_creator_num_stars={String(event.event_creator_num_stars)}
+                            date={event.date}
                             time={event.time}
                             location={event.location}
                             onPress={() => onPastEventPress(event)}

@@ -14,19 +14,7 @@ export default function suggestedEventsScreen() {
     const onSuggestedEventPress = (e: Event) => {
         router.push({
             pathname: "/eventDetails",
-            params: {
-                id: String(e.id),
-                title: e.title,
-                type: e.type,
-                description: e.description,
-                event_creator: e.event_creator,
-                event_creator_num_stars: String(e.event_creator_num_stars),
-                location: e.location,
-                time: e.time,
-                num_participants: String(e.num_participants),
-                maximum_num_participants: String(e.maximum_num_participants),
-                joined: String(e.joined),
-            },
+            params: { id: String(e.id) },
         });
     };
 

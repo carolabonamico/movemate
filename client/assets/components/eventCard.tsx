@@ -11,6 +11,7 @@ type Props = {
     event_creator: string;
     event_creator_num_stars: string;
     location: string;
+    date: string;
     time: string;
     onPress?: () => void;
     variant: CardVariant;
@@ -22,7 +23,7 @@ type Props = {
     detailsStyle?: TextStyle;
 };
 
-export function EventCard({ title, type, event_creator, event_creator_num_stars, time, location, onPress, variant, style, topStyle, titleStyle, iconContainerStyle, bottomStyle, detailsStyle}: Props) {
+export function EventCard({ title, type, event_creator, event_creator_num_stars, date, time, location, onPress, variant, style, topStyle, titleStyle, iconContainerStyle, bottomStyle, detailsStyle}: Props) {
     const variantStyles = getVariantStyles(variant);
 
     const icon = getImageFromType(type);
@@ -72,7 +73,7 @@ export function EventCard({ title, type, event_creator, event_creator_num_stars,
                             numberOfLines={1}
                             ellipsizeMode="tail"
                         >
-                            {time}
+                            {date} {time}
                         </Text>
                     </View>
                     <View style={styles.row}>

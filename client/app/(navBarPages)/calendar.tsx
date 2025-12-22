@@ -36,7 +36,7 @@ export default function CalendarScreen() {
 
         events.forEach((event) => {
             // Extract the data
-            const date = event.time.split(',')[0].trim();
+            const date = event.date;
 
             // Add the date to the dictionary
             dictionary[date] = {
@@ -67,8 +67,7 @@ export default function CalendarScreen() {
     const retrieveSelectedDateEvents = (date: string) => {
         setSelectedDateEvents(
             upcomingEvents.filter((event) => {
-                const eventDate = event.time.split(',')[0].trim();
-                return eventDate === date;
+                return event.date === date;
             })
         );
     }
@@ -125,19 +124,7 @@ export default function CalendarScreen() {
     const onSelectedDateEventPress = (e: Event) => {
         router.push({
             pathname: "/eventDetails",
-            params: {
-                id: String(e.id),
-                title: e.title,
-                type: e.type,
-                description: e.description,
-                event_creator: e.event_creator,
-                event_creator_num_stars: String(e.event_creator_num_stars),
-                location: e.location,
-                time: e.time,
-                num_participants: String(e.num_participants),
-                maximum_num_participants: String(e.maximum_num_participants),
-                joined: String(e.joined),
-            },
+            params: { id: String(e.id) },
         });
     };
 
@@ -212,6 +199,7 @@ export default function CalendarScreen() {
                                         type={event.type}
                                         event_creator={event.event_creator}
                                         event_creator_num_stars={String(event.event_creator_num_stars)}
+                                        date={event.date}
                                         time={event.time}
                                         location={event.location}
                                         onPress={() => onSelectedDateEventPress(event)}
