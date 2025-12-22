@@ -8,7 +8,7 @@ router.get('/', eventsController.getEvents);
 router.post('/', eventsController.createEvent);
 
 router.get('/:id', eventsController.getEventById);
-
+router.patch('/:id', eventsController.updateEvent); 
 router.post('/:id/join', participantsController.toggleJoinEvent);
 router.get('/:id/status', participantsController.getParticipantStatus);
 

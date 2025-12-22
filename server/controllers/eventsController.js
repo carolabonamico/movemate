@@ -2,7 +2,9 @@ const eventsService = require('@services/eventsService');
 
 const getEvents = async (req, res) => {
   try {
-    const events = await eventsService.getAllEvents();
+    const { type, userId } = req.query;
+    
+    const events = await eventsService.getAllEvents(type, userId);
     res.json(events);
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -28,8 +30,24 @@ const getEventById = async (req, res) => {
   }
 }
 
+const updateEvent = async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const updatedEvent = await eventsService.updateEvent(id, req.body);
+    
+    if (updatedEvent) {
+      res.json(updatedEvent);
+    } else {
+      res.status(404).json({ error: 'Event not found or no changes made' });
+    }
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
 module.exports = {
   getEvents,
   createEvent,
-  getEventById
+  getEventById,
+  updateEvent
 };

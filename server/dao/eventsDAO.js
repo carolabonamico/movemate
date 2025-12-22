@@ -42,6 +42,59 @@ class EventsDAO {
         });
      });
   }
+  async updateEvent(id, eventData) {
+    return new Promise((resolve, reject) => {
+      const allowedFields = ['title', 'type', 'description', 'date', 'location', 'latitude', 'longitude', 'maxParticipants'];
+      const updates = [];
+      const values = [];
+
+      allowedFields.forEach(field => {
+        if (eventData[field] !== undefined) {
+          updates.push(`${field} = ?`);
+          values.push(eventData[field]);
+        }
+      });
+
+      if (updates.length === 0) return resolve(null);
+
+      values.push(id);
+
+      const query = `UPDATE events SET ${updates.join(', ')} WHERE id = ?`;
+
+      db.run(query, values, function(err) {
+        if (err) reject(err);
+        else resolve(this.changes > 0);
+      });
+    });
+  }
+
+  async getHistoryEvents(userId) {
+    return new Promise((resolve, reject) => {
+      const now = new Date().toISOString();
+      const query = `
+        SELECT DISTINCT e.* FROM events e
+        LEFT JOIN participants p ON e.id = p.eventId
+        WHERE 
+          e.date < ? 
+          AND (p.userId = ? AND p.joinStatus = 1 OR e.organizerId = ?)
+        ORDER BY e.date DESC
+      `;
+      db.all(query, [now, userId, userId], (err, rows) => {
+        if (err) reject(err);
+        else resolve(rows);
+      });
+    });
+  }
+
+  async getUpcomingEvents() {
+    return new Promise((resolve, reject) => {
+      const now = new Date().toISOString();
+      db.all('SELECT * FROM events WHERE date >= ? ORDER BY date ASC', [now], (err, rows) => {
+        if (err) reject(err);
+        else resolve(rows);
+      });
+    });
+  }
 }
 
 module.exports = new EventsDAO();

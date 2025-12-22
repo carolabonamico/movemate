@@ -1,120 +1,243 @@
 {
   "info": {
-    "_postman_id": "movemate-api-collection",
+    "_postman_id": "movemate-api-v3",
     "name": "MoveMate API",
+    "description": "Collezione completa con Update Eventi, Filtri Storico e Reviews immutabili.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
     {
-      "name": "Root",
+      "name": "1. Users",
       "item": [
         {
-          "name": "Welcome",
+          "name": "Create User",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var jsonData = pm.response.json();",
+                  "pm.environment.set(\"userId\", jsonData.id);",
+                  "console.log(\"User ID set to: \" + jsonData.id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"username\": \"MarioRossi\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/users",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "users"]
+            },
+            "description": "Crea un utente e salva l'ID nella variabile globale."
+          },
+          "response": []
+        },
+        {
+          "name": "Get User",
           "request": {
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "http://localhost:3000/",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "3000",
-              "path": [""]
-            }
+              "raw": "{{baseUrl}}/api/users/{{userId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "users", "{{userId}}"]
+            },
+            "description": "Utile per verificare se l'avgScore è aumentato dopo una recensione."
           },
           "response": []
         }
       ]
     },
     {
-      "name": "Events",
+      "name": "2. Events",
       "item": [
         {
-          "name": "Get Events",
+          "name": "Create Event",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var jsonData = pm.response.json();",
+                  "pm.environment.set(\"eventId\", jsonData.id);",
+                  "console.log(\"Event ID set to: \" + jsonData.id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Partita di Calcetto\",\n  \"type\": \"sports\",\n  \"description\": \"Partita amichevole al parco.\",\n  \"date\": \"2025-05-20T18:00:00.000Z\",\n  \"location\": \"Parco Sempione, Milano\",\n  \"latitude\": 45.472,\n  \"longitude\": 9.177,\n  \"organizerId\": {{userId}},\n  \"maxParticipants\": 10\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/events",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "events"]
+            },
+            "description": "Crea un evento e salva l'ID."
+          },
+          "response": []
+        },
+        {
+          "name": "Update Event",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"title\": \"Partita di Calcetto - ANNULLATA\",\n    \"maxParticipants\": 12\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/events/{{eventId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "events", "{{eventId}}"]
+            },
+            "description": "Modifica solo i campi forniti."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Upcoming Events",
           "request": {
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "http://localhost:3000/api/events",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "3000",
+              "raw": "{{baseUrl}}/api/events",
+              "host": ["{{baseUrl}}"],
               "path": ["api", "events"]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "Create Event",
-          "request": {
-            "method": "POST",
-            "header": [
-              { "key": "Content-Type", "value": "application/json" }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"title\": \"Test Event\",\n  \"type\": \"sport\",\n  \"description\": \"Evento di test\",\n  \"date\": \"2025-12-31\",\n  \"location\": \"Test City\",\n  \"latitude\": 45.0,\n  \"longitude\": 9.0,\n  \"organizerId\": \"user1\",\n  \"maxParticipants\": 10\n}"
             },
-            "url": {
-              "raw": "http://localhost:3000/api/events",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "3000",
-              "path": ["api", "events"]
-            }
+            "description": "Ritorna solo gli eventi futuri."
           },
           "response": []
         },
         {
-          "name": "Join Event",
+          "name": "Get Past Events",
           "request": {
-            "method": "PUT",
+            "method": "GET",
             "header": [],
             "url": {
-              "raw": "http://localhost:3000/api/events/{{eventId}}/join",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "3000",
+              "raw": "{{baseUrl}}/api/events?type=history&userId={{userId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "events"],
+              "query": [
+                {
+                  "key": "type",
+                  "value": "history"
+                },
+                {
+                  "key": "userId",
+                  "value": "{{userId}}"
+                }
+              ]
+            },
+            "description": "Ritorna gli eventi passati a cui l'utente ha partecipato."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Event by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/events/{{eventId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "events", "{{eventId}}"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Toggle Join (Join/Leave)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"userId\": {{userId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/events/{{eventId}}/join",
+              "host": ["{{baseUrl}}"],
               "path": ["api", "events", "{{eventId}}", "join"]
             }
           },
           "response": []
         },
         {
-          "name": "Quit Event",
+          "name": "Check Participant Status",
           "request": {
-            "method": "PUT",
+            "method": "GET",
             "header": [],
             "url": {
-              "raw": "http://localhost:3000/api/events/{{eventId}}/quit",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "3000",
-              "path": ["api", "events", "{{eventId}}", "quit"]
-            }
+              "raw": "{{baseUrl}}/api/events/{{eventId}}/status?userId={{userId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "events", "{{eventId}}", "status"],
+              "query": [
+                {
+                  "key": "userId",
+                  "value": "{{userId}}"
+                }
+              ]
+            },
+            "description": "Ritorna true se l'utente partecipa."
           },
           "response": []
         }
       ]
     },
     {
-      "name": "Checkins",
+      "name": "3. Checkins",
       "item": [
         {
           "name": "Create Checkin",
           "request": {
             "method": "POST",
-            "header": [
-              { "key": "Content-Type", "value": "application/json" }
-            ],
+            "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"userId\": \"user1\",\n  \"mood\": \"happy\",\n  \"energy\": \"high\",\n  \"date\": \"2025-12-31\"\n}"
+              "raw": "{\n  \"userId\": {{userId}},\n  \"mood\": \"HAPPY\",\n  \"date\": \"2025-05-15T09:00:00.000Z\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
             "url": {
-              "raw": "http://localhost:3000/api/checkin",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "3000",
+              "raw": "{{baseUrl}}/api/checkin",
+              "host": ["{{baseUrl}}"],
               "path": ["api", "checkin"]
             }
           },
@@ -123,40 +246,39 @@
       ]
     },
     {
-      "name": "Chat",
+      "name": "4. Chat",
       "item": [
         {
-          "name": "Get Messages by Event",
+          "name": "Send Message",
           "request": {
-            "method": "GET",
+            "method": "POST",
             "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventId\": {{eventId}},\n  \"userId\": {{userId}},\n  \"userName\": \"MarioRossi\",\n  \"text\": \"Ciao a tutti!\",\n  \"createdAt\": \"2025-05-20T17:00:00.000Z\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
             "url": {
-              "raw": "http://localhost:3000/api/chat/{{eventId}}",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "3000",
-              "path": ["api", "chat", "{{eventId}}"]
+              "raw": "{{baseUrl}}/api/chat",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "chat"]
             }
           },
           "response": []
         },
         {
-          "name": "Create Message",
+          "name": "Get Messages",
           "request": {
-            "method": "POST",
-            "header": [
-              { "key": "Content-Type", "value": "application/json" }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"eventId\": {{eventId}},\n  \"userId\": \"user1\",\n  \"userName\": \"Mario\",\n  \"text\": \"Hello!\",\n  \"createdAt\": \"2025-12-31T12:00:00Z\"\n}"
-            },
+            "method": "GET",
+            "header": [],
             "url": {
-              "raw": "http://localhost:3000/api/chat",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "3000",
-              "path": ["api", "chat"]
+              "raw": "{{baseUrl}}/api/chat/{{eventId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "chat", "{{eventId}}"]
             }
           },
           "response": []
@@ -164,30 +286,74 @@
       ]
     },
     {
-      "name": "Reviews",
+      "name": "5. Reviews",
       "item": [
         {
           "name": "Create Review",
           "request": {
             "method": "POST",
-            "header": [
-              { "key": "Content-Type", "value": "application/json" }
-            ],
+            "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"eventId\": {{eventId}},\n  \"reviewerId\": \"user1\",\n  \"rating\": 5,\n  \"comment\": \"Ottimo!\"\n}"
+              "raw": "{\n  \"eventId\": {{eventId}},\n  \"reviewerId\": {{userId}},\n  \"organizerId\": {{userId}},\n  \"rating\": 5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
             "url": {
-              "raw": "http://localhost:3000/api/reviews",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "3000",
+              "raw": "{{baseUrl}}/api/reviews",
+              "host": ["{{baseUrl}}"],
               "path": ["api", "reviews"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Reviews by Event",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reviews/event/{{eventId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "reviews", "event", "{{eventId}}"]
             }
           },
           "response": []
         }
       ]
+    },
+    {
+      "name": "Root Welcome",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/",
+          "host": ["{{baseUrl}}"],
+          "path": [""]
+        }
+      },
+      "response": []
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000",
+      "type": "string"
+    },
+    {
+      "key": "userId",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "eventId",
+      "value": "1",
+      "type": "string"
     }
   ]
 }
