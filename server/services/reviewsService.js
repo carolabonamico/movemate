@@ -1,22 +1,24 @@
 const reviewsDAO = require('@dao/reviewsDAO');
+const usersDAO = require('@dao/usersDAO'); 
 
 class ReviewsService {
+  
   async createReview(reviewData) {
-    const { rating } = reviewData;
+    const { rating, organizerId } = reviewData;
     
-    // Validazione Business Logic
     if (rating < 1 || rating > 5) {
       throw new Error('Rating must be between 1 and 5');
     }
 
-    return await reviewsDAO.createReview(reviewData);
-  }
+    const newReview = await reviewsDAO.createReview(reviewData);
+    const newAvgScore = await reviewsDAO.getOrganizerScore(organizerId);
 
-  async updateReview(id, reviewData) {
-    if (reviewData.rating && (reviewData.rating < 1 || reviewData.rating > 5)) {
-        throw new Error('Rating must be between 1 and 5');
+    if (newAvgScore !== null) {
+        const roundedScore = parseFloat(newAvgScore).toFixed(2);
+        await usersDAO.updateUser(organizerId, { avgScore: roundedScore });
     }
-    return await reviewsDAO.updateReview(id, reviewData);
+
+    return newReview;
   }
 
   async getReviewsByEvent(eventId) {

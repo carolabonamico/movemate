@@ -1,7 +1,6 @@
-const eventsDAO = require('@dao/eventsDAO');
-const reviewsDAO = require('@dao/reviewsDAO');
-const Event = require('@models/Event');
-const db = require('../database');
+const eventsDAO = require('../dao/eventsDAO');
+const Event = require('../models/Event');
+const db = require('../database'); 
 
 class EventsService {
   
@@ -11,11 +10,11 @@ class EventsService {
     return await Promise.all(events.map(async (event) => {
       return new Promise((resolve) => {
         db.get(
-          'SELECT AVG(rating) as reviewScore, COUNT(*) as reviewCount FROM reviews WHERE eventId = ?', 
-          [event.id], 
+          'SELECT avgScore FROM users WHERE id = ?', 
+          [event.organizerId], 
           (err, row) => {
-            event.reviewScore = row && row.reviewScore !== null ? parseFloat(row.reviewScore).toFixed(1) : -1;
-            event.reviewCount = row ? row.reviewCount : 0;
+            event.organizerScore = row ? row.avgScore : 0; 
+            
             resolve(event);
         });
       });
@@ -28,11 +27,10 @@ class EventsService {
     
     return new Promise((resolve) => {
         db.get(
-          'SELECT AVG(rating) as reviewScore, COUNT(*) as reviewCount FROM reviews WHERE eventId = ?', 
-          [id], 
+          'SELECT avgScore FROM users WHERE id = ?', 
+          [event.organizerId], 
           (err, row) => {
-            event.reviewScore = row && row.reviewScore !== null ? parseFloat(row.reviewScore).toFixed(1) : -1;
-            event.reviewCount = row ? row.reviewCount : 0;
+            event.organizerScore = row ? row.avgScore : 0;
             resolve(event);
         });
     });
@@ -41,10 +39,8 @@ class EventsService {
   async createEvent(eventData) {
     const event = new Event(eventData);
     event.validate(); 
-    
     return eventsDAO.createEvent(event.toJSON());
   }
-
 }
 
 module.exports = new EventsService();
