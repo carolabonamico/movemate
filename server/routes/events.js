@@ -1,10 +1,15 @@
 const express = require('express');
 const router = express.Router();
+
 const eventsController = require('@controllers/eventsController');
+const participantsController = require('@controllers/participantsController');
 
 router.get('/', eventsController.getEvents);
 router.post('/', eventsController.createEvent);
-router.put('/:id/join', eventsController.joinEvent);
-router.put('/:id/quit', eventsController.quitEvent);
+
+router.get('/:id', eventsController.getEventById);
+
+router.post('/:id/join', participantsController.toggleJoinEvent);
+router.get('/:id/status', participantsController.getParticipantStatus);
 
 module.exports = router;

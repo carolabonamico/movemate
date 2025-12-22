@@ -4,8 +4,16 @@ const path = require('node:path');
 const dbPath = path.join(__dirname, 'movemate.db');
 const db = new sqlite3.Database(dbPath);
 
-// Initialize database tables
 db.serialize(() => {
+  // Users table
+  db.run(`
+    CREATE TABLE IF NOT EXISTS users (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      username TEXT NOT NULL,
+      avgScore REAL DEFAULT 0
+    )
+  `);
+
   // Events table
   db.run(`
     CREATE TABLE IF NOT EXISTS events (
@@ -17,11 +25,22 @@ db.serialize(() => {
       location TEXT,
       latitude REAL,
       longitude REAL,
-      organizerId TEXT,
+      organizerId INTEGER, 
       maxParticipants INTEGER,
-      num_participants INTEGER DEFAULT 0,
-      reviewed INTEGER DEFAULT 0,
-      reviewScore INTEGER DEFAULT -1
+      numParticipants INTEGER DEFAULT 0,
+      FOREIGN KEY (organizerId) REFERENCES users (id)
+    )
+  `);
+
+  // Participants table
+  db.run(`
+    CREATE TABLE IF NOT EXISTS participants (
+      userId INTEGER,
+      eventId INTEGER,
+      joinStatus INTEGER DEFAULT 0, -- 0: No/Left, 1: Joined
+      PRIMARY KEY (userId, eventId),
+      FOREIGN KEY (userId) REFERENCES users (id),
+      FOREIGN KEY (eventId) REFERENCES events (id)
     )
   `);
 
@@ -29,10 +48,10 @@ db.serialize(() => {
   db.run(`
     CREATE TABLE IF NOT EXISTS checkins (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
-      userId TEXT NOT NULL,
+      userId INTEGER NOT NULL,
       mood TEXT,
-      energy TEXT,
-      date TEXT
+      date TEXT,
+      FOREIGN KEY (userId) REFERENCES users (id)
     )
   `);
 
@@ -41,11 +60,12 @@ db.serialize(() => {
     CREATE TABLE IF NOT EXISTS messages (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       eventId INTEGER,
-      userId TEXT,
-      userName TEXT,
+      userId INTEGER,
+      userName TEXT, -- Opzionale: puoi tenerlo per evitare join costanti, o rimuoverlo e usare JOIN
       text TEXT,
       createdAt TEXT,
-      FOREIGN KEY (eventId) REFERENCES events (id)
+      FOREIGN KEY (eventId) REFERENCES events (id),
+      FOREIGN KEY (userId) REFERENCES users (id)
     )
   `);
 
@@ -54,14 +74,16 @@ db.serialize(() => {
     CREATE TABLE IF NOT EXISTS reviews (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       eventId INTEGER,
-      reviewerId TEXT,
+      reviewerId INTEGER,
+      organizerId INTEGER,
       rating REAL,
-      comment TEXT,
-      FOREIGN KEY (eventId) REFERENCES events (id)
+      FOREIGN KEY (eventId) REFERENCES events (id),
+      FOREIGN KEY (reviewerId) REFERENCES users (id),
+      FOREIGN KEY (organizerId) REFERENCES users (id)
     )
   `);
 
-  console.log('Database initialized');
+  console.log('Database initialized successfully.');
 });
 
 module.exports = db;

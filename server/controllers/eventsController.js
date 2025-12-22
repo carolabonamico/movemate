@@ -18,37 +18,18 @@ const createEvent = async (req, res) => {
   }
 };
 
-const joinEvent = async (req, res) => {
+const getEventById = async (req, res) => {
   try {
-    const eventId = parseInt(req.params.id);
-    const event = await eventsService.joinEvent(eventId);
-    if (event) {
-      res.json(event);
-    } else {
-      res.status(404).json({ error: 'Event not found or cannot join' });
-    }
+     const event = await eventsService.findEventById(parseInt(req.params.id));
+     if(event) res.json(event);
+     else res.status(404).json({error: 'Event not found'});
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
-};
-
-const quitEvent = async (req, res) => {
-  try {
-    const eventId = parseInt(req.params.id);
-    const event = await eventsService.quitEvent(eventId);
-    if (event) {
-      res.json(event);
-    } else {
-      res.status(404).json({ error: 'Event not found or cannot quit' });
-    }
-  } catch (error) {
-    res.status(500).json({ error: error.message });
-  }
-};
+}
 
 module.exports = {
   getEvents,
   createEvent,
-  joinEvent,
-  quitEvent,
+  getEventById
 };

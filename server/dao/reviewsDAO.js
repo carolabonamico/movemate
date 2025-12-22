@@ -1,35 +1,12 @@
 const db = require('../database');
 
 class ReviewsDAO {
-    async updateReview(id, reviewData) {
-      return new Promise((resolve, reject) => {
-        const allowed = ['rating', 'comment'];
-        const filtered = Object.keys(reviewData)
-          .filter(key => allowed.includes(key))
-          .reduce((obj, key) => { obj[key] = reviewData[key]; return obj; }, {});
-        if (Object.keys(filtered).length === 0) return resolve(null);
-        const fields = Object.keys(filtered).map(key => `${key} = ?`).join(', ');
-        const values = Object.values(filtered);
-        values.push(id);
-        db.run(`UPDATE reviews SET ${fields} WHERE id = ?`, values, function(err) {
-          if (err) reject(err);
-          else if (this.changes > 0) {
-            db.get('SELECT * FROM reviews WHERE id = ?', [id], (err, row) => {
-              if (err) reject(err);
-              else resolve(row);
-            });
-          } else {
-            resolve(null);
-          }
-        });
-      });
-    }
   async createReview(reviewData) {
     return new Promise((resolve, reject) => {
-      const { eventId, reviewerId, rating, comment } = reviewData;
+      const { eventId, reviewerId, organizerId, rating } = reviewData;
       db.run(
-        'INSERT INTO reviews (eventId, reviewerId, rating, comment) VALUES (?, ?, ?, ?)',
-        [eventId, reviewerId, rating, comment],
+        'INSERT INTO reviews (eventId, reviewerId, organizerId, rating) VALUES (?, ?, ?, ?)',
+        [eventId, reviewerId, organizerId, rating],
         function(err) {
           if (err) reject(err);
           else resolve({ id: this.lastID, ...reviewData });
@@ -45,6 +22,15 @@ class ReviewsDAO {
         else resolve(rows);
       });
     });
+  }
+  
+  async getOrganizerScore(organizerId) {
+      return new Promise((resolve, reject) => {
+        db.get('SELECT AVG(rating) as avgScore FROM reviews WHERE organizerId = ?', [organizerId], (err, row) => {
+            if (err) reject(err);
+            else resolve(row ? row.avgScore : 0);
+        });
+      });
   }
 }
 

@@ -12,10 +12,10 @@ class EventsDAO {
 
   async createEvent(eventData) {
     return new Promise((resolve, reject) => {
-      const { title, type, description, date, location, latitude, longitude, organizerId, maxParticipants, num_participants, reviewed, reviewScore } = eventData;
+      const { title, type, description, date, location, latitude, longitude, organizerId, maxParticipants, numParticipants } = eventData;
       db.run(
-        'INSERT INTO events (title, type, description, date, location, latitude, longitude, organizerId, maxParticipants, num_participants, reviewed, reviewScore) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-        [title, type, description, date, location, latitude, longitude, organizerId, maxParticipants, num_participants !== undefined ? num_participants : 0, reviewed !== undefined ? reviewed : 0, reviewScore !== undefined ? reviewScore : -1],
+        'INSERT INTO events (title, type, description, date, location, latitude, longitude, organizerId, maxParticipants, numParticipants) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        [title, type, description, date, location, latitude, longitude, organizerId, maxParticipants, numParticipants || 0],
         function(err) {
           if (err) reject(err);
           else resolve({ id: this.lastID, ...eventData });
@@ -33,21 +33,14 @@ class EventsDAO {
     });
   }
 
-  async updateEvent(id, updates) {
-    return new Promise((resolve, reject) => {
-      // Aggiorna solo i campi validi per la tabella events
-      const allowed = ['title','type','description','date','location','latitude','longitude','organizerId','maxParticipants','num_participants','reviewed','reviewScore'];
-      const filtered = Object.keys(updates)
-        .filter(key => allowed.includes(key))
-        .reduce((obj, key) => { obj[key] = updates[key]; return obj; }, {});
-      const fields = Object.keys(filtered).map(key => `${key} = ?`).join(', ');
-      const values = Object.values(filtered);
-      values.push(id);
-      db.run(`UPDATE events SET ${fields} WHERE id = ?`, values, function(err) {
-        if (err) reject(err);
-        else resolve(this.changes > 0);
-      });
-    });
+  async updateParticipantCount(id, increment = true) {
+     return new Promise((resolve, reject) => {
+        const op = increment ? '+' : '-';
+        db.run(`UPDATE events SET numParticipants = numParticipants ${op} 1 WHERE id = ?`, [id], function(err) {
+            if (err) reject(err);
+            else resolve(this.changes > 0);
+        });
+     });
   }
 }
 
