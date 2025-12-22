@@ -22,17 +22,19 @@ app.use(express.json());
 // Initialize database
 require('./database');
 
-// Routes
+// --- ROUTES IMPORTS ---
 const eventsRouter = require('./routes/events');
 const checkinsRouter = require('./routes/checkins');
 const messagesRouter = require('./routes/messages');
 const reviewsRouter = require('./routes/reviews');
+const usersRouter = require('./routes/users'); // <--- 1. NUOVO IMPORT
 
-
+// --- API ENDPOINTS ---
 app.use('/api/events', eventsRouter);
 app.use('/api/checkin', checkinsRouter);
 app.use('/api/chat', messagesRouter);
 app.use('/api/reviews', reviewsRouter);
+app.use('/api/users', usersRouter); // <--- 2. NUOVO ENDPOINT
 
 // Error handling for invalid JSON
 app.use((err, req, res, next) => {
@@ -58,7 +60,8 @@ app.get('/', (req, res) => {
       'POST /api/checkin',
       'GET /api/chat/:eventId',
       'POST /api/chat',
-      'POST /api/reviews'
+      'POST /api/reviews',
+      'POST /api/users' // <--- Aggiunto alla documentazione
     ]
   });
 });
@@ -73,10 +76,11 @@ io.on('connection', (socket) => {
   });
 
   socket.on('send_message', (messageData) => {
+    // Nota: Assicurati che eventId e userId siano numeri se il DB li richiede come INTEGER
     const { eventId, userId, userName, text } = messageData;
     const message = {
-      eventId,
-      userId,
+      eventId, // Assicurati sia int
+      userId,  // Assicurati sia int
       userName,
       text,
       createdAt: new Date().toISOString()
