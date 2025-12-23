@@ -3,7 +3,6 @@ const eventsService = require('@services/eventsService');
 const getEvents = async (req, res) => {
   try {
     const { type, userId } = req.query;
-    
     const events = await eventsService.getAllEvents(type, userId);
     res.json(events);
   } catch (error) {
@@ -16,7 +15,18 @@ const createEvent = async (req, res) => {
     const createdEvent = await eventsService.createEvent(req.body);
     res.status(201).json(createdEvent);
   } catch (error) {
-    res.status(400).json({ error: error.message });
+    if (error.message === 'Organizer not found') {
+        res.status(404).json({ error: error.message });
+    } else if (
+        error.message.includes('future') || 
+        error.message.includes('Invalid') || 
+        error.message.includes('required') ||
+        error.message.includes('already have an event')
+    ) {
+        res.status(400).json({ error: error.message });
+    } else {
+        res.status(500).json({ error: error.message });
+    }
   }
 };
 
@@ -41,7 +51,16 @@ const updateEvent = async (req, res) => {
       res.status(404).json({ error: 'Event not found or no changes made' });
     }
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    if (
+        error.message.includes('future') || 
+        error.message.includes('Invalid') || 
+        error.message.includes('already have another event') || 
+        error.message.includes('Cannot reduce maxParticipants') 
+    ) {
+        res.status(400).json({ error: error.message });
+    } else {
+        res.status(500).json({ error: error.message });
+    }
   }
 };
 

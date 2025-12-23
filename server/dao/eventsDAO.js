@@ -1,11 +1,29 @@
 const db = require('../database');
 
 class EventsDAO {
+  
   async getAllEvents() {
     return new Promise((resolve, reject) => {
       db.all('SELECT * FROM events', [], (err, rows) => {
         if (err) reject(err);
         else resolve(rows);
+      });
+    });
+  }
+
+  async checkOrganizerConflict(organizerId, date, excludeEventId = null) {
+    return new Promise((resolve, reject) => {
+      let sql = 'SELECT id FROM events WHERE organizerId = ? AND date = ?';
+      const params = [organizerId, date];
+
+      if (excludeEventId) {
+        sql += ' AND id != ?';
+        params.push(excludeEventId);
+      }
+
+      db.get(sql, params, (err, row) => {
+        if (err) reject(err);
+        else resolve(!!row);
       });
     });
   }
@@ -50,6 +68,7 @@ class EventsDAO {
         });
      });
   }
+
   async updateEvent(id, eventData) {
     return new Promise((resolve, reject) => {
       const allowedFields = ['title', 'type', 'description', 'date', 'location', 'latitude', 'longitude', 'maxParticipants'];
