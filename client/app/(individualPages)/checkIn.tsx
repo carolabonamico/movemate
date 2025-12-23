@@ -1,4 +1,5 @@
 import { horizontalScale, moderateScale, verticalScale } from "@/assets/utils/dimensions";
+import { defaultFontFamily } from "@/assets/utils/fonts";
 import { LinearGradient } from 'expo-linear-gradient';
 import { Stack, useRouter } from "expo-router";
 import { useContext, useState } from "react";
@@ -227,7 +228,7 @@ const styles = StyleSheet.create({
         fontWeight: '600',
         color: '#111827',
         textAlign: 'center',
-        fontFamily: 'Montserrat',
+        fontFamily: defaultFontFamily,
     },
     questionOptionsContainer: {
         flex: 1,
@@ -239,7 +240,7 @@ const styles = StyleSheet.create({
     questionText: {
         fontSize: moderateScale(22),
         fontWeight: "600",
-        fontFamily: "Montserrat",
+        fontFamily: defaultFontFamily,
         textAlign: "center",
         paddingHorizontal: horizontalScale(20),
         marginBottom: verticalScale(30),
@@ -273,12 +274,12 @@ const styles = StyleSheet.create({
         color: '#111827',
         textAlign: 'center',
         fontWeight: '600',
-        fontFamily: 'Montserrat',
+        fontFamily: defaultFontFamily,
     },
     selectedOptionText: {
         color: '#F5F5F5',
         fontWeight: '700',
-        fontFamily: 'Montserrat',
+        fontFamily: defaultFontFamily,
     },
     navigationButtonsContainer: {
         position: 'absolute',
@@ -303,7 +304,7 @@ const styles = StyleSheet.create({
         color: '#F5F5F5',
         fontSize: moderateScale(18),
         fontWeight: '800',
-        fontFamily: 'Montserrat',
+        fontFamily: defaultFontFamily,
     },
     quitButton: {
         position: 'absolute',
@@ -319,7 +320,7 @@ const styles = StyleSheet.create({
         color: '#F5F5F5',
         fontSize: moderateScale(24),
         fontWeight: '800',
-        fontFamily: 'Montserrat',
+        fontFamily: defaultFontFamily,
     },
     modalLayout: {
         flex: 1,
@@ -343,7 +344,7 @@ const styles = StyleSheet.create({
         color: "#111827",
         marginBottom: verticalScale(20),
         textAlign: "center",
-        fontFamily: 'Montserrat',
+        fontFamily: defaultFontFamily,
     },
     modalSubtitleContainer: {
         flexDirection: "row",
@@ -358,7 +359,7 @@ const styles = StyleSheet.create({
         fontWeight: "500",
         color: "#111827",
         textAlign: "center",
-        fontFamily: 'Montserrat',
+        fontFamily: defaultFontFamily,
     },
     modalButtons: {
         flexDirection: "row",
@@ -381,6 +382,6 @@ const styles = StyleSheet.create({
         color: "#F5F5F5",
         fontSize: moderateScale(18),
         fontWeight: "700",
-        fontFamily: 'Montserrat',
+        fontFamily: defaultFontFamily,
     },
 });

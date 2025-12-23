@@ -1,20 +1,15 @@
 const express = require('express');
 const cors = require('cors');
 const http = require('http');
-const socketIo = require('socket.io');
+const WebSocket = require('ws');
 require('dotenv').config();
 require('module-alias/register');
 
 const app = express();
 const server = http.createServer(app);
-const io = socketIo(server, {
-  cors: {
-    origin: "*",
-    methods: ["GET", "POST"]
-  }
-});
 
 const PORT = process.env.PORT || 3000;
+const WS_PORT = 8080;
 
 app.use(cors());
 app.use(express.json());
@@ -66,39 +61,70 @@ app.get('/', (req, res) => {
   });
 });
 
-// Socket.io for real-time chat
-io.on('connection', (socket) => {
-  console.log('User connected:', socket.id);
+// WebSocket server for real-time chat
+const wss = new WebSocket.Server({ port: WS_PORT });
 
-  socket.on('join_event', (eventId) => {
-    socket.join(`event_${eventId}`);
-    console.log(`User ${socket.id} joined event ${eventId}`);
-  });
+// Store clients by eventId
+const rooms = {};
 
-  socket.on('send_message', (messageData) => {
-    // Nota: Assicurati che eventId e userId siano numeri se il DB li richiede come INTEGER
-    const { eventId, userId, userName, text } = messageData;
-    const message = {
-      eventId, // Assicurati sia int
-      userId,  // Assicurati sia int
-      userName,
-      text,
-      createdAt: new Date().toISOString()
-    };
+wss.on('connection', function connection(ws, req) {
+    console.log('New WebSocket connection');
 
-    // Save to database
-    const messagesService = require('./services/messagesService');
-    messagesService.createMessage(message).then(() => {
-      // Broadcast to room
-      io.to(`event_${eventId}`).emit('receive_message', message);
-    }).catch(err => console.error('Error saving message:', err));
-  });
+    ws.on('message', function incoming(message) {
+        try {
+            const data = JSON.parse(message);
+            console.log('Received message:', data);
 
-  socket.on('disconnect', () => {
-    console.log('User disconnected:', socket.id);
-  });
+            if (data.type === 'join') {
+                // Join a room for the event
+                const eventId = data.eventId;
+                if (!rooms[eventId]) {
+                    rooms[eventId] = [];
+                }
+                rooms[eventId].push(ws);
+                ws.eventId = eventId;
+                console.log(`Client joined room for event ${eventId}`);
+                ws.send(JSON.stringify({ type: 'joined', eventId }));
+
+            } else if (data.type === 'chat') {
+                // Broadcast chat message to all in the room
+                const eventId = ws.eventId;
+                if (rooms[eventId]) {
+                    rooms[eventId].forEach(client => {
+                        if (client.readyState === WebSocket.OPEN) {
+                            client.send(JSON.stringify({
+                                type: 'chat',
+                                eventId: data.eventId,
+                                userId: data.userId,
+                                userName: data.userName,
+                                text: data.text,
+                                createdAt: data.createdAt
+                            }));
+                        }
+                    });
+                }
+            }
+        } catch (error) {
+            console.error('Error parsing message:', error);
+        }
+    });
+
+    ws.on('close', () => {
+        // Remove from room
+        const eventId = ws.eventId;
+        if (eventId && rooms[eventId]) {
+            rooms[eventId] = rooms[eventId].filter(client => client !== ws);
+            if (rooms[eventId].length === 0) {
+                delete rooms[eventId];
+            }
+        }
+        console.log('WebSocket connection closed');
+    });
+
+    ws.send(JSON.stringify({ type: 'welcome', content: 'Welcome to MoveMate chat!' }));
 });
 
 server.listen(PORT, () => {
   console.log(`Server running on http://localhost:${PORT}`);
+  console.log(`WebSocket server running on ws://localhost:${WS_PORT}`);
 });

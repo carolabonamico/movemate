@@ -1,21 +1,24 @@
 import { LinearGradient } from 'expo-linear-gradient';
+import { defaultFontFamily } from "@/assets/utils/fonts";
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useContext, useEffect, useRef, useState } from 'react';
 import { FlatList, Image, KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import webSocketService from '../../assets/components/webSocketService';
 import { horizontalScale, moderateScale, verticalScale } from '../../assets/utils/dimensions';
-import { UserContext } from '../_layout';
+import { API_ENDPOINTS } from '../../assets/utils/apiConfig';
+import { UserContext } from '../../assets/utils/userContext';
 
 type Message = {
-    content: string;
-    timestamp: string;
-    sender: string;
-    sender_icon: string;
+    eventId: number;
+    userId: number;
+    userName: string;
+    text: string;
+    createdAt: string;
 }
 
 function MessageBubble({ item, mine} : { item: Message; mine: boolean }) {
-    const time = new Date(item.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    const initial = item.sender.charAt(0).toUpperCase();
+    const time = new Date(item.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const initial = item.userName.charAt(0).toUpperCase();
 
     return (
         <View style={[styles.messageRow, mine ? styles.rightAlign : styles.leftAlign]}>
@@ -27,13 +30,13 @@ function MessageBubble({ item, mine} : { item: Message; mine: boolean }) {
             
             {mine ? (
                 <LinearGradient colors={["#8b5cf6", "#d946ef"]} style={[styles.bubble, styles.mineBubble]}>
-                    <Text style={styles.messageText}>{item.content}</Text>
+                    <Text style={styles.messageText}>{item.text}</Text>
                     <Text style={styles.timestamp}>{time}</Text>
                 </LinearGradient>
             ) : (
                 <View style={[styles.bubble, styles.otherBubble]}>
-                    <Text style={styles.senderName}>{item.sender}</Text>
-                    <Text style={styles.messageText}>{item.content}</Text>
+                    <Text style={styles.senderName}>{item.userName}</Text>
+                    <Text style={styles.messageText}>{item.text}</Text>
                     <Text style={styles.timestamp}>{time}</Text>
                 </View>
             )}
@@ -52,26 +55,7 @@ export default function ChatRoom() {
     const listRef = useRef<FlatList<Message> | null >(null);
     const [keyboardHeight, setKeyboardHeight] = useState(0);
 
-    const [messages, setMessages] = useState<Message[]>([
-        {
-            content: 'Welcome to the chat!',
-            timestamp: new Date().toISOString(),
-            sender: 'Mirko',
-            sender_icon: '',
-        },
-        {
-            content: 'Hello everyone!',
-            timestamp: new Date().toISOString(),
-            sender: 'Anna',
-            sender_icon: '',
-        },
-        {
-            content: 'Hi!',
-            timestamp: new Date().toISOString(),
-            sender: 'Mattia',
-            sender_icon: '',
-        }
-    ]);
+    const [messages, setMessages] = useState<Message[]>([]);
     const [input, setInput] = useState('');
 
     useEffect(() => {
@@ -79,31 +63,71 @@ export default function ChatRoom() {
     }, [messages]);
 
     useEffect(() => {
+        // Load previous messages
+        fetch(API_ENDPOINTS.messages(Number(params.eventID)))
+            .then(response => response.json())
+            .then(data => setMessages(data.map((msg: any) => ({
+                eventId: msg.eventId,
+                userId: msg.userId,
+                userName: msg.userName,
+                text: msg.text,
+                createdAt: msg.createdAt
+            }))))
+            .catch(error => console.error('Error loading messages:', error));
+
         webSocketService.connect();
+        // Don't automatically join - user should already be joined to access chat
 
         const messageCallback = (data: any) => {
-            setMessages(prevMessages => [...prevMessages, data]);
+            if (data.type === 'chat') {
+                setMessages(prevMessages => [...prevMessages, {
+                    eventId: data.eventId,
+                    userId: data.userId,
+                    userName: data.userName,
+                    text: data.text,
+                    createdAt: data.createdAt
+                }]);
+            }
         };
 
-        webSocketService.addCallback('message', messageCallback);
+        webSocketService.addCallback('chat', messageCallback);
 
         return () => {
-            webSocketService.removeCallback('message', messageCallback);
+            webSocketService.removeCallback('chat', messageCallback);
             webSocketService.disconnect();
         }
 
-    }, []);
+    }, [params.eventID]);
 
-    const sendMessage = () => {
+    const sendMessage = async () => {
         if (input.trim()) {
-            const message = {
-                type: "message",
-                content: input,
-                timestamp: new Date().toISOString(),
-                sender: user,
+            const userId = 1; // Assuming user ID
+            const userName = user; // From context
+            const messageData = {
+                eventId: Number(params.eventID),
+                userId,
+                userName,
+                text: input.trim(),
+                createdAt: new Date().toISOString()
             };
-            webSocketService.sendMessage(message);
-            setMessages(prevMessages => [...prevMessages, { content: input, timestamp: message.timestamp, sender: user, sender_icon: '' }]);
+
+            // Send via WebSocket
+            webSocketService.sendChatMessage(messageData.eventId, messageData.userId, messageData.userName, messageData.text);
+
+            // Save to DB via API
+            try {
+                await fetch(API_ENDPOINTS.sendMessage, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(messageData),
+                });
+            } catch (error) {
+                console.error('Error saving message:', error);
+            }
+
+            setMessages(prevMessages => [...prevMessages, messageData]);
             setInput('');
         }
     };
@@ -112,7 +136,7 @@ export default function ChatRoom() {
         <KeyboardAvoidingView style={styles.chatPageContainer} behavior={Platform.OS === 'ios' ? 'padding' : "height"} keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}>
             <Text style={styles.chatPageTitle}>{params.eventTitle} Chat</Text>
             <FlatList data={messages} keyExtractor={(item, index) => index.toString()}
-                renderItem={({ item }) => <MessageBubble item={item} mine={item.sender === user} />}
+                renderItem={({ item }) => <MessageBubble item={item} mine={item.userName === user} />}
                 contentContainerStyle={[styles.messageListContent, styles.messageListGrow ]} keyboardShouldPersistTaps="handled" style={styles.messageList}
             />
 
@@ -141,7 +165,7 @@ const styles = StyleSheet.create({
         marginBottom: 30,
         alignSelf: 'center',
         color: '#111227',
-        fontFamily: "Montserrat",
+        fontFamily: defaultFontFamily,
     },
     messageListContent: {
         paddingVertical: verticalScale(12),

@@ -39,6 +39,11 @@ export const eventTypes = [
     { key: "Games", label: "Games", icon: require("../assets/images/video-game.png") },
 ];
 
+// Add default export to satisfy Expo Router requirement
+export default function DataPage() {
+  return null;
+}
+
 export const myUpcomingEvents: Event[] = [
     {
         id: 1,

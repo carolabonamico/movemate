@@ -3,6 +3,7 @@
     "name": "MoveMate",
     "slug": "MoveMate",
     "version": "1.0.0",
+    "scheme": "movemate",
     "orientation": "portrait",
     "icon": "./assets/images/movemate-icon.png",
     "web": {

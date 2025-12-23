@@ -1,4 +1,5 @@
 import { horizontalScale, moderateScale, verticalScale } from "@/assets/utils/dimensions";
+import { defaultFontFamily } from "@/assets/utils/fonts";
 import { useRouter } from "expo-router";
 import { useContext, useEffect, useState } from "react";
 import { Image, Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
@@ -6,7 +7,7 @@ import MapView, { Marker } from "react-native-maps";
 import { EventCard } from "../../assets/components/eventCard";
 import { useEvents } from "../../assets/utils/eventsContext";
 import { getImageFromType } from "../../assets/utils/imageProvider";
-import { UserContext } from "../_layout";
+import { UserContext } from "../../assets/utils/userContext";
 import type { Event } from "../data";
 
 export default function MapScreen() {
@@ -196,14 +197,14 @@ const styles = StyleSheet.create({
         fontWeight: "800",
         color: "#111827",
         marginBottom: verticalScale(20),
-        fontFamily: "Montserrat",
+        fontFamily: defaultFontFamily,
     },
     modalSubtitle: {
         fontSize: moderateScale(14),
         fontWeight: "500",
         color: "#111827",
         textAlign: "center",
-        fontFamily: "Montserrat",
+        fontFamily: defaultFontFamily,
     },
     modalButtonContinue: {
         backgroundColor: "#4e4ec2ff",
@@ -216,7 +217,7 @@ const styles = StyleSheet.create({
         color: "#F5F5F5",
         fontSize: moderateScale(16),
         fontWeight: "700",
-        fontFamily: "Montserrat",
+        fontFamily: defaultFontFamily,
     },
     searchContainer: {
         flexDirection: "row",

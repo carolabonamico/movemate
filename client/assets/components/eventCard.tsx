@@ -1,4 +1,5 @@
 import { LinearGradient } from "expo-linear-gradient";
+import { defaultFontFamily } from "@/assets/utils/fonts";
 import { Image, Pressable, StyleSheet, Text, TextStyle, View, ViewStyle } from "react-native";
 import { Shadow } from "react-native-shadow-2";
 import { getImageFromType } from "../utils/imageProvider";
@@ -170,7 +171,7 @@ const styles = StyleSheet.create({
         fontWeight: "700",
         textAlign: "left",
         flex: 1,
-        fontFamily: "Montserrat",
+        fontFamily: defaultFontFamily,
     },
     divider: {
         height: 1,
@@ -189,7 +190,7 @@ const styles = StyleSheet.create({
         fontSize: 12,
         fontStyle: "italic",
         fontWeight: "600",
-        fontFamily: "Montserrat",
+        fontFamily: defaultFontFamily,
     },
     cardPressed: {
         opacity: 0.75,
@@ -209,7 +210,7 @@ const styles = StyleSheet.create({
         fontSize: 30,
         fontWeight: "700",
         lineHeight: 40,
-        fontFamily: "Montserrat",
+        fontFamily: defaultFontFamily,
     },
     upcomingEventsIconContainer: {
         marginRight: 8,
@@ -222,7 +223,7 @@ const styles = StyleSheet.create({
         fontSize: 16,
         fontStyle: "italic",
         fontWeight: "600",
-        fontFamily: "Montserrat",
+        fontFamily: defaultFontFamily,
     },
     pastEventsCard: {
         width: "100%",
@@ -240,7 +241,7 @@ const styles = StyleSheet.create({
         fontSize: 30,
         fontWeight: "700",
         lineHeight: 34,
-        fontFamily: "Montserrat",
+        fontFamily: defaultFontFamily,
     },
     pastEventsIconContainer: {
         marginRight: 18,
@@ -259,6 +260,6 @@ const styles = StyleSheet.create({
         fontSize: 12,
         fontStyle: "italic",
         fontWeight: "600",
-        fontFamily: "Montserrat",
+        fontFamily: defaultFontFamily,
     },
 });

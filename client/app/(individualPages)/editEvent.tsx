@@ -1,4 +1,5 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { defaultFontFamily } from "@/assets/utils/fonts";
 import { useState } from "react";
 import { Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { horizontalScale, moderateScale, verticalScale } from "../../assets/utils/dimensions";
@@ -224,7 +225,7 @@ const styles = StyleSheet.create({
         color: "#111827",
         fontWeight: "800",
         fontSize: moderateScale(26),
-        fontFamily: "Montserrat",
+        fontFamily: defaultFontFamily,
         backgroundColor: "#FFFFFF",
         borderRadius: moderateScale(20),
         paddingHorizontal: horizontalScale(10),
@@ -269,7 +270,7 @@ const styles = StyleSheet.create({
     typeLabel: {
         fontSize: moderateScale(14),
         color: "#111827",
-        fontFamily: "Montserrat",
+        fontFamily: defaultFontFamily,
         fontWeight: "600",
     },
     editPageContent: {
@@ -283,13 +284,13 @@ const styles = StyleSheet.create({
         marginBottom: verticalScale(10),
         textAlign: "center",
         color: "#111827",
-        fontFamily: "Montserrat",
+        fontFamily: defaultFontFamily,
     },
     eventDescriptionText: {
         fontSize: moderateScale(16),
         marginBottom: verticalScale(16),
         color: "#111827",
-        fontFamily: "Montserrat",
+        fontFamily: defaultFontFamily,
         backgroundColor: "#FFFFFF",
         borderRadius: moderateScale(20),
         paddingHorizontal: horizontalScale(10),
@@ -302,14 +303,14 @@ const styles = StyleSheet.create({
         fontWeight: "700",
         textAlign: "center",
         color: "#111827",
-        fontFamily: "Montserrat",
+        fontFamily: defaultFontFamily,
     },
     eventCreatorName: {
         fontSize: moderateScale(18),
         fontWeight: "600",
         textAlign: "center",
         color: "#111827",
-        fontFamily: "Montserrat",
+        fontFamily: defaultFontFamily,
     },
     eventLocationSection: {
         flexDirection: "row",
@@ -320,7 +321,7 @@ const styles = StyleSheet.create({
     eventLocationText: {
         fontSize: moderateScale(18),
         color: "#111827",
-        fontFamily: "Montserrat",
+        fontFamily: defaultFontFamily,
         backgroundColor: "#FFFFFF",
         borderRadius: moderateScale(20),
         paddingHorizontal: horizontalScale(10),
@@ -334,7 +335,7 @@ const styles = StyleSheet.create({
     eventTimeText: {
         fontSize: moderateScale(18),
         color: "#111827",
-        fontFamily: "Montserrat",
+        fontFamily: defaultFontFamily,
         backgroundColor: "#FFFFFF",
         borderRadius: moderateScale(20),
         paddingHorizontal: horizontalScale(10),
@@ -347,12 +348,12 @@ const styles = StyleSheet.create({
     eventParticipantsText: {
         fontSize: moderateScale(18),
         color: "#111827",
-        fontFamily: "Montserrat",
+        fontFamily: defaultFontFamily,
     },
     eventParticipantsInputText: {
         fontSize: moderateScale(18),
         color: "#111827",
-        fontFamily: "Montserrat",
+        fontFamily: defaultFontFamily,
         backgroundColor: "#FFFFFF",
         borderRadius: moderateScale(20),
         paddingHorizontal: horizontalScale(10),
@@ -377,7 +378,7 @@ const styles = StyleSheet.create({
         fontSize: moderateScale(28),
         fontWeight: "800",
         textAlign: "center",
-        fontFamily: "Montserrat",
+        fontFamily: defaultFontFamily,
     },
     cancelButton: {
         marginTop: verticalScale(24),
@@ -392,7 +393,7 @@ const styles = StyleSheet.create({
         fontSize: moderateScale(28),
         fontWeight: "800",
         textAlign: "center",
-        fontFamily: "Montserrat",
+        fontFamily: defaultFontFamily,
     },
     separator: {
         width: "50%",
@@ -421,7 +422,7 @@ const styles = StyleSheet.create({
         fontWeight: "800",
         color: "#111827",
         marginBottom: verticalScale(20),
-        fontFamily: "Montserrat",
+        fontFamily: defaultFontFamily,
         textAlign: "center",
     },
     errorModalSubtitle: {
@@ -429,7 +430,7 @@ const styles = StyleSheet.create({
         fontWeight: "500",
         color: "#111827",
         textAlign: "center",
-        fontFamily: "Montserrat",
+        fontFamily: defaultFontFamily,
     },
     errorModalButtonContinue: {
         backgroundColor: "#4e4ec2ff",
@@ -442,7 +443,7 @@ const styles = StyleSheet.create({
         color: "#F5F5F5",
         fontSize: moderateScale(16),
         fontWeight: "700",
-        fontFamily: "Montserrat",
+        fontFamily: defaultFontFamily,
     },
     modalLayout: {
         flex: 1,
@@ -466,14 +467,14 @@ const styles = StyleSheet.create({
         color: "#111827",
         marginBottom: verticalScale(20),
         textAlign: "center",
-        fontFamily: "Montserrat",
+        fontFamily: defaultFontFamily,
     },
     modalSubtitle: {
         fontSize: moderateScale(14),
         fontWeight: "500",
         color: "#111827",
         textAlign: "center",
-        fontFamily: "Montserrat",
+        fontFamily: defaultFontFamily,
     },
     modalButtons: {
         flexDirection: "row",
@@ -496,6 +497,6 @@ const styles = StyleSheet.create({
         color: "#F5F5F5",
         fontSize: moderateScale(16),
         fontWeight: "700",
-        fontFamily: "Montserrat",
+        fontFamily: defaultFontFamily,
     },
 })

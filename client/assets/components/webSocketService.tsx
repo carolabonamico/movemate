@@ -1,3 +1,5 @@
+import { WS_URL } from '../utils/apiConfig';
+
 type Callback = (data: any ) => void;
 
 class WebSocketService {
@@ -6,7 +8,7 @@ class WebSocketService {
     private socketRef: WebSocket | null = null;
     private isConnected: boolean = false;
     private reconnectAttempts: number = 0;
-    private maxReconnectAttempts: number = 5;
+    readonly maxReconnectAttempts: number = 5;
 
     static getInstance(): WebSocketService {
         if (!WebSocketService.instance) {
@@ -20,7 +22,7 @@ class WebSocketService {
             return;
         }
 
-        this.socketRef = new WebSocket('ws://192.168.56.1:8080');
+        this.socketRef = new WebSocket(WS_URL);
 
         this.socketRef.onopen = () => {
             console.log('WebSocket connected');
@@ -61,12 +63,20 @@ class WebSocketService {
         }
     }
 
-    sendMessage(data: any): boolean {
-        if (this.socketRef && this.isConnected) {
-            this.socketRef.send(JSON.stringify(data));
-            return true;
-        }
-        return false;
+    joinEvent(eventId: number): void {
+        this.send({ type: 'join', eventId });
+    }
+
+    sendChatMessage(eventId: number, userId: number, userName: string, text: string): void {
+        const message = {
+            type: 'chat',
+            eventId,
+            userId,
+            userName,
+            text,
+            createdAt: new Date().toISOString()
+        };
+        this.send(message);
     }
 
     addCallback(messageType: string, callback: Callback): void {
@@ -85,6 +95,14 @@ class WebSocketService {
     private executeCallback(messageType: string, data: any): void {
         if (this.callbacks[messageType]) {
             this.callbacks[messageType].forEach(callback => callback(data));
+        }
+    }
+
+    private send(message: any): void {
+        if (this.socketRef && this.isConnected) {
+            this.socketRef.send(JSON.stringify(message));
+        } else {
+            console.warn('WebSocket not connected. Message not sent:', message);
         }
     }
 }

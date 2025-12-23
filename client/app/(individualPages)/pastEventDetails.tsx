@@ -1,4 +1,5 @@
 import { horizontalScale, moderateScale, verticalScale } from "@/assets/utils/dimensions";
+import { defaultFontFamily } from "@/assets/utils/fonts";
 import { LinearGradient } from "expo-linear-gradient";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
@@ -149,7 +150,7 @@ const styles = StyleSheet.create({
         color: "#111827",
         fontWeight: "800",
         fontSize: moderateScale(28),
-        fontFamily: "Montserrat",
+        fontFamily: defaultFontFamily,
     },
     eventDetailsContainer: {
         flex: 1,
@@ -162,13 +163,13 @@ const styles = StyleSheet.create({
         marginBottom: verticalScale(10),
         textAlign: "center",
         color: "#111827",
-        fontFamily: "Montserrat",
+        fontFamily: defaultFontFamily,
     },
     eventDescriptionText: {
         fontSize: moderateScale(18),
         marginBottom: verticalScale(18),
         color: "#111827",
-        fontFamily: "Montserrat",
+        fontFamily: defaultFontFamily,
     },
     eventCreatorSection: {
         marginBottom: verticalScale(8),
@@ -178,7 +179,7 @@ const styles = StyleSheet.create({
         fontWeight: "700",
         textAlign: "center",
         color: "#111827",
-        fontFamily: "Montserrat",
+        fontFamily: defaultFontFamily,
     },
     eventCreatorNameContainer: {
         flexDirection: "row",
@@ -191,7 +192,7 @@ const styles = StyleSheet.create({
         fontWeight: "600",
         textAlign: "center",
         color: "#111827",
-        fontFamily: "Montserrat",
+        fontFamily: defaultFontFamily,
     },
     creatorStarIcon: {
         width: horizontalScale(16),
@@ -206,7 +207,7 @@ const styles = StyleSheet.create({
     eventLocationText: {
         fontSize: moderateScale(20),
         color: "#111827",
-        fontFamily: "Montserrat",
+        fontFamily: defaultFontFamily,
     },
     eventTimeSection: {
         flexDirection: "row",
@@ -217,7 +218,7 @@ const styles = StyleSheet.create({
     eventTimeText: {
         fontSize: moderateScale(20),
         color: "#111827",
-        fontFamily: "Montserrat",
+        fontFamily: defaultFontFamily,
     },
     eventParticipantsSection: {
         flexDirection: "row",
@@ -227,7 +228,7 @@ const styles = StyleSheet.create({
     eventParticipantsText: {
         fontSize: moderateScale(20),
         color: "#111827",
-        fontFamily: "Montserrat",
+        fontFamily: defaultFontFamily,
     },
     buttons: {
         flexDirection: "column",
@@ -248,7 +249,7 @@ const styles = StyleSheet.create({
         fontSize: moderateScale(30),
         fontWeight: "800",
         textAlign: "center",
-        fontFamily: "Montserrat",
+        fontFamily: defaultFontFamily,
     },
     ratingGivenContainer: {
         flexDirection: "row",
@@ -261,7 +262,7 @@ const styles = StyleSheet.create({
         fontSize: moderateScale(24),
         fontWeight: "600",
         color: "#111827",
-        fontFamily: "Montserrat",
+        fontFamily: defaultFontFamily,
     },
     ratingStarIcon: {
         width: horizontalScale(30),
@@ -294,7 +295,7 @@ const styles = StyleSheet.create({
         fontWeight: "800",
         color: "#111827",
         marginBottom: verticalScale(20),
-        fontFamily: "Montserrat",
+        fontFamily: defaultFontFamily,
     },
     modalButtons: {
         flexDirection: "row",
@@ -317,6 +318,6 @@ const styles = StyleSheet.create({
         color: "#F5F5F5",
         fontSize: moderateScale(18),
         fontWeight: "700",
-        fontFamily: "Montserrat",
+        fontFamily: defaultFontFamily,
     },
 })

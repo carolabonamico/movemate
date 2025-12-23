@@ -1,4 +1,5 @@
 import Feather from '@expo/vector-icons/Feather';
+import { defaultFontFamily } from "@/assets/utils/fonts";
 import { LinearGradient } from 'expo-linear-gradient';
 import { Tabs } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
@@ -31,7 +32,7 @@ export default function TabLayout() {
                 },
                 tabBarLabelStyle: {
                     marginBottom: 12,
-                    fontFamily: 'Montserrat',
+                    fontFamily: defaultFontFamily,
                 },
                 headerShown: false,
             }}

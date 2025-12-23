@@ -6,7 +6,7 @@ const seedDatabase = () => {
   db.serialize(() => {
     console.log('--- Inizio Seeding ---');
 
-    // Pulizia tabelle
+    // Table Cleanup
     db.run('DELETE FROM reviews');
     db.run('DELETE FROM messages');
     db.run('DELETE FROM checkins');
@@ -17,58 +17,72 @@ const seedDatabase = () => {
 
     console.log('Tabelle pulite.');
 
-    // Creazione Utenti
-    const usersCount = 10;
+    // Main User Creation
+    const mattiaStmt = db.prepare('INSERT INTO users (username, avgScore) VALUES (?, ?)');
+    mattiaStmt.run('Mattia', 4.6);
+    mattiaStmt.finalize();
+    console.log('Main user "Mattia" created.');
+
+    // Additional Users Creation
+    const usersCount = 9;
     const userStmt = db.prepare('INSERT INTO users (username) VALUES (?)');
     
     for (let i = 0; i < usersCount; i++) {
       userStmt.run(faker.internet.username());
     }
     userStmt.finalize();
-    console.log(`${usersCount} utenti inseriti.`);
+    console.log(`${usersCount} additional users created.`);
 
-    // Recupero ID Utenti per usarli nelle relazioni
+    // Fetch all user IDs to associate with events and checkins
     db.all('SELECT id FROM users', (err, users) => {
       if (err) {
-        console.error('Errore recupero utenti:', err);
+        console.error('Error in fetching user IDs:', err);
         return;
       }
 
       const userIds = users.map(u => u.id);
       
       if (userIds.length === 0) {
-        console.error('Nessun utente creato, impossibile creare eventi.');
+        console.error('No users found to associate with events.');
         return;
       }
 
-      // Creazione Eventi
+      // Events Creation
       const eventsCount = 20;
       const eventStmt = db.prepare(`
-        INSERT INTO events (title, description, type, date, location, latitude, longitude, organizerId, maxParticipants, numParticipants)
+        INSERT INTO events (title, description, type, datetime, location, latitude, longitude, organizerId, maxParticipants, numParticipants)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `);
 
       for (let i = 0; i < eventsCount; i++) {
-        // Scegli un ID organizzatore casuale dalla lista degli utenti reali
+        // Select a random organizerId from existing users
         const randomOrganizerId = faker.helpers.arrayElement(userIds);
+        
+        // Generate datetime with random future date and time
+        const futureDate = dayjs()
+          .add(faker.number.int({ min: 1, max: 30 }), 'day')
+          .hour(faker.number.int({ min: 8, max: 21 }))
+          .minute(faker.helpers.arrayElement([0, 15, 30, 45]))
+          .second(0)
+          .millisecond(0);
 
         eventStmt.run(
           faker.lorem.words(3),                 // title
           faker.lorem.sentences(2),             // description
-          faker.helpers.arrayElement(['nature', 'leisure', 'culture', 'sports', 'food']),
-          dayjs().add(faker.number.int({ min: 1, max: 30 }), 'day').toISOString(), // date
-          faker.location.streetAddress(),       // location (corretto da locationName)
+          faker.helpers.arrayElement(['Nature', 'Leisure', 'Culture', 'Sports', 'Food & Drinks', 'Wellness', 'Games', 'Party']),
+          futureDate.toISOString(),             // datetime
+          faker.location.streetAddress(),       // location
           faker.location.latitude(),            // latitude
           faker.location.longitude(),           // longitude
-          randomOrganizerId,                    // organizerId (ORA È UN INTEGER VALIDO)
+          randomOrganizerId,                    // organizerId
           faker.number.int({ min: 5, max: 20 }), // maxParticipants
-          0                                     // numParticipants (iniziale)
+          0                                     // numParticipants (initially 0)
         );
       }
       eventStmt.finalize();
       console.log(`${eventsCount} eventi inseriti.`);
 
-      // Creazione Checkins
+      // Checkins Creation
       const checkinStmt = db.prepare('INSERT INTO checkins (userId, mood, date) VALUES (?, ?, ?)');
       for (let i = 0; i < 15; i++) {
         checkinStmt.run(
@@ -78,9 +92,9 @@ const seedDatabase = () => {
         );
       }
       checkinStmt.finalize();
-      console.log('Checkins inseriti.');
+      console.log('Check-ins inserted.');
       
-      console.log('--- Database popolato con successo ---');
+      console.log('--- Database filled succesfully ---');
     });
   });
 };

@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState } from "react";
-import { UserContext } from "../../app/_layout";
+import { UserContext } from "./userContext";
 import { Event, myPastEvents, mySuggestedEvents, myUpcomingEvents } from "../../app/data";
 
 type EventsContextType = {

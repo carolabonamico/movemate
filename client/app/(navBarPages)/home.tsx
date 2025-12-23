@@ -6,7 +6,7 @@ import { useContext, useMemo } from "react";
 import { FlatList, Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useEvents } from "../../assets/utils/eventsContext";
-import { CheckInContext, UserContext } from "../_layout";
+import { CheckInContext, UserContext } from "../../assets/utils/userContext";
 import type { Event } from "../data";
 
 const toColumns = <T,>(items: T[], rows = 2) => Array.from({ length: Math.ceil(items.length / rows) }, (_, i) => items.slice(i * rows, i * rows + rows));

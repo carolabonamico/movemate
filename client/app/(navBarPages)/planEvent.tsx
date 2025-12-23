@@ -1,11 +1,12 @@
 import { LinearGradient } from "expo-linear-gradient";
+import { defaultFontFamily } from "@/assets/utils/fonts";
 import { useContext, useState } from "react";
 import { Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { horizontalScale, moderateScale, verticalScale } from "../../assets/utils/dimensions";
 import { useEvents } from "../../assets/utils/eventsContext";
 import type { ValidateResult } from "../../assets/utils/inputValidator";
 import { validateInputs } from "../../assets/utils/inputValidator";
-import { UserContext } from "../_layout";
+import { UserContext } from "../../assets/utils/userContext";
 import type { Event } from "../data";
 import { eventTypes } from "../data";
 
@@ -204,7 +205,7 @@ const styles = StyleSheet.create({
         fontWeight: "800",
         color: "#111827",
         marginBottom: verticalScale(20),
-        fontFamily: "Montserrat",
+        fontFamily: defaultFontFamily,
         textAlign: "center",
     },
     modalSubtitle: {
@@ -212,7 +213,7 @@ const styles = StyleSheet.create({
         fontWeight: "500",
         color: "#111827",
         textAlign: "center",
-        fontFamily: "Montserrat",
+        fontFamily: defaultFontFamily,
     },
     modalButtonContinue: {
         backgroundColor: "#4e4ec2ff",
@@ -225,7 +226,7 @@ const styles = StyleSheet.create({
         color: "#F5F5F5",
         fontSize: moderateScale(16),
         fontWeight: "700",
-        fontFamily: "Montserrat",
+        fontFamily: defaultFontFamily,
     },
     pageHeader: {
         fontSize: moderateScale(28),
@@ -235,7 +236,7 @@ const styles = StyleSheet.create({
         marginLeft: horizontalScale(20),
         color: "#111827",
         alignSelf: "center",
-        fontFamily: "Montserrat",
+        fontFamily: defaultFontFamily,
     },
     scrollContent: {
         padding: moderateScale(20),
@@ -258,7 +259,7 @@ const styles = StyleSheet.create({
         fontWeight: "700",
         marginBottom: verticalScale(10),
         color: "#111827",
-        fontFamily: "Montserrat",
+        fontFamily: defaultFontFamily,
     },
     eventTypeContainer: {
         backgroundColor: "#fff",
@@ -372,7 +373,7 @@ const styles = StyleSheet.create({
         paddingVertical: verticalScale(10),
         fontSize: moderateScale(16),
         color: "#111827",
-        fontFamily: "Montserrat",
+        fontFamily: defaultFontFamily,
     },
     icon: {
         width: horizontalScale(24),
@@ -402,7 +403,7 @@ const styles = StyleSheet.create({
         fontWeight: "bold",
         letterSpacing: 1,
         alignSelf: "center",
-        fontFamily: "Montserrat",
+        fontFamily: defaultFontFamily,
     },
     modalButtons: {
         flexDirection: "row",
@@ -425,6 +426,6 @@ const styles = StyleSheet.create({
         color: "#F5F5F5",
         fontSize: moderateScale(16),
         fontWeight: "700",
-        fontFamily: "Montserrat",
+        fontFamily: defaultFontFamily,
     },
 });
