@@ -1,13 +1,13 @@
 import { EventCard } from "@/assets/components/eventCard";
 import { horizontalScale, moderateScale, verticalScale } from "@/assets/utils/dimensions";
 import { LinearGradient } from "expo-linear-gradient";
-import { Link, useFocusEffect, useRouter } from "expo-router";
-import { useCallback, useContext, useMemo, useState } from "react";
+import { Link, useRouter } from "expo-router";
+import { useContext, useMemo } from "react";
 import { FlatList, Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useEvents } from "../../assets/utils/eventsContext";
 import { CheckInContext, UserContext } from "../_layout";
 import type { Event } from "../data";
-import { myUpcomingEvents, pastEvents } from "../data";
 
 const toColumns = <T,>(items: T[], rows = 2) => Array.from({ length: Math.ceil(items.length / rows) }, (_, i) => items.slice(i * rows, i * rows + rows));
 
@@ -17,34 +17,14 @@ export default function Home() {
   const user = useContext(UserContext);
   const { checkInCompleted, userMood, setCheckInStatus } = useContext(CheckInContext);
 
-  // Mockup
-  const [upcomingEvents, setUpcomingEvents] = useState<Event[]>(myUpcomingEvents);
-
-  // Refresh the events list when the screen comes into focus
-  useFocusEffect(
-    useCallback(() => {
-      setUpcomingEvents([...myUpcomingEvents]);
-    }, [])
-  );
+  const { upcomingEvents, pastEvents, refreshEvents } = useEvents();
 
   const columns = useMemo(() => toColumns(upcomingEvents, 1), [upcomingEvents])
 
   const onEventPress = (e: Event) => {
     router.push({
       pathname: "/eventDetails",
-      params: {
-        id: String(e.id),
-        title: e.title,
-        icon: e.icon,
-        description: e.description,
-        event_creator: e.event_creator,
-        event_creator_num_stars: String(e.event_creator_num_stars),
-        location: e.location,
-        time: e.time,
-        num_participants: String(e.num_participants),
-        maximum_num_participants: String(e.maximum_num_participants),
-        joined: String(e.joined),
-      },
+      params: { id: String(e.id) },
     });
   };
 
@@ -60,14 +40,14 @@ export default function Home() {
                   <Text style={styles.checkinText}>{userMood}</Text>
                   <Image source={require("../../assets/images/smile.png")} style={{ width: 40, height: 40 }}/>
                 </View>
-                <Pressable style={styles.checkinButton} onPress={() => router.push("/(individualPages)/suggestedEvents")}>
+                <Pressable style={styles.checkinButton} onPress={() => router.push("/suggestedEvents")}>
                   <Text numberOfLines={1} style={styles.checkinButtonText}>View suggested events</Text>
                 </Pressable>
               </>
             ) : (
               <>
                 <Text style={styles.checkinText}>Daily Check-in</Text>
-                  <Pressable style={styles.checkinButton} onPress={() => router.push("/(individualPages)/checkIn")}>
+                  <Pressable style={styles.checkinButton} onPress={() => router.push("/checkIn")}>
                       <Text numberOfLines={2} style={styles.checkinButtonText}>Check-in to see suggested events</Text>
                   </Pressable>
               </>
@@ -91,9 +71,10 @@ export default function Home() {
                     <EventCard
                       key={event.id}
                       title={event.title}
-                      icon={event.icon}
+                      type={event.type}
                       event_creator={event.event_creator}
                       event_creator_num_stars={String(event.event_creator_num_stars)}
+                      date={event.date}
                       time={event.time}
                       location={event.location}
                       onPress={() => onEventPress(event)}

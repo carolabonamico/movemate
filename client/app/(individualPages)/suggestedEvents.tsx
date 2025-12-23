@@ -1,42 +1,20 @@
-import { horizontalScale, moderateScale, verticalScale } from "@/assets/utils/dimensions";
-import { useFocusEffect, useRouter } from "expo-router";
-import { useCallback, useState } from "react";
-import { Image, ScrollView, StyleSheet, View } from "react-native";
+import { horizontalScale, verticalScale } from "@/assets/utils/dimensions";
+import { useRouter } from "expo-router";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { EventCard } from "../../assets/components/eventCard";
+import { useEvents } from "../../assets/utils/eventsContext";
 import type { Event } from "../data";
-import { suggestedEvents } from "../data";
 
 
 export default function suggestedEventsScreen() {
     const router = useRouter();
 
-    // Mockup
-    const [ events, setEvents ] = useState<Event[]>(suggestedEvents);
-
-    // Refresh the events list when the screen comes into focus
-    useFocusEffect(
-        useCallback(() => {
-            setEvents([...suggestedEvents]);
-        }, [])
-    );
-
+    const { suggestedEvents, refreshEvents } = useEvents();
 
     const onSuggestedEventPress = (e: Event) => {
         router.push({
             pathname: "/eventDetails",
-            params: {
-                id: String(e.id),
-                title: e.title,
-                icon: e.icon,
-                description: e.description,
-                event_creator: e.event_creator,
-                event_creator_num_stars: String(e.event_creator_num_stars),
-                location: e.location,
-                time: e.time,
-                num_participants: String(e.num_participants),
-                maximum_num_participants: String(e.maximum_num_participants),
-                joined: String(e.joined),
-            },
+            params: { id: String(e.id) },
         });
     };
 
@@ -44,15 +22,12 @@ export default function suggestedEventsScreen() {
     return (
         <ScrollView contentContainerStyle={styles.container}>
             <View style={styles.suggestedEventsList}>
-                {events.map((event) => (
+                {suggestedEvents.map((event) => (
                     <View key={event.id} style={styles.suggestedEventCardContainer}>
-                        { event.joined && (
-                            <Image source={require("../../assets/images/check-mark-2.png")} style={styles.joinBadge} />
-                        )}
                         <EventCard
                             key={event.id}
                             title={event.title}
-                            icon={event.icon}
+                            type={event.type}
                             event_creator={event.event_creator}
                             event_creator_num_stars={String(event.event_creator_num_stars)}
                             time={event.time}
@@ -85,14 +60,5 @@ const styles = StyleSheet.create({
     suggestedEventCardContainer: {
         position: "relative",
         width: "100%",
-    },
-    joinBadge: {
-        position: "absolute",
-        width: horizontalScale(30),
-        height: verticalScale(30),
-        top: verticalScale(-8),
-        right: horizontalScale(-8),
-        padding: moderateScale(4),
-        zIndex: 1,
     },
 });

@@ -1,43 +1,20 @@
 import { horizontalScale, moderateScale, verticalScale } from "@/assets/utils/dimensions";
-import { useFocusEffect, useRouter } from "expo-router";
-import { useCallback, useState } from "react";
+import { useRouter } from "expo-router";
 import { Image, ScrollView, StyleSheet, View } from "react-native";
 import { EventCard } from "../../assets/components/eventCard";
+import { useEvents } from "../../assets/utils/eventsContext";
 import type { Event } from "../data";
-import { pastEvents } from "../data";
 
 
 export default function PastEventsScreen() {
     const router = useRouter();
 
-    // Mockup
-    const [ events, setEvents ] = useState<Event[]>(pastEvents);
-
-    // Refresh the events list when the screen comes into focus
-    useFocusEffect(
-        useCallback(() => {
-            setEvents([...pastEvents]);
-        }, [])
-    );
-
+    const { pastEvents, refreshEvents } = useEvents();
 
     const onPastEventPress = (e: Event) => {
         router.push({
             pathname: "/pastEventDetails",
-            params: {
-                id: String(e.id),
-                title: e.title,
-                icon: e.icon,
-                description: e.description,
-                event_creator: e.event_creator,
-                event_creator_num_stars: String(e.event_creator_num_stars),
-                location: e.location,
-                time: e.time,
-                num_participants: String(e.num_participants),
-                maximum_num_participants: String(e.maximum_num_participants),
-                reviewed: String(e.reviewed),
-                reviewScore: String(e.reviewScore),
-            },
+            params: { id: String(e.id) },
         });
     };
 
@@ -45,7 +22,7 @@ export default function PastEventsScreen() {
     return (
         <ScrollView contentContainerStyle={styles.container}>
             <View style={styles.pastEventsList}>
-                {events.map((event) => (
+                {pastEvents.map((event) => (
                     <View key={event.id} style={styles.pastEventCardContainer}>
                         { event.reviewed && (
                             <Image source={require("../../assets/images/memo.png")} style={styles.reviewedBadge}  />
@@ -53,9 +30,10 @@ export default function PastEventsScreen() {
                         <EventCard
                             key={event.id}
                             title={event.title}
-                            icon={event.icon}
+                            type={event.type}
                             event_creator={event.event_creator}
                             event_creator_num_stars={String(event.event_creator_num_stars)}
+                            date={event.date}
                             time={event.time}
                             location={event.location}
                             onPress={() => onPastEventPress(event)}

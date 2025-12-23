@@ -4,40 +4,40 @@ import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { Image, Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import StarRating from 'react-native-star-rating-widget';
-import { pastEvents } from "../data";
+import { useEvents } from "../../assets/utils/eventsContext";
+import { getImageFromType } from "../../assets/utils/imageProvider";
 
 export default function PastEventDetails() {
     const router = useRouter();
     const [tempRating, setTempRating] = useState(0);
     const [showStarRating, setShowStarRating] = useState(false);
 
-    const params = useLocalSearchParams<{
-        id: string;
-        title: string;
-        icon: string;
-        description: string;
-        event_creator: string;
-        event_creator_num_stars: string;
-        location: string;
-        time: string;
-        num_participants: string;
-        maximum_num_participants: string;
-        reviewed: string;
-        reviewScore: string;
-    }>();
+    const { findEvent, reviewEvent, refreshEvents } = useEvents();
 
-    const [isReviewed, setReviewed] = useState(params.reviewed === 'true' ? true : false);
-    const [ratingGiven, setRatingGiven] = useState(isReviewed ? Number(params.reviewScore) : -1);
+    const params = useLocalSearchParams<{ id: string }>();
+
+    const eventID = Number(params.id);
+
+    const event = findEvent(eventID);
+
+    if (!event) {
+        return (
+            <View>
+                <Text>Loading event...</Text>
+            </View>
+        );
+    }
+
+    const icon = getImageFromType(event.type);
+
+    const [isReviewed, setReviewed] = useState(event.reviewed);
+    const [ratingGiven, setRatingGiven] = useState(isReviewed ? Number(event.reviewScore) : -1);
 
     const handleSubmit = () => {
 
         // Update the data
-        const eventIndex = pastEvents.findIndex(e => e.id === Number(params.id));
-        if (eventIndex !== -1) {
-            pastEvents[eventIndex].reviewed = true;
-            pastEvents[eventIndex].reviewScore = tempRating;
-        }
 
+        reviewEvent(eventID, tempRating);
         setRatingGiven(tempRating);
         setTempRating(0);
         setReviewed(true);
@@ -60,19 +60,19 @@ export default function PastEventDetails() {
             <View style={styles.eventDetailsContainer}>
 
                 <View style={styles.eventTitleContainer}>
-                    <Text numberOfLines={4} adjustsFontSizeToFit style={styles.eventTitle}>{params.title}</Text>
-                    <Image source={{ uri: params.icon }} style={{ width: 30, height: 30 }} />
+                    <Text numberOfLines={4} adjustsFontSizeToFit style={styles.eventTitle}>{event.title}</Text>
+                    <Image source={icon} style={{ width: 30, height: 30 }} />
                 </View>
 
                 <Text numberOfLines={4} adjustsFontSizeToFit style={styles.eventDescriptionHeader}>Description</Text>
-                <Text adjustsFontSizeToFit style={styles.eventDescriptionText}>{params.description}</Text>
+                <Text adjustsFontSizeToFit style={styles.eventDescriptionText}>{event.description}</Text>
 
                 <View style={styles.separator} />
 
                 <View style={styles.eventCreatorSection}>
                     <Text style={styles.eventCreatorText}>Event organized by:</Text>
                     <View style={styles.eventCreatorNameContainer}>
-                        <Text style={styles.eventCreatorName}>{params.event_creator} ({Number(params.event_creator_num_stars)}</Text>
+                        <Text style={styles.eventCreatorName}>{event.event_creator} ({Number(event.event_creator_num_stars)}</Text>
                         <Image source={require("../../assets/images/star.png")} style={styles.creatorStarIcon} />
                         <Text style={styles.eventCreatorName}>)</Text>
                     </View>
@@ -82,24 +82,25 @@ export default function PastEventDetails() {
 
                 <View style={styles.eventLocationSection}>
                     <Image source={require("../../assets/images/pin.png")} style={{ width: 24, height: 24}}/>
-                    <Text style={styles.eventLocationText}>{params.location}</Text>
+                    <Text style={styles.eventLocationText}>{event.location}</Text>
                 </View>
 
                 <View style={styles.separator} />
 
                 <View style={styles.eventTimeSection}>
                     <Image source={require("../../assets/images/alarm-clock.png")} style={{ width: 24, height: 24}} />
-                    <Text style={styles.eventTimeText}>{params.time}</Text>
+                    <Text style={styles.eventTimeText}>{event.date}</Text>
+                    <Text style={styles.eventTimeText}>{event.time}</Text>
                 </View>
 
                 <View style={styles.separator} />
 
                 <View style={styles.eventParticipantsSection}>
                     <Image source={require("../../assets/images/bell.png")} style={{ width: 24, height: 24}} />
-                    <Text style={styles.eventParticipantsText}>{params.num_participants} / {params.maximum_num_participants} participants</Text>
+                    <Text style={styles.eventParticipantsText}>{event.num_participants} / {event.maximum_num_participants} participants</Text>
                 </View>
 
-                { params.reviewed ==='false' ? (
+                { !event.reviewed ? (
                     <View style={styles.buttons}>
                         <LinearGradient colors={['#f9be7aff', '#fde68a', '#edd77eff']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.reviewButton} >
                             <Pressable onPress={() => { setShowStarRating(true); }}>
