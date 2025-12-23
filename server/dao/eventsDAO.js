@@ -12,15 +12,23 @@ class EventsDAO {
 
   async createEvent(eventData) {
     return new Promise((resolve, reject) => {
-      const { title, type, description, date, location, latitude, longitude, organizerId, maxParticipants, numParticipants } = eventData;
-      db.run(
-        'INSERT INTO events (title, type, description, date, location, latitude, longitude, organizerId, maxParticipants, numParticipants) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-        [title, type, description, date, location, latitude, longitude, organizerId, maxParticipants, numParticipants || 0],
-        function(err) {
-          if (err) reject(err);
-          else resolve({ id: this.lastID, ...eventData });
+      const { title, type, description, date, location, latitude, longitude, organizerId, maxParticipants } = eventData;
+      
+      const sql = `
+        INSERT INTO events (title, type, description, date, location, latitude, longitude, organizerId, maxParticipants)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `;
+      
+      db.run(sql, [title, type, description, date, location, latitude, longitude, organizerId, maxParticipants], function(err) {
+        if (err) {
+          reject(err);
+        } else {
+          resolve({ 
+            ...eventData,
+            id: this.lastID
+          });
         }
-      );
+      });
     });
   }
 

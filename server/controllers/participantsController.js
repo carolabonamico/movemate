@@ -5,11 +5,17 @@ const toggleJoinEvent = async (req, res) => {
     const eventId = parseInt(req.params.id);
     const { userId } = req.body; 
 
-    // Chiama il service
     const result = await participantsService.toggleJoinEvent(userId, eventId);
     res.json(result);
+
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    if (error.message === 'User not found' || error.message === 'Event not found') {
+        res.status(404).json({ error: error.message });
+    } else if (error.message === 'Event is full' || error.message === 'Cannot join a past event') {
+        res.status(400).json({ error: error.message });
+    } else {
+        res.status(500).json({ error: error.message });
+    }
   }
 };
 

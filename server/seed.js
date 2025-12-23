@@ -50,7 +50,7 @@ const seedDatabase = () => {
       // Events Creation
       const eventsCount = 20;
       const eventStmt = db.prepare(`
-        INSERT INTO events (title, description, type, datetime, location, latitude, longitude, organizerId, maxParticipants, numParticipants)
+        INSERT INTO events (title, description, type, date, location, latitude, longitude, organizerId, maxParticipants, numParticipants)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `);
 
@@ -58,7 +58,7 @@ const seedDatabase = () => {
         // Select a random organizerId from existing users
         const randomOrganizerId = faker.helpers.arrayElement(userIds);
         
-        // Generate datetime with random future date and time
+        // Generate date with random future date and time
         const futureDate = dayjs()
           .add(faker.number.int({ min: 1, max: 30 }), 'day')
           .hour(faker.number.int({ min: 8, max: 21 }))
@@ -70,7 +70,7 @@ const seedDatabase = () => {
           faker.lorem.words(3),                 // title
           faker.lorem.sentences(2),             // description
           faker.helpers.arrayElement(['Nature', 'Leisure', 'Culture', 'Sports', 'Food & Drinks', 'Wellness', 'Games', 'Party']),
-          futureDate.toISOString(),             // datetime
+          futureDate.toISOString(),             // date
           faker.location.streetAddress(),       // location
           faker.location.latitude(),            // latitude
           faker.location.longitude(),           // longitude

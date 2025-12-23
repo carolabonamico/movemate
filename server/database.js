@@ -21,7 +21,7 @@ db.serialize(() => {
       title TEXT NOT NULL,
       type TEXT,
       description TEXT,
-      datetime TEXT NOT NULL,
+      date TEXT NOT NULL,
       location TEXT,
       latitude REAL,
       longitude REAL,

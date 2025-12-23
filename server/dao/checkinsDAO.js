@@ -4,11 +4,8 @@ class CheckinsDAO {
   async createCheckin(checkinData) {
     return new Promise((resolve, reject) => {
       const { userId, mood, date } = checkinData;
-      
-      // Validazione base per i mood consentiti
       const allowedMoods = ['SAD', 'HAPPY', 'TIRED', 'INSPIRED', 'NEUTRAL'];
       if(mood && !allowedMoods.includes(mood.toUpperCase())) {
-          // Opzionale: gestire errore o default
       }
 
       db.run(

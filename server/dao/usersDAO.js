@@ -3,7 +3,6 @@ const db = require('../database');
 class UsersDAO {
   
   // Crea un nuovo utente
-  // NON passiamo l'ID, viene generato automaticamente dal database
   async createUser(userData) {
     return new Promise((resolve, reject) => {
       const { username } = userData;
@@ -19,7 +18,6 @@ class UsersDAO {
               reject(err);
             }
           } else {
-            // this.lastID contiene l'ID auto-incrementato appena generato
             resolve({ id: this.lastID, username, avgScore: 0 });
           }
         }
