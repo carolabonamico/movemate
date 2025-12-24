@@ -29,7 +29,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"username\": \"MarioRossi\"\n}",
+              "raw": "{\n    \"username\": \"mariorossi\",\n    \"name\": \"Mario\",\n    \"surname\": \"Rossi\"\n}",
               "options": {
                 "raw": {
                   "language": "json"

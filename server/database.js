@@ -9,7 +9,9 @@ db.serialize(() => {
   db.run(`
     CREATE TABLE IF NOT EXISTS users (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
-      username TEXT NOT NULL,
+      username TEXT NOT NULL UNIQUE,
+      name TEXT NOT NULL,
+      surname TEXT NOT NULL,
       avgScore REAL DEFAULT 0
     )
   `);

@@ -17,18 +17,21 @@ const seedDatabase = () => {
 
     console.log('Tabelle pulite.');
 
-    // Main User Creation
-    const mattiaStmt = db.prepare('INSERT INTO users (username, avgScore) VALUES (?, ?)');
-    mattiaStmt.run('Mattia', 4.6);
+    const mattiaStmt = db.prepare('INSERT INTO users (username, name, surname, avgScore) VALUES (?, ?, ?, ?)');
+    mattiaStmt.run('Mattia', 'Mattia', 'Rossi', 4.6);
     mattiaStmt.finalize();
     console.log('Main user "Mattia" created.');
 
     // Additional Users Creation
     const usersCount = 9;
-    const userStmt = db.prepare('INSERT INTO users (username) VALUES (?)');
+    const userStmt = db.prepare('INSERT INTO users (username, name, surname) VALUES (?, ?, ?)');
     
     for (let i = 0; i < usersCount; i++) {
-      userStmt.run(faker.internet.username());
+      const firstName = faker.person.firstName();
+      const lastName = faker.person.lastName();
+      const username = faker.internet.username({ firstName, lastName });
+
+      userStmt.run(username, firstName, lastName);
     }
     userStmt.finalize();
     console.log(`${usersCount} additional users created.`);
