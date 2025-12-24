@@ -255,7 +255,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"eventId\": {{eventId}},\n  \"userId\": {{userId}},\n  \"userName\": \"MarioRossi\",\n  \"text\": \"Ciao a tutti!\",\n  \"createdAt\": \"2025-05-20T17:00:00.000Z\"\n}",
+              "raw": "{\n  \"eventId\": {{eventId}},\n  \"userId\": {{userId}},\n  \"text\": \"Ciao a tutti!\"\n}",
               "options": {
                 "raw": {
                   "language": "json"

@@ -2,11 +2,15 @@ const messagesService = require('@services/messagesService');
 
 const getMessagesByEvent = async (req, res) => {
   try {
-    const eventId = Number.parseInt(req.params.eventId);
+    const eventId = parseInt(req.params.eventId);
     const messages = await messagesService.getMessagesByEvent(eventId);
     res.json(messages);
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    if (error.message === 'Event not found') {
+        res.status(404).json({ error: error.message });
+    } else {
+        res.status(500).json({ error: error.message });
+    }
   }
 };
 
@@ -15,7 +19,15 @@ const createMessage = async (req, res) => {
     const message = await messagesService.createMessage(req.body);
     res.status(201).json(message);
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    if (error.message === 'Event not found' || error.message === 'User not found') {
+        res.status(404).json({ error: error.message });
+    } 
+    else if (error.message.includes('empty')) {
+        res.status(400).json({ error: error.message });
+    }
+    else {
+        res.status(500).json({ error: error.message });
+    }
   }
 };
 

@@ -1,6 +1,7 @@
 const db = require('../database');
 
 class ReviewsDAO {
+  
   async createReview(reviewData) {
     return new Promise((resolve, reject) => {
       const { eventId, reviewerId, organizerId, rating } = reviewData;
@@ -10,6 +11,19 @@ class ReviewsDAO {
         function(err) {
           if (err) reject(err);
           else resolve({ id: this.lastID, ...reviewData });
+        }
+      );
+    });
+  }
+
+  async checkReviewExists(reviewerId, eventId) {
+    return new Promise((resolve, reject) => {
+      db.get(
+        'SELECT id FROM reviews WHERE reviewerId = ? AND eventId = ?',
+        [reviewerId, eventId],
+        (err, row) => {
+          if (err) reject(err);
+          else resolve(!!row);
         }
       );
     });
