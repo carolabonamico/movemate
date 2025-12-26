@@ -47,7 +47,9 @@ Gestisce gli utenti registrati
 | Campo       | Tipo      | Descrizione                                           | 
 | :---        | :---      | :---                                                  |
 | `id`        | INTEGER   | Chiave primaria (Auto-increment)                      |
-| `username`  | TEXT      | Nome dell'utente                                      |
+| `username`  | TEXT      | Username dell'utente                                  |
+| `name`      | TEXT      | Nome dell'utente                                      |
+| `surname`   | TEXT      | Cognome dell'utente                                   | 
 | `avgScore`  | REAL      | Opzionale recensione se utente è anche organizzatore  |
 
 ---
@@ -89,7 +91,7 @@ Salva i dati del "Daily Check-in" per tracciare l'umore dell'utente nel tempo.
 | :---      | :---      | :---                                          |
 | `id`      | INTEGER   | Chiave primaria                               |
 | `userId`  | INTEGER   | Identificativo dell'utente                    |
-| `mood`    | TEXT      | Valori: SAD, HAPPY, NEUTRAL, TIRED, INSPIRED  |
+| `mood`    | TEXT      | Valori: HAPPY, NEUTRAL, SAD, STRESSED         |
 | `date`    | TEXT      | Data del check-in (Timestamp ISO)             |  
 
 ---
@@ -151,7 +153,9 @@ Tutte le risposte sono in formato JSON.
     * **Body:**
         ```json
         {
-          "username": "MarioRossi"
+          "username": "MarioRossi",
+          "name": "Mario",
+          "surname": "Rossi"
         }
         ```
 
@@ -230,7 +234,12 @@ Tutte le risposte sono in formato JSON.
 ### 3. Daily Check-in
 
 * **Invia umore**
-    Restituisce automaticamente eventi suggeriti basati sul mood.
+  Restituisce automaticamente eventi suggeriti basati sul mood:  
+    Se il mood è 'HAPPY' restituisce eventi di tipo 'Party', 'Sports', 'Games'.  
+    Se il mood è 'SAD' restituisce eventi di tipo 'Food & Drinks', 'Nature', 'Leisure'.  
+    Se il mood è 'STRESSED' restituisce eventi di tipo 'Wellness', 'Nature', 'Culture'.  
+    Se il mood è 'NEUTRAL' restituisce eventi di tipo 'Food & Drinks', 'Leisure', 'Culture', 'Games'.  
+
     * **POST** `/api/checkin`
     * **Body:**
         ```json

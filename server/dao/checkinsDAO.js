@@ -4,16 +4,20 @@ class CheckinsDAO {
   async createCheckin(checkinData) {
     return new Promise((resolve, reject) => {
       const { userId, mood, date } = checkinData;
-      const allowedMoods = ['SAD', 'HAPPY', 'TIRED', 'INSPIRED', 'NEUTRAL'];
-      if(mood && !allowedMoods.includes(mood.toUpperCase())) {
-      }
+      const allowedMoods = ['HAPPY', 'NEUTRAL', 'SAD', 'STRESSED'];
 
+      const normalizedMood = mood ? mood.toUpperCase() : null;
+
+      if (normalizedMood && !allowedMoods.includes(normalizedMood)) {
+          return reject(new Error(`Invalid mood. Allowed: ${allowedMoods.join(', ')}`));
+      }
+      
       db.run(
         'INSERT INTO checkins (userId, mood, date) VALUES (?, ?, ?)',
-        [userId, mood, date],
+        [userId, normalizedMood, date],
         function(err) {
           if (err) reject(err);
-          else resolve({ id: this.lastID, ...checkinData });
+          else resolve({ id: this.lastID, ...checkinData, mood: normalizedMood } );
         }
       );
     });
