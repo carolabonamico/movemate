@@ -52,23 +52,35 @@ const seedDatabase = async () => {
     await run("PRAGMA foreign_keys = ON");
 
     // 2. Users
-    await run('INSERT INTO users (username, name, surname, avgScore) VALUES (?, ?, ?, ?)', ['Mattia', 'Mattia', 'Rossi', 0]);
+    const yesterday = dayjs().subtract(1, 'day').toISOString();
+    await run(
+        'INSERT INTO users (username, name, surname, avgScore, streak, lastCheckin) VALUES (?, ?, ?, ?, ?, ?)', 
+        ['Mattia', 'Mattia', 'Rossi', 0, 5, yesterday]
+    );
     
     const fakeUsersData = [];
     for (let i = 0; i < 14; i++) { 
       const firstName = faker.person.firstName();
       const lastName = faker.person.lastName();
       const username = faker.internet.username({ firstName, lastName }).replace(/[^a-zA-Z0-9_]/g, '').toLowerCase();
-      fakeUsersData.push([username, firstName, lastName, 0]);
+      const streak = faker.number.int({ min: 0, max: 12 });
+      const lastCheckin = streak > 0 
+        ? dayjs().subtract(faker.number.int({min: 0, max: 1}), 'day').toISOString() 
+        : null;
+
+      fakeUsersData.push([username, firstName, lastName, 0, streak, lastCheckin]);
     }
     
     for (const user of fakeUsersData) {
-      await run('INSERT INTO users (username, name, surname, avgScore) VALUES (?, ?, ?, ?)', user);
+      await run(
+        'INSERT INTO users (username, name, surname, avgScore, streak, lastCheckin) VALUES (?, ?, ?, ?, ?, ?)', 
+        user
+      );
     }
     
     const users = await all('SELECT id, username FROM users');
     const userIds = users.map(u => u.id);
-    console.log(`${users.length} users created.`);
+    console.log(`${users.length} users created (with streaks).`);
 
     // 3. Events
     const eventsCount = 25;

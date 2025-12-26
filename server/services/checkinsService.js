@@ -1,15 +1,37 @@
 const checkinsDAO = require('@dao/checkinsDAO'); 
 const eventsDAO = require('@dao/eventsDAO');
+const usersDAO = require('@dao/usersDAO');
+const dayjs = require('dayjs');
 
 class CheckinsService {
   async createCheckin(checkinData) {
     const { userId, mood, date } = checkinData;
 
+    const currentCheckinDate = date ? dayjs(date) : dayjs();
+    const user = await usersDAO.getUserById(userId);
+    
+    let newStreak = 1;
+
+    if (user && user.lastCheckin) {
+        const lastDate = dayjs(user.lastCheckin);
+        const diffInDays = currentCheckinDate.startOf('day').diff(lastDate.startOf('day'), 'day');
+
+        if (diffInDays === 0) {
+            newStreak = user.streak;
+        } else if (diffInDays === 1) {
+            newStreak = (user.streak || 0) + 1;
+        } else {
+            newStreak = 1;
+        }
+    }
+
+    await usersDAO.updateUserStreak(userId, newStreak, currentCheckinDate.toISOString());
+
     try {
         await checkinsDAO.createCheckin({ 
             userId, 
             mood: mood, 
-            date: date || new Date().toISOString() 
+            date: currentCheckinDate.toISOString() 
         });
     } catch (e) {
         console.warn("Check-in save warning:", e.message);
@@ -20,6 +42,7 @@ class CheckinsService {
     return { 
       message: 'Check-in saved', 
       moodDetected: mood, 
+      streak: newStreak,
       suggestedEvents 
     };
   }

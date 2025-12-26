@@ -12,7 +12,9 @@ db.serialize(() => {
       username TEXT NOT NULL UNIQUE,
       name TEXT NOT NULL,
       surname TEXT NOT NULL,
-      avgScore REAL DEFAULT 0
+      avgScore REAL DEFAULT 0,
+      streak INTEGER DEFAULT 0,
+      lastCheckin TEXT
     )
   `);
 

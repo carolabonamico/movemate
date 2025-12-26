@@ -44,13 +44,15 @@ Il server gira su `http://localhost:3000`
 ### 1. Tabella `users`
 Gestisce gli utenti registrati
 
-| Campo       | Tipo      | Descrizione                                           | 
-| :---        | :---      | :---                                                  |
-| `id`        | INTEGER   | Chiave primaria (Auto-increment)                      |
-| `username`  | TEXT      | Username dell'utente                                  |
-| `name`      | TEXT      | Nome dell'utente                                      |
-| `surname`   | TEXT      | Cognome dell'utente                                   | 
-| `avgScore`  | REAL      | Opzionale recensione se utente è anche organizzatore  |
+| Campo         | Tipo      | Descrizione                                           | 
+| :---          | :---      | :---                                                  |
+| `id`          | INTEGER   | Chiave primaria (Auto-increment)                      |
+| `username`    | TEXT      | Username dell'utente                                  |
+| `name`        | TEXT      | Nome dell'utente                                      |
+| `surname`     | TEXT      | Cognome dell'utente                                   | 
+| `avgScore`    | REAL      | Opzionale recensione se utente è anche organizzatore  |
+| `streak`      | INTEGER   | Giorni consecutivi di checkin                         |
+| `lastCheckin` | TEXT      | Data dell'ultimo checkin valido                       | 
 
 ---
 
@@ -167,7 +169,9 @@ Tutte le risposte sono in formato JSON.
         {
           "id": 1,
           "username": "MarioRossi",
-          "avgScore": 4.8
+          "avgScore": 4.8,
+          "streak": 10,
+          "lastCheckin": "2025-10-20T07:00:00.000Z"
         }
         ```
 
@@ -294,28 +298,44 @@ Tutte le risposte sono in formato JSON.
 
 ---
 
-## Socket.io (Real-time Chat)
+## WebSocket (Real-time Chat)
 
-Il client deve connettersi al server socket e ascoltare i seguenti eventi.
+Il server utilizza **WebSocket nativi** (libreria `ws`) sulla porta `8080`.
+Il client deve connettersi e inviare messaggi come stringhe JSON.
 
-* **Join Event**
-    L'utente entra nella stanza specifica dell'evento per ricevere i messaggi di quella chat.
-    ```javascript
-    socket.emit('join_event', eventId);
+* **Connessione**
+  URL: `ws://localhost:8080`
+
+* **Join Event (Entrare in una chat)**
+    Appena connesso, il client deve inviare questo payload JSON per ricevere i messaggi di uno specifico evento.
+    ```json
+    {
+      "type": "join",
+      "eventId": 1
+    }
     ```
 
-* **Send Message**
-    L'utente invia un messaggio alla chat.
-    ```javascript
-    socket.emit('send_message', {
-      eventId: 1,
-      userId: "u1",
-      userName: "Mario",
-      text: "Ciao a tutti!"
-    });
+* **Send Message (Inviare un messaggio)**
+    ```json
+    {
+      "type": "chat",
+      "eventId": 1,
+      "userId": 1,
+      "userName": "Mario",
+      "text": "Ciao a tutti!",
+      "createdAt": "2025-10-20T10:00:00.000Z"
+    }
     ```
 
-* **Receive Message**
-    Il client deve rimanere in ascolto su questo evento per mostrare i messaggi in arrivo dagli altri utenti.
-    * **Nome evento:** `receive_message`
-    * **Dati ricevuti:** Oggetto messaggio completo (con timestamp).
+* **Receive Message (Ricezione)**
+    Il server invierà al client messaggi JSON con questa struttura:
+    ```json
+    {
+      "type": "chat",
+      "eventId": 1,
+      "userId": 2,
+      "userName": "Luigi",
+      "text": "Benvenuti!",
+      "createdAt": "..."
+    }
+    ```

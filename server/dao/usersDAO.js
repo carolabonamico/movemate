@@ -25,20 +25,24 @@ class UsersDAO {
     });
   }
 
+  // Aggiorna lo streak e la data dell'ultimo check-in di un utente
+  async updateUserStreak(userId, newStreak, lastCheckinDate) {
+    return new Promise((resolve, reject) => {
+      db.run(
+        'UPDATE users SET streak = ?, lastCheckin = ? WHERE id = ?',
+        [newStreak, lastCheckinDate, userId],
+        function(err) {
+          if (err) reject(err);
+          else resolve(this.changes);
+        }
+      );
+    });
+  }
+
   // Trova utente per ID
   async getUserById(id) {
     return new Promise((resolve, reject) => {
       db.get('SELECT * FROM users WHERE id = ?', [id], (err, row) => {
-        if (err) reject(err);
-        else resolve(row);
-      });
-    });
-  }
-
-  // Trova utente per Username
-  async getUserByUsername(username) {
-    return new Promise((resolve, reject) => {
-      db.get('SELECT * FROM users WHERE username = ?', [username], (err, row) => {
         if (err) reject(err);
         else resolve(row);
       });
