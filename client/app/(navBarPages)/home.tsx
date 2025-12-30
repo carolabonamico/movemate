@@ -30,7 +30,10 @@ export default function Home() {
 
   return (
       <SafeAreaView style={styles.homeContainer}>
-        <Text style={styles.welcomeHeader}>Hey {user}! 👋</Text>
+        <View style={{ flexDirection: "row", gap: horizontalScale(8), alignSelf: "flex-start", alignItems: "center" }}>
+          <Text style={styles.welcomeHeader}>Hey {user}!</Text>
+          <Image source={require("../../assets/images/waving-hand.png")} style={{ width: horizontalScale(25), height: verticalScale(25) }}/>
+        </View>
         <Text style={styles.welcomeSubHeader}>How are you feeling today?</Text>
         <LinearGradient colors={['#8b5cf6', '#d946ef', '#ec4899']} style={styles.checkinCard} start={{ x: 0, y: 0}} end={{ x: 1, y: 1}}>
             {checkInCompleted ? (
@@ -38,7 +41,7 @@ export default function Home() {
                 <Text style={styles.checkinText}>Today you're feeling:</Text>
                 <View style={styles.moodContainer}>
                   <Text style={styles.checkinText}>{userMood}</Text>
-                  <Image source={require("../../assets/images/smile.png")} style={{ width: 40, height: 40 }}/>
+                  <Image source={require("../../assets/images/smile.png")} style={{ width: horizontalScale(40), height: verticalScale(40) }}/>
                 </View>
                 <Pressable style={styles.checkinButton} onPress={() => router.push("/suggestedEvents")}>
                   <Text numberOfLines={1} style={styles.checkinButtonText}>View suggested events</Text>
@@ -54,7 +57,7 @@ export default function Home() {
             )}
               <View style={styles.checkinStreakContainer}>
                 <Text style={styles.checkinStreakText}>Your move streak: 8 days!</Text>
-                <Image source={require("../../assets/images/flame.png")} style={{ width: 20, height: 20, marginLeft: 5 }}/>
+                <Image source={require("../../assets/images/flame.png")} style={{ width: horizontalScale(25), height: verticalScale(25), marginLeft: horizontalScale(5) }}/>
               </View>
         </LinearGradient>
 
@@ -63,20 +66,20 @@ export default function Home() {
             <View style={styles.upcomingEventsList}>
               {col.map((event) => (
                 <View key={event.id} style={styles.upcomingEventCardContainer}>
-                    {user === event.event_creator && (
+                    {user === event.eventCreator && (
                       <View style={styles.creatorBadge}>
-                        <Image source={require("../../assets/images/label.png") } style={{ width: 35, height: 35 }} />
+                        <Image source={require("../../assets/images/label.png") } style={{ width: horizontalScale(35), height: verticalScale(35) }} />
                       </View>
                     )}
                     <EventCard
                       key={event.id}
                       title={event.title}
-                      type={event.type}
-                      event_creator={event.event_creator}
-                      event_creator_num_stars={String(event.event_creator_num_stars)}
+                      typology={event.typology}
+                      eventCreator={event.eventCreator}
+                      avgScore={String(event.avgScore)}
                       date={event.date}
                       time={event.time}
-                      location={event.location}
+                      locationName={event.locationName}
                       onPress={() => onEventPress(event)}
                       variant="upcoming"
                     />
@@ -85,9 +88,7 @@ export default function Home() {
             </View>
         )}/>
 
-        
-          
-            <LinearGradient colors={['#f9be7aff', '#fde68a', '#edd77eff']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ width: "90%", borderRadius: 30, marginTop: 32 }} >
+            <LinearGradient colors={['#f9be7aff', '#fde68a', '#edd77eff']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width: "90%", borderRadius: moderateScale(30), marginTop: verticalScale(20) }} >
               <Link href="/pastEvents" asChild>
                 <Pressable style={styles.pastEventsButton}>
                   <Image source={require("../../assets/images/hearth.png")} style={styles.heartIcon}/>
@@ -103,7 +104,6 @@ const styles = StyleSheet.create({
   welcomeHeader: {
     fontSize: moderateScale(24),
     fontWeight: "800",
-    marginBottom: verticalScale(16),
     color: "#111827",
     textAlign: "left",
     alignSelf: "flex-start",
@@ -111,6 +111,7 @@ const styles = StyleSheet.create({
   },
   welcomeSubHeader: {
     fontSize: moderateScale(18),
+    marginTop: verticalScale(8),
     marginBottom: verticalScale(16),
     color: "#111827",
     textAlign: "left",

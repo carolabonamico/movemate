@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Image, Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import StarRating from 'react-native-star-rating-widget';
 import { useEvents } from "../../assets/utils/eventsContext";
-import { getImageFromType } from "../../assets/utils/imageProvider";
+import { getImageFromTypology } from "../../assets/utils/imageProvider";
 
 export default function PastEventDetails() {
     const router = useRouter();
@@ -27,8 +27,6 @@ export default function PastEventDetails() {
             </View>
         );
     }
-
-    const icon = getImageFromType(event.type);
 
     const [isReviewed, setReviewed] = useState(event.reviewed);
     const [ratingGiven, setRatingGiven] = useState(isReviewed ? Number(event.reviewScore) : -1);
@@ -61,7 +59,7 @@ export default function PastEventDetails() {
 
                 <View style={styles.eventTitleContainer}>
                     <Text numberOfLines={4} adjustsFontSizeToFit style={styles.eventTitle}>{event.title}</Text>
-                    <Image source={icon} style={{ width: 30, height: 30 }} />
+                    <Image source={getImageFromTypology(event.typology)} style={{ width: 30, height: 30 }} />
                 </View>
 
                 <Text numberOfLines={4} adjustsFontSizeToFit style={styles.eventDescriptionHeader}>Description</Text>
@@ -72,7 +70,7 @@ export default function PastEventDetails() {
                 <View style={styles.eventCreatorSection}>
                     <Text style={styles.eventCreatorText}>Event organized by:</Text>
                     <View style={styles.eventCreatorNameContainer}>
-                        <Text style={styles.eventCreatorName}>{event.event_creator} ({Number(event.event_creator_num_stars)}</Text>
+                        <Text style={styles.eventCreatorName}>{event.eventCreator} ({Number(event.avgScore)}</Text>
                         <Image source={require("../../assets/images/star.png")} style={styles.creatorStarIcon} />
                         <Text style={styles.eventCreatorName}>)</Text>
                     </View>
@@ -82,7 +80,7 @@ export default function PastEventDetails() {
 
                 <View style={styles.eventLocationSection}>
                     <Image source={require("../../assets/images/pin.png")} style={{ width: 24, height: 24}}/>
-                    <Text style={styles.eventLocationText}>{event.location}</Text>
+                    <Text style={styles.eventLocationText}>{event.locationName}</Text>
                 </View>
 
                 <View style={styles.separator} />
@@ -97,7 +95,7 @@ export default function PastEventDetails() {
 
                 <View style={styles.eventParticipantsSection}>
                     <Image source={require("../../assets/images/bell.png")} style={{ width: 24, height: 24}} />
-                    <Text style={styles.eventParticipantsText}>{event.num_participants} / {event.maximum_num_participants} participants</Text>
+                    <Text style={styles.eventParticipantsText}>{event.numParticipants} / {event.maxParticipants} participants</Text>
                 </View>
 
                 { !event.reviewed ? (

@@ -10,7 +10,7 @@ type Message = {
     content: string;
     timestamp: string;
     sender: string;
-    sender_icon: string;
+    senderIcon: string;
 }
 
 function MessageBubble({ item, mine} : { item: Message; mine: boolean }) {
@@ -57,19 +57,19 @@ export default function ChatRoom() {
             content: 'Welcome to the chat!',
             timestamp: new Date().toISOString(),
             sender: 'Mirko',
-            sender_icon: '',
+            senderIcon: '',
         },
         {
             content: 'Hello everyone!',
             timestamp: new Date().toISOString(),
             sender: 'Anna',
-            sender_icon: '',
+            senderIcon: '',
         },
         {
             content: 'Hi!',
             timestamp: new Date().toISOString(),
             sender: 'Mattia',
-            sender_icon: '',
+            senderIcon: '',
         }
     ]);
     const [input, setInput] = useState('');
@@ -103,7 +103,7 @@ export default function ChatRoom() {
                 sender: user,
             };
             webSocketService.sendMessage(message);
-            setMessages(prevMessages => [...prevMessages, { content: input, timestamp: message.timestamp, sender: user, sender_icon: '' }]);
+            setMessages(prevMessages => [...prevMessages, { content: input, timestamp: message.timestamp, sender: user, senderIcon: '' }]);
             setInput('');
         }
     };

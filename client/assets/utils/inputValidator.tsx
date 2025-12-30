@@ -8,7 +8,7 @@ const validateDate = (year: number, month: number, day: number): boolean => {
     return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day;
 }
 
-export function validateInputs(title: string, type: string, description: string, location: string, date: string, time: string, max_participants: string): ValidateResult {
+export function validateInputs(title: string, type: string, description: string, locationName: string, date: string, time: string, maxParticipants: string): ValidateResult {
     if (!title.trim()) {
         return { valid: false, errorMessage: "Title cannot be empty"};
     }
@@ -17,7 +17,7 @@ export function validateInputs(title: string, type: string, description: string,
         return { valid: false, errorMessage: "Description cannot be empty"};
     }
 
-    if (!location.trim()) {
+    if (!locationName.trim()) {
         return { valid: false, errorMessage: "Location cannot be empty"};
     }
     
@@ -49,11 +49,11 @@ export function validateInputs(title: string, type: string, description: string,
         return { valid: false, errorMessage: "Event date and time must be in the future"};
     }
 
-    if (!max_participants.trim()) {
+    if (!maxParticipants.trim()) {
         return { valid: false, errorMessage: "Max participants cannot be empty"};
     }
     else{
-        const maxPartNum = Number(max_participants);
+        const maxPartNum = Number(maxParticipants);
         if (isNaN(maxPartNum) || !Number.isInteger(maxPartNum) || maxPartNum <= 0) {
             return { valid: false, errorMessage: "Max participants must be a positive integer"};
         }

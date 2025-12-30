@@ -4,7 +4,7 @@ import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useContext, useState } from "react";
 import { Image, Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { useEvents } from "../../assets/utils/eventsContext";
-import { getImageFromType } from "../../assets/utils/imageProvider";
+import { getImageFromTypology } from "../../assets/utils/imageProvider";
 import { UserContext } from "../_layout";
 
 export default function EventDetails() {
@@ -29,7 +29,7 @@ export default function EventDetails() {
         );
     }
 
-    const icon = getImageFromType(event.type);
+    const icon = getImageFromTypology(event.typology);
 
     const handleJoin = () => {
         joinEvent(eventID);
@@ -75,14 +75,14 @@ export default function EventDetails() {
 
                 <View style={styles.eventCreatorSection}>
                     <Text style={styles.eventCreatorText}>Event organized by:</Text>
-                    <Text style={styles.eventCreatorName}>{event.event_creator} ({Number(event.event_creator_num_stars)} ⭐)</Text>
+                    <Text style={styles.eventCreatorName}>{event.eventCreator} ({Number(event.avgScore)} ⭐)</Text>
                 </View>
 
                 <View style={styles.separator} />
 
                 <View style={styles.eventLocationSection}>
                     <Image source={require("../../assets/images/pin.png")} style={{ width: horizontalScale(24), height: verticalScale(24) }}/>
-                    <Text style={styles.eventLocationText}>{event.location}</Text>
+                    <Text style={styles.eventLocationText}>{event.locationName}</Text>
                 </View>
 
                 <View style={styles.separator} />
@@ -97,7 +97,7 @@ export default function EventDetails() {
 
                 <View style={styles.eventParticipantsSection}>
                     <Image source={require("../../assets/images/bell.png")} style={{ width: horizontalScale(24), height: verticalScale(24) }} />
-                    <Text style={styles.eventParticipantsText}>{event.num_participants} / {event.maximum_num_participants} participants</Text>
+                    <Text style={styles.eventParticipantsText}>{event.numParticipants} / {event.maxParticipants} participants</Text>
                 </View>
 
                 <View style={styles.buttons}>
@@ -112,7 +112,7 @@ export default function EventDetails() {
                             </Pressable>
                         )}
 
-                        { event.event_creator === user && (
+                        { event.eventCreator === user && (
                             <Pressable style={styles.editButton} onPress={() => handleEditButtonPress()} >
                                 <Text style={styles.editButtonText}>Edit</Text>
                             </Pressable>

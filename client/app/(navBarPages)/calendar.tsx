@@ -196,12 +196,12 @@ export default function CalendarScreen() {
                                     <EventCard
                                         key={event.id}
                                         title={event.title}
-                                        type={event.type}
-                                        event_creator={event.event_creator}
-                                        event_creator_num_stars={String(event.event_creator_num_stars)}
+                                        typology={event.typology}
+                                        eventCreator={event.eventCreator}
+                                        avgScore={String(event.avgScore)}
                                         date={event.date}
                                         time={event.time}
-                                        location={event.location}
+                                        locationName={event.locationName}
                                         onPress={() => onSelectedDateEventPress(event)}
                                         variant="past"
                                     />
@@ -307,7 +307,7 @@ const styles = StyleSheet.create({
     },
     selectedDateEventCardContainer: {
         position: "relative",
-        marginBottom: verticalScale(10),
+        marginBottom: verticalScale(20),
     },
     joinBadge: {
         position: "absolute",

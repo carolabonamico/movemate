@@ -1,5 +1,5 @@
 import { LinearGradient } from "expo-linear-gradient";
-import { useContext, useState } from "react";
+import { useContext, useRef, useState } from "react";
 import { Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { horizontalScale, moderateScale, verticalScale } from "../../assets/utils/dimensions";
 import { useEvents } from "../../assets/utils/eventsContext";
@@ -19,7 +19,7 @@ export default function PlanEventScreen() {
     const [eventType, setEventType] = useState("");
     const [eventDate, setEventDate] = useState("");
     const [eventTime, setEventTime] = useState("");
-    const [eventLocation, setEventLocation] = useState("");
+    const [eventLocationName, setEventLocationName] = useState("");
     const [maxParticipants, setMaxParticipants] = useState("");
     const [eventDescription, setEventDescription] = useState("");
 
@@ -27,8 +27,13 @@ export default function PlanEventScreen() {
     const [planError, setPlanError] = useState("");
     const [showCreationConfirmation, setShowCreationConfirmation] = useState(false);
 
+    const [locationSuggestions, setLocationSuggestions] = useState<any[]>([]);
+    const [selectedLocation, setSelectedLocation] = useState<{ lat: number, lon: number} | null>(null);
+    const [fetchingLocations, setFetchingLocations] = useState(false);
+    const locationDebounceRef = useRef<number | null>(null)
+
     const inputValidator = () => {
-        const result: ValidateResult = validateInputs(eventTitle, eventType, eventDescription, eventLocation, eventDate, eventTime, maxParticipants);
+        const result: ValidateResult = validateInputs(eventTitle, eventType, eventDescription, eventLocationName, eventDate, eventTime, maxParticipants);
 
         if (!result.valid) {
             return result.errorMessage;
@@ -40,9 +45,45 @@ export default function PlanEventScreen() {
         setEventType("");
         setEventDate("");
         setEventTime("");
-        setEventLocation("");
+        setEventLocationName("");
         setMaxParticipants("");
         setEventDescription("");
+    }
+
+    const fetchLocations = async (query: string) => {
+        if (!query.trim()){
+            setLocationSuggestions([]);
+            return;
+        }
+        setFetchingLocations(true);
+        try {
+            const url = `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=5&q=${encodeURIComponent(query)}`;
+            const response = await fetch(url, {
+                headers: {
+                    Accept: "application/json",
+                    "User-Agent": "movemate-polito-hci-2025/1.0 (s343049@studenti.polito.it)"
+                }
+            });
+            const data = await response.json();
+            setLocationSuggestions(Array.isArray(data) ? data : []);
+        }
+        catch (error) {
+            setLocationSuggestions([]);
+        }
+        finally {
+            setFetchingLocations(false);
+        }
+    };
+
+    const onLocationInputChange = (text: string) => {
+        setEventLocationName(text);
+        setSelectedLocation(null);
+
+        if (locationDebounceRef.current) {
+            clearTimeout(locationDebounceRef.current);
+        }
+
+        locationDebounceRef.current = (setTimeout(() => fetchLocations(text), 500) as unknown) as number;
     }
 
     const handlePlanButtonPress = () => {
@@ -59,17 +100,17 @@ export default function PlanEventScreen() {
         const newEvent: Event = {
             id: upcomingEvents.length + 1,
             title: eventTitle.trim(),
-            type: eventType,
+            typology: eventType,
             description: eventDescription.trim(),
-            event_creator: user,
-            event_creator_num_stars: 3.0,
-            location: eventLocation.trim(),
-            latitude: 0.0,
-            longitude: 0.0,
+            eventCreator: user,
+            avgScore: 3.0,
+            locationName: eventLocationName.trim(),
+            latitude: selectedLocation ? selectedLocation.lat : 0.0,
+            longitude: selectedLocation ? selectedLocation.lon : 0.0,
             date: eventDate.trim(),
             time: eventTime.trim(),
-            num_participants: 1,
-            maximum_num_participants: parseInt(maxParticipants),
+            numParticipants: 1,
+            maxParticipants: parseInt(maxParticipants),
             reviewed: false,
             reviewScore: 0,
             joined: true,
@@ -134,9 +175,25 @@ export default function PlanEventScreen() {
                 </View>
                 <View style={styles.locationInputContainer}>
                     <Text style={styles.title}>Location</Text>
-                    <View style={styles.locationInput}>
+                    <View style={[styles.locationInput, { position: "relative" }]}>
                         <Image source={require("../../assets/images/pin.png")} style={styles.icon} />
-                        <TextInput placeholder="Enter Location" value={eventLocation} onChangeText={setEventLocation} style={styles.input} />
+                        <TextInput placeholder="ex. Via Dante Alighieri 50" value={eventLocationName} onChangeText={onLocationInputChange} style={styles.input} />
+
+                        {locationSuggestions.length > 0 && (
+                            <View style={styles.locationSuggestions}>
+                                <ScrollView nestedScrollEnabled keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: verticalScale(8)}}>
+                                    {locationSuggestions.map(item => (
+                                        <Pressable key={item.place_id} onPress={() => {
+                                            setEventLocationName(item.display_name);
+                                            setSelectedLocation({ lat: parseFloat(item.lat), lon: parseFloat(item.lon) });
+                                            setLocationSuggestions([]);
+                                        }} style={styles.locationSuggestionItem}>
+                                            <Text style={styles.locationSuggestionText}>{item.display_name}</Text>
+                                        </Pressable>
+                                    ))}
+                                </ScrollView>
+                            </View>
+                        )}
                     </View>
                 </View>
                 <View style={styles.maxParticipantsInputContainer}>
@@ -324,7 +381,9 @@ const styles = StyleSheet.create({
         shadowOffset: { width: 0, height: verticalScale(2) },
         shadowOpacity: 0.08,
         shadowRadius: moderateScale(8),
-        elevation: 4,
+        elevation: 20,
+        zIndex: 9999,
+        overflow: "visible",
     },
     locationInput: {
         flexDirection: "row",
@@ -333,6 +392,8 @@ const styles = StyleSheet.create({
         borderRadius: moderateScale(10),
         paddingHorizontal: horizontalScale(10),
         paddingVertical: verticalScale(8),
+        position: "relative",
+        zIndex: 9999,
     },
     maxParticipantsInputContainer: {
         backgroundColor: "#fff",
@@ -371,6 +432,29 @@ const styles = StyleSheet.create({
         paddingHorizontal: horizontalScale(12),
         paddingVertical: verticalScale(10),
         fontSize: moderateScale(16),
+        color: "#111827",
+        fontFamily: "Montserrat",
+    },
+    locationSuggestions: {
+        position: "absolute",
+        top: verticalScale(50),
+        left: 0,
+        right: 0,
+        backgroundColor: "#FFFFFF",
+        borderRadius: moderateScale(10),
+        maxHeight: verticalScale(180),
+        borderWidth: 1,
+        borderColor: "#d1d5db",
+        zIndex: 9999,
+        elevation: 20,
+    },
+    locationSuggestionItem: {
+        padding: moderateScale(10),
+        borderBottomWidth: 1,
+        borderBottomColor: "#e5e7eb",
+    },
+    locationSuggestionText: {
+        fontSize: moderateScale(14),
         color: "#111827",
         fontFamily: "Montserrat",
     },
