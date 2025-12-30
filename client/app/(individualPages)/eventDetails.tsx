@@ -2,83 +2,67 @@ import { horizontalScale, moderateScale, verticalScale } from "@/assets/utils/di
 import { defaultFontFamily } from "@/assets/utils/fonts";
 import { LinearGradient } from "expo-linear-gradient";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
-import { useState } from "react";
+import { useContext, useState } from "react";
 import { Image, Modal, Pressable, StyleSheet, Text, View } from "react-native";
-import { myUpcomingEvents, mySuggestedEvents } from "../data";
-import webSocketService from "@/assets/components/webSocketService";
+import { useEvents } from "../../assets/utils/eventsContext";
+import { getImageFromTypology } from "../../assets/utils/imageProvider";
+import { UserContext } from "../../assets/utils/userContext";
 
 export default function EventDetails() {
+    const user = useContext(UserContext);
     const router = useRouter();
     const [showJoinConfirmation, setShowJoinConfirmation] = useState(false);
     const [showQuitConfirmation, setShowQuitConfirmation] = useState(false);
+
+    const { findEvent, joinEvent, quitEvent } = useEvents();
 
     // Assuming user data - in real app, get from auth/context
     const userId = 1; // Example
     const userName = 'User1'; // Example
 
-    const params = useLocalSearchParams<{
-        id: string;
-        title: string;
-        icon: string;
-        description: string;
-        event_creator: string;
-        event_creator_num_stars: string;
-        location: string;
-        time: string;
-        num_participants: string;
-        maximum_num_participants: string;
-        joined: string;
-    }>();
+    const params = useLocalSearchParams<{ id: string; }>();
+
+    const eventID = Number(params.id);
+
+    const event = findEvent(eventID);
+
+    if (!event) {
+        return (
+            <View>
+                <Text>Loading event...</Text>
+            </View>
+        );
+    }
+
+    const icon = getImageFromTypology(event.typology);
 
     const handleJoin = () => {
-        const eventIndex = mySuggestedEvents.findIndex(e => e.id === Number(params.id));
-        if (eventIndex !== -1) {
-            mySuggestedEvents[eventIndex].joined = true;
-            mySuggestedEvents[eventIndex].num_participants += 1;
-            myUpcomingEvents.push(mySuggestedEvents[eventIndex]);
-            
-            // Send WebSocket join message when user joins event
-            webSocketService.connect();
-            webSocketService.joinEvent(Number(params.id));
-        }
-
-        setTimeout(() => {
-            router.back();
-        }, 500);
+        joinEvent(eventID);
+        router.back();
     }
 
     const handleQuit = () => {
-        const eventIndex = myUpcomingEvents.findIndex(e => e.id === Number(params.id));
-        if (eventIndex !== -1) {
-            // Check if the event removed from the upcomingEvents is already in suggested events (i.e check if the user has joined an event and then quit it)
-            const suggestedIndex = mySuggestedEvents.findIndex(e => e.id === eventIndex);
-            if (suggestedIndex === -1) {
-                // If the user removes an upcoming event from the home, repush it into the suggested events
-                const event = myUpcomingEvents[eventIndex];
-
-                event.joined = false;
-                event.num_participants -= 1;
-
-                // Remove the event from the upcoming events
-                myUpcomingEvents.splice(eventIndex, 1);
-
-                // Re-add it to the suggested events
-                mySuggestedEvents.push(event);
-            }
-            else{
-                // Update the event status to set it to not joined after the user has joined it before
-                mySuggestedEvents[suggestedIndex].joined = false;
-                mySuggestedEvents[suggestedIndex].num_participants -= 1;
-            }
-        }
-
-        setTimeout(() => {
-            router.back();
-        }, 500);
+        quitEvent(eventID);
+        router.back();
+        
     }
 
     const handleClosure = () => {
         setShowQuitConfirmation(false);
+    }
+
+    const handleEditButtonPress = () => {
+        router.push({
+            pathname: "/editEvent",
+            params: params,
+        })
+    }
+
+    const handleChatButtonPress = () => {
+        router.push({
+            pathname: "/chat",
+            params: { eventID: eventID.toString(), eventTitle: event.title },
+        });
     }
 
     return (
@@ -86,51 +70,60 @@ export default function EventDetails() {
             <Stack.Screen/>
             <View style={styles.eventDetailsContainer}>
                 <View style={styles.eventTitleContainer}>
-                    <Text numberOfLines={4} adjustsFontSizeToFit style={styles.eventTitle}>{params.title}</Text>
-                    <Image source={{ uri: params.icon }} style={{ width: horizontalScale(30), height: verticalScale(30) }} resizeMode="contain" />
+                    <Text numberOfLines={4} adjustsFontSizeToFit style={styles.eventTitle}>{event.title}</Text>
+                    <Image source={icon} style={{ width: horizontalScale(30), height: verticalScale(30) }} resizeMode="contain" />
                 </View>
 
                 <Text numberOfLines={4} adjustsFontSizeToFit style={styles.eventDescriptionHeader}>Description</Text>
-                <Text adjustsFontSizeToFit style={styles.eventDescriptionText}>{params.description}</Text>
+                <Text adjustsFontSizeToFit style={styles.eventDescriptionText}>{event.description}</Text>
 
                 <View style={styles.separator} />
 
                 <View style={styles.eventCreatorSection}>
                     <Text style={styles.eventCreatorText}>Event organized by:</Text>
-                    <Text style={styles.eventCreatorName}>{params.event_creator} ({Number(params.event_creator_num_stars)} ⭐)</Text>
+                    <Text style={styles.eventCreatorName}>{event.eventCreator} ({Number(event.avgScore)} ⭐)</Text>
                 </View>
 
                 <View style={styles.separator} />
 
                 <View style={styles.eventLocationSection}>
                     <Image source={require("../../assets/images/pin.png")} style={{ width: horizontalScale(24), height: verticalScale(24) }}/>
-                    <Text style={styles.eventLocationText}>{params.location}</Text>
+                    <Text style={styles.eventLocationText}>{event.locationName}</Text>
                 </View>
 
                 <View style={styles.separator} />
 
                 <View style={styles.eventTimeSection}>
                     <Image source={require("../../assets/images/alarm-clock.png")} style={{ width: horizontalScale(24), height: verticalScale(24) }} />
-                    <Text style={styles.eventTimeText}>{params.time}</Text>
+                    <Text style={styles.eventTimeText}>{event.date}</Text>
+                    <Text style={styles.eventTimeText}>{event.time}</Text>
                 </View>
 
                 <View style={styles.separator} />
 
                 <View style={styles.eventParticipantsSection}>
                     <Image source={require("../../assets/images/bell.png")} style={{ width: horizontalScale(24), height: verticalScale(24) }} />
-                    <Text style={styles.eventParticipantsText}>{params.num_participants} / {params.maximum_num_participants} participants</Text>
+                    <Text style={styles.eventParticipantsText}>{event.numParticipants} / {event.maxParticipants} participants</Text>
                 </View>
 
                 <View style={styles.buttons}>
-                    { params.joined === "false" ? (
-                        <Pressable style={styles.joinButton} onPress={() => setShowJoinConfirmation(true)}>
-                            <Text style={styles.joinButtonText}>Join</Text>
-                        </Pressable>
-                    ): (
-                        <Pressable style={styles.quitButton} onPress={() => setShowQuitConfirmation(true)}>
-                            <Text style={styles.quitButtonText}>Quit</Text>
-                        </Pressable>
-                    )}
+                    <View style={{ flexDirection: "row", gap: horizontalScale(12) }}>
+                        { !event.joined ? (
+                            <Pressable style={styles.joinButton} onPress={() => setShowJoinConfirmation(true)}>
+                                <Text style={styles.joinButtonText}>Join</Text>
+                            </Pressable>
+                        ): (
+                            <Pressable style={styles.quitButton} onPress={() => setShowQuitConfirmation(true)}>
+                                <Text style={styles.quitButtonText}>Quit</Text>
+                            </Pressable>
+                        )}
+
+                        { event.eventCreator === user && (
+                            <Pressable style={styles.editButton} onPress={() => handleEditButtonPress()} >
+                                <Text style={styles.editButtonText}>Edit</Text>
+                            </Pressable>
+                        )}
+                    </View>
                     
                     <LinearGradient colors={['#f9be7aff', '#fde68a', '#edd77eff']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.chatButton} >
                         <Pressable onPress={() => router.push({ pathname: '/(individualPages)/chat', params: { eventID: params.id, eventTitle: params.title } })}>
@@ -293,6 +286,21 @@ const styles = StyleSheet.create({
         fontWeight: "800",
         textAlign: "center",
         fontFamily: defaultFontFamily,
+    },
+    editButton: {
+        marginTop: verticalScale(24),
+        backgroundColor: "#528E5A",
+        paddingVertical: verticalScale(8),
+        width: "35%",
+        alignSelf: "center",
+        borderRadius: moderateScale(18),
+    },
+    editButtonText: {
+        color: "#F5F5F5",
+        fontSize: moderateScale(28),
+        fontWeight: "800",
+        textAlign: "center",
+        fontFamily: "Montserrat",
     },
     chatButton: {
         marginTop: verticalScale(16),

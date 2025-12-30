@@ -1,11 +1,11 @@
-import { LinearGradient } from 'expo-linear-gradient';
 import { defaultFontFamily } from "@/assets/utils/fonts";
+import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useContext, useEffect, useRef, useState } from 'react';
 import { FlatList, Image, KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import webSocketService from '../../assets/components/webSocketService';
-import { horizontalScale, moderateScale, verticalScale } from '../../assets/utils/dimensions';
 import { API_ENDPOINTS } from '../../assets/utils/apiConfig';
+import { horizontalScale, moderateScale, verticalScale } from '../../assets/utils/dimensions';
 import { UserContext } from '../../assets/utils/userContext';
 
 type Message = {

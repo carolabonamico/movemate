@@ -1,12 +1,12 @@
 import { horizontalScale, moderateScale, verticalScale } from "@/assets/utils/dimensions";
 import { defaultFontFamily } from "@/assets/utils/fonts";
 import { useRouter } from "expo-router";
-import { useContext, useEffect, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { Image, Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import MapView, { Marker } from "react-native-maps";
 import { EventCard } from "../../assets/components/eventCard";
 import { useEvents } from "../../assets/utils/eventsContext";
-import { getImageFromType } from "../../assets/utils/imageProvider";
+import { getImageFromTypology } from "../../assets/utils/imageProvider";
 import { UserContext } from "../../assets/utils/userContext";
 import type { Event } from "../data";
 
@@ -20,6 +20,16 @@ export default function MapScreen() {
     const initialLatitude = 45.0703;
     const initialLongitude = 7.6869;
 
+    const [searchedEventTitle, setSearchedEventTitle] = useState("");
+
+    const [selectedEvent, setSelectedEvent] = useState<Event | undefined>(undefined);
+
+    const [showSearchError, setShowSearchError] = useState(false);
+
+    const [suggestions, setSuggestions] = useState<Event[]>([]);
+
+    const markerRefs = useRef<Record<number, any>>({});
+
     const [region, SetRegion] = useState({
         latitude: initialLatitude,
         longitude: initialLongitude,
@@ -27,11 +37,12 @@ export default function MapScreen() {
         longitudeDelta: 0.5,
     });
 
-    const [searchedEventTitle, setSearchedEventTitle] = useState("");
-
-    const [selectedEvent, setSelectedEvent] = useState<Event | undefined>(undefined);
-
-    const [showSearchError, setShowSearchError] = useState(false);
+    const showMarker = (eventID: number) => {
+        const marker = markerRefs.current[eventID];
+        if (marker && typeof marker.showCallout === "function") {
+            marker.showCallout();
+        }
+    };
 
     const handleSearch = () => {
         const searchedEvent = [...upcomingEvents, ...suggestedEvents].find(e => e.title.toLowerCase() === searchedEventTitle.toLowerCase());
@@ -44,6 +55,7 @@ export default function MapScreen() {
                 longitudeDelta: 0.05,
             });
             setSelectedEvent(searchedEvent);
+            setTimeout(() => showMarker(searchedEvent.id), 350);
         }
         else{
             setShowSearchError(true);
@@ -56,6 +68,18 @@ export default function MapScreen() {
             params: { id: String(e.id) },
         });
     };
+
+    const searchEvent = (title: string) => {
+        setSearchedEventTitle(title);
+        const trimmedTitle = title.trim().toLowerCase();
+        if (!trimmedTitle) {
+            setSuggestions([]);
+            return;
+        }
+
+        const suggestions = [...upcomingEvents, ...suggestedEvents].filter(event => event.title.toLowerCase().includes(trimmedTitle));
+        setSuggestions(suggestions);
+    }
 
     useEffect(() => {
         if (selectedEvent) {
@@ -95,11 +119,33 @@ export default function MapScreen() {
             </Modal>
 
             <View style={styles.searchContainer}>
-                <TextInput style={styles.input} placeholder="Search event by title" value={searchedEventTitle} onChangeText={setSearchedEventTitle} onSubmitEditing={handleSearch} returnKeyType="search"/>
+                <TextInput style={styles.input} placeholder="Search event by title" value={searchedEventTitle} onChangeText={searchEvent} onSubmitEditing={handleSearch} returnKeyType="search"/>
                 <Pressable onPress={handleSearch}>
                     <Image source={require("../../assets/images/search.png")} style={styles.searchIcon } />
                 </Pressable>
+
+                {suggestions.length > 0 && (
+                    <View style={styles.suggestionsContainer}>
+                        {suggestions.map(event => (
+                            <Pressable key={event.id} style={styles.suggestionItem} onPress={() => {
+                                SetRegion({
+                                    latitude: event.latitude,
+                                    longitude: event.longitude,
+                                    latitudeDelta: 0.05,
+                                    longitudeDelta: 0.05,
+                                });
+                                setSelectedEvent(event);
+                                setSuggestions([]);
+                                setSearchedEventTitle(event.title);
+                                setTimeout(() => showMarker(event.id), 350);
+                            }}>
+                                <Text style={styles.suggestionText}>{event.title}</Text>
+                            </Pressable>
+                        ))}
+                    </View>
+                )}
             </View>
+            
             <MapView
                 style={styles.map}
                 region={region}
@@ -109,21 +155,17 @@ export default function MapScreen() {
                     <Image source={require("../../assets/images/position.png")} style={styles.markerImage} />
                 </Marker>
                 {upcomingEvents.map(event => {
-                    const icon = getImageFromType(event.type);
-
                     return (
-                        <Marker key={event.id} coordinate={{ latitude: event.latitude, longitude: event.longitude }} title={event.title} onPress={() => setSelectedEvent(event)} >
-                            <Image source={icon} style={styles.markerImage} />
+                        <Marker ref={ref => {markerRefs.current[event.id] = ref}} key={event.id} coordinate={{ latitude: event.latitude, longitude: event.longitude }} title={event.title} onPress={() => setSelectedEvent(event)} >
+                            <Image source={getImageFromTypology(event.typology)} style={styles.markerImage} />
                         </Marker>
                     )
                 })}
 
                 {suggestedEvents.map(event => {
-                    const icon = getImageFromType(event.type);
-
                     return (
                         <Marker key={event.id} coordinate={{ latitude: event.latitude, longitude: event.longitude }} title={event.title} onPress={() => setSelectedEvent(event)} >
-                            <Image source={icon} style={styles.markerImage} />
+                            <Image source={getImageFromTypology(event.typology)} style={styles.markerImage} />
                         </Marker>
                     )
                 })}
@@ -133,30 +175,30 @@ export default function MapScreen() {
             {selectedEvent ? (
                 <View style={styles.cardContainer}>
                     <View style={styles.badgesOverlay}>
-                        {user === selectedEvent.event_creator && (
+                        {user === selectedEvent.eventCreator && (
                             <View style={styles.badge}>
-                                <Image source={require("../../assets/images/label.png") } style={{ width: 35, height: 35 }} />
+                                <Image source={require("../../assets/images/label.png") } style={{ width: horizontalScale(26), height: verticalScale(26) }} />
                             </View>
                         )}
                         {selectedEvent.joined ? (
                             <View style={styles.badge}>
-                                <Image source={require("../../assets/images/alarm-clock.png") } style={{ width: 35, height: 35 }} />
+                                <Image source={require("../../assets/images/alarm-clock.png") } style={{ width: horizontalScale(26), height: verticalScale(26) }} />
                             </View>
                         ): (
                             <View style={styles.badge}>
-                                <Image source={require("../../assets/images/lightbulb.png") } style={{ width: 35, height: 35 }} />
+                                <Image source={require("../../assets/images/lightbulb.png") } style={{ width: horizontalScale(26), height: verticalScale(26) }} />
                             </View>
                         )}
                     </View>
                     <EventCard
                         key={selectedEvent.id}
                         title={selectedEvent.title}
-                        type={selectedEvent.type}
-                        event_creator={selectedEvent.event_creator}
-                        event_creator_num_stars={String(selectedEvent.event_creator_num_stars)}
+                        typology={selectedEvent.typology}
+                        eventCreator={selectedEvent.eventCreator}
+                        avgScore={String(selectedEvent.avgScore)}
                         date={selectedEvent.date}
                         time={selectedEvent.time}
-                        location={selectedEvent.location}
+                        locationName={selectedEvent.locationName}
                         onPress={() => onMapEventPress(selectedEvent)}
                         variant="suggested"
                         style={{ width: horizontalScale(350), alignSelf: "center" }}
@@ -220,6 +262,7 @@ const styles = StyleSheet.create({
         fontFamily: defaultFontFamily,
     },
     searchContainer: {
+        position: "relative",
         flexDirection: "row",
         alignItems: "center",
         alignSelf: "center",
@@ -242,6 +285,30 @@ const styles = StyleSheet.create({
         width: horizontalScale(24),
         height: verticalScale(24),
     },
+    suggestionsContainer: {
+        position: "absolute",
+        top: verticalScale(48),
+        left: 0,
+        right: 0,
+        backgroundColor: "#FFFFFF",
+        borderWidth: 1,
+        borderColor: "#DDD",
+        borderRadius: moderateScale(8),
+        maxHeight: verticalScale(150),
+        overflow: "hidden",
+        zIndex: 1000,
+        elevation: 10,
+    },
+    suggestionItem: {
+        paddingVertical: verticalScale(8),
+        paddingHorizontal: horizontalScale(12),
+        borderBottomWidth: 1,
+        borderBottomColor: "#FFFFFF",
+    },
+    suggestionText: {
+        fontSize: moderateScale(14),
+        color: "#111827",
+    },
     map: {
         marginTop: verticalScale(10),
         width: "100%",
@@ -259,10 +326,11 @@ const styles = StyleSheet.create({
     },
     badgesOverlay: {
         position: "absolute",
-        bottom: verticalScale(125),
+        top: verticalScale(-14),
         right: horizontalScale(-8),
         flexDirection: "row",
         zIndex: 2,
+        pointerEvents: "box-none",
     },
     badge: {
         padding: 2,

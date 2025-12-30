@@ -36,8 +36,8 @@ export const EventsProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             e.title === event.title &&
             e.date === event.date &&
             e.time === event.time &&
-            e.location === event.location &&
-            e.event_creator === event.event_creator;
+            e.locationName === event.locationName &&
+            e.eventCreator === event.eventCreator;
 
         return [...upcomingEvents, ...pastEvents, ...suggestedEvents].some(e => Number(e.id) === eventID && found(e) );
     }
@@ -45,7 +45,7 @@ export const EventsProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     const joinEvent = (eventID: number) => {
         const eventIndex = suggestedEvents.findIndex(e => e.id === eventID);
         if (eventIndex !== -1) {
-            const event = {...suggestedEvents[eventIndex], joined: true, num_participants: suggestedEvents[eventIndex].num_participants + 1};
+            const event = {...suggestedEvents[eventIndex], joined: true, numParticipants: suggestedEvents[eventIndex].numParticipants + 1};
             setSuggestedEvents(prev => prev.filter(e => e.id !== eventID));
             setUpcomingEvents(prev => [...prev, event]);
         }
@@ -54,10 +54,10 @@ export const EventsProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     const quitEvent = (eventID: number) => {
         const eventIndex = upcomingEvents.findIndex(e => e.id === eventID);
         if (eventIndex !== -1) {
-            const event = {...upcomingEvents[eventIndex], joined: false, num_participants: upcomingEvents[eventIndex].num_participants - 1};
+            const event = {...upcomingEvents[eventIndex], joined: false, numParticipants: upcomingEvents[eventIndex].numParticipants - 1};
             setUpcomingEvents(prev => prev.filter(e => e.id !== eventID));
             
-            if (event.event_creator !== user) {
+            if (event.eventCreator !== user) {
                 setSuggestedEvents(prev => [...prev, event]);
             }
         }

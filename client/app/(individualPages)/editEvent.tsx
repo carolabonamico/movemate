@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { horizontalScale, moderateScale, verticalScale } from "../../assets/utils/dimensions";
 import { useEvents } from "../../assets/utils/eventsContext";
-import { getImageFromType } from "../../assets/utils/imageProvider";
+import { getImageFromTypology } from "../../assets/utils/imageProvider";
 import type { ValidateResult } from "../../assets/utils/inputValidator";
 import { validateInputs } from "../../assets/utils/inputValidator";
 import type { Event } from "../data";
@@ -30,12 +30,12 @@ export default function EditEvent() {
     }
 
     const [eventTitle, setEventTitle] = useState(event.title);
-    const [eventType, setEventType] = useState(event.type);
+    const [eventType, setEventType] = useState(event.typology);
     const [eventDescription, setEventDescription] = useState(event.description);
-    const [eventLocation, setEventLocation] = useState(event.location);
+    const [eventLocationName, setEventLocationName] = useState(event.locationName);
     const [eventDate, setEventDate] = useState(event.date);
     const [eventTime, setEventTime] = useState(event.time);
-    const [maxParticipants, setMaxParticipants] = useState(String(event.maximum_num_participants));
+    const [maxParticipants, setMaxParticipants] = useState(String(event.maxParticipants));
 
     const [editError, setEditError] = useState("");
     const [showTypeModal, setShowTypeModal] = useState(false);
@@ -49,7 +49,7 @@ export default function EditEvent() {
     }
 
     const inputValidator = () => {
-        const result: ValidateResult = validateInputs(eventTitle, eventType, eventDescription, eventLocation, eventDate, eventTime, maxParticipants);
+        const result: ValidateResult = validateInputs(eventTitle, eventType, eventDescription, eventLocationName, eventDate, eventTime, maxParticipants);
         
         if (!result.valid) {
             return result.errorMessage;
@@ -70,12 +70,12 @@ export default function EditEvent() {
         const editedEvent: Event = {
             ...event,
             title: eventTitle.trim(),
-            type: eventType,
+            typology: eventType,
             description: eventDescription.trim(),
-            location: eventLocation.trim(),
+            locationName: eventLocationName.trim(),
             date: eventDate.trim(),
             time: eventTime.trim(),
-            maximum_num_participants: Number(maxParticipants),
+            maxParticipants: Number(maxParticipants),
         };
 
         if (checkIfEventAlreadyExists(editedEvent)) {
@@ -126,7 +126,7 @@ export default function EditEvent() {
                 <View style={styles.eventTitleContainer}>
                     <TextInput numberOfLines={4} style={styles.eventTitle} value={eventTitle} onChangeText={setEventTitle}/>
                     <Pressable onPress={() => setShowTypeModal(true)} style={{ backgroundColor: "#FFFFFF", padding: horizontalScale(6), borderRadius: moderateScale(12) }}>
-                        <Image source={getImageFromType(eventType)} style={{ width: horizontalScale(30), height: verticalScale(30) }} resizeMode="contain" />
+                        <Image source={getImageFromTypology(eventType)} style={{ width: horizontalScale(30), height: verticalScale(30) }} resizeMode="contain" />
                     </Pressable>
                 </View>
 
@@ -137,14 +137,14 @@ export default function EditEvent() {
 
                 <View style={styles.eventCreatorSection}>
                     <Text style={styles.eventCreatorText}>Event organized by:</Text>
-                    <Text style={styles.eventCreatorName}>{event.event_creator} ({Number(event.event_creator_num_stars)} ⭐)</Text>
+                    <Text style={styles.eventCreatorName}>{event.eventCreator} ({Number(event.avgScore)} ⭐)</Text>
                 </View>
 
                 <View style={styles.separator} />
 
                 <View style={styles.eventLocationSection}>
                     <Image source={require("../../assets/images/pin.png")} style={{ width: horizontalScale(24), height: verticalScale(24) }}/>
-                    <TextInput style={styles.eventLocationText} value={eventLocation} onChangeText={setEventLocation}/>
+                    <TextInput style={styles.eventLocationText} value={eventLocationName} onChangeText={setEventLocationName}/>
                 </View>
 
                 <View style={styles.separator} />
@@ -160,7 +160,7 @@ export default function EditEvent() {
                 <View style={styles.eventParticipantsSection}>
                     <Image source={require("../../assets/images/bell.png")} style={{ width: horizontalScale(24), height: verticalScale(24) }} />
                     <View style={{ flexDirection: "row", alignItems: "center" }}>
-                        <Text style={styles.eventParticipantsText}>{event.num_participants} / </Text>
+                        <Text style={styles.eventParticipantsText}>{event.numParticipants} / </Text>
                         <TextInput style={styles.eventParticipantsInputText} value={maxParticipants} onChangeText={setMaxParticipants} keyboardType="numeric" />
                     </View>
                 </View>

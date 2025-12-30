@@ -1,5 +1,5 @@
-export function getImageFromType(type: string): any {
-    switch (type) {
+export function getImageFromTypology(typology: string): any {
+    switch (typology) {
         case "Nature":
             return require('../../assets/images/feather.png');
         case "Sports":
