@@ -16,8 +16,9 @@ class EventsService {
     
     return await Promise.all(events.map(async (event) => {
       return new Promise((resolve) => {
-        db.get('SELECT avgScore FROM users WHERE id = ?', [event.organizerId], (err, row) => {
+        db.get('SELECT avgScore, username FROM users WHERE id = ?', [event.organizerId], (err, row) => {
             event.organizerScore = row ? row.avgScore : 0; 
+            event.organizerUsername = row ? row.username : 'Unknown';
             resolve(event);
         });
       });
