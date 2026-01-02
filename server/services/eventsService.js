@@ -1,44 +1,19 @@
 const eventsDAO = require('@dao/eventsDAO');
 const usersDAO = require('@dao/usersDAO');
-const Event = require('@models/Event');
-const db = require('../database'); 
+const Event = require('@models/Event'); 
 
 class EventsService {
   
   async getAllEvents(filterType, userId) {
-    let events = [];
-
     if (filterType === 'history' && userId) {
-        events = await eventsDAO.getHistoryEvents(userId);
+        return await eventsDAO.getHistoryEvents(userId);
     } else {
-        events = await eventsDAO.getUpcomingEvents();
+        return await eventsDAO.getUpcomingEvents();
     }
-    
-    return await Promise.all(events.map(async (event) => {
-      return new Promise((resolve) => {
-        db.get('SELECT avgScore, username FROM users WHERE id = ?', [event.organizerId], (err, row) => {
-            event.organizerScore = row ? row.avgScore : 0; 
-            event.organizerUsername = row ? row.username : 'Unknown';
-            resolve(event);
-        });
-      });
-    }));
   }
 
   async findEventById(id) {
-    const event = await eventsDAO.findEventById(id);
-    if (!event) return null;
-    
-    return new Promise((resolve) => {
-        db.get(
-          'SELECT avgScore, username FROM users WHERE id = ?', 
-          [event.organizerId], 
-          (err, row) => {
-            event.organizerScore = row ? row.avgScore : 0;
-            event.organizerUsername = row ? row.username : 'Unknown';
-            resolve(event);
-        });
-    });
+    return await eventsDAO.findEventById(id);
   }
 
   async createEvent(eventData) {

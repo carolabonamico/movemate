@@ -4,7 +4,12 @@ class EventsDAO {
   
   async getAllEvents() {
     return new Promise((resolve, reject) => {
-      db.all('SELECT * FROM events', [], (err, rows) => {
+      const sql = `
+        SELECT e.*, u.username AS organizerUsername, u.name AS organizerName, u.surname AS organizerSurname, u.avgScore AS organizerScore
+        FROM events e
+        JOIN users u ON e.organizerId = u.id
+      `;
+      db.all(sql, [], (err, rows) => {
         if (err) reject(err);
         else resolve(rows);
       });
@@ -52,7 +57,13 @@ class EventsDAO {
 
   async findEventById(id) {
     return new Promise((resolve, reject) => {
-      db.get('SELECT * FROM events WHERE id = ?', [id], (err, row) => {
+      const sql = `
+        SELECT e.*, u.username, u.name, u.surname, u.avgScore
+        FROM events e
+        JOIN users u ON e.organizerId = u.id
+        WHERE e.id = ?
+      `;
+      db.get(sql, [id], (err, row) => {
         if (err) reject(err);
         else resolve(row);
       });
@@ -99,7 +110,8 @@ class EventsDAO {
     return new Promise((resolve, reject) => {
       const now = new Date().toISOString();
       const query = `
-        SELECT DISTINCT e.* FROM events e
+        SELECT DISTINCT e.*, u.username AS organizerUsername, u.name AS organizerName, u.surname AS organizerSurname, u.avgScore AS organizerScore FROM events e
+        JOIN users u ON e.organizerId = u.id
         LEFT JOIN participants p ON e.id = p.eventId
         WHERE 
           e.date < ? 
@@ -116,7 +128,14 @@ class EventsDAO {
   async getUpcomingEvents() {
     return new Promise((resolve, reject) => {
       const now = new Date().toISOString();
-      db.all('SELECT * FROM events WHERE date >= ? ORDER BY date ASC', [now], (err, rows) => {
+      const sql = `
+        SELECT e.*, u.username AS organizerUsername, u.name AS organizerName, u.surname AS organizerSurname, u.avgScore AS organizerScore
+        FROM events e
+        JOIN users u ON e.organizerId = u.id
+        WHERE e.date >= ?
+        ORDER BY e.date ASC
+      `;
+      db.all(sql, [now], (err, rows) => {
         if (err) reject(err);
         else resolve(rows);
       });
