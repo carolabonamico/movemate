@@ -32,7 +32,7 @@ const createEvent = async (req, res) => {
 
 const getEventById = async (req, res) => {
   try {
-     const event = await eventsService.findEventById(parseInt(req.params.id));
+     const event = await eventsService.findEventById(Number.parseInt(req.params.id));
      if(event) res.json(event);
      else res.status(404).json({error: 'Event not found'});
   } catch (error) {
@@ -42,7 +42,7 @@ const getEventById = async (req, res) => {
 
 const updateEvent = async (req, res) => {
   try {
-    const id = parseInt(req.params.id);
+    const id = Number.parseInt(req.params.id);
     const updatedEvent = await eventsService.updateEvent(id, req.body);
     
     if (updatedEvent) {
