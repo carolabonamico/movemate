@@ -1,32 +1,53 @@
 export type Event = {
     id: number;
     title: string;
-    typology: string;
+    type: string;
     description: string;
-    eventCreator: string;
-    avgScore: number;
-    locationName: string;
+    organizerId: number;
+    organizerName: string;
+    organizerSurname: string;
+    organizerScore: number;
+    location: string;
     latitude: number;
     longitude: number;
     date: string;
-    time: string;
     numParticipants: number;
     maxParticipants: number;
-    reviewed: boolean;
-    reviewScore: number;
-    joined: boolean;
 };
+
+export type NewEvent = {
+    title: string;
+    type: string;
+    description: string;
+    organizerId: number;
+    location: string;
+    latitude: number;
+    longitude: number;
+    date: string;
+    maxParticipants: number;
+};
+
+export type CheckIn = {
+    userId: number;
+    mood: string;
+    date: string;
+}
+
+export type ReviewStatus = {
+    reviewed: boolean;
+    rating: number;
+}
 
 export type Question = {
     id: number;
     text: string;
     options: string[];
-}
+};
 
 export type Answer = {
     questionId: number;
     answer: string;
-}
+};
 
 export const eventTypes = [
     { key: "Nature", label: "Nature", icon: require("../assets/images/feather.png") },
@@ -39,316 +60,14 @@ export const eventTypes = [
     { key: "Games", label: "Games", icon: require("../assets/images/video-game.png") },
 ];
 
-// Add default export to satisfy Expo Router requirement
-export default function DataPage() {
-  return null;
-}
-
-export const myUpcomingEvents: Event[] = [
-    {
-        id: 1,
-        title: "Sunrise Yoga",
-        typology: "Wellness",
-        description: "Gentle morning flow to start the day right.",
-        eventCreator: "Mattia",
-        avgScore: 4.6,
-        locationName: "Giardini Reali",
-        latitude: 45.0732,
-        longitude: 7.6860,
-        date: "2025-12-13",
-        time: "06:00",
-        numParticipants: 5,
-        maxParticipants: 15,
-        reviewed: false,
-        reviewScore: -1,
-        joined: true,
-    },
-    {
-        id: 2,
-        title: "Session Study",
-        typology: "Culture",
-        description: "Group study session for upcoming exams.",
-        eventCreator: "Paula",
-        avgScore: 4.2,
-        locationName: "Politecnico di Torino",
-        latitude: 45.0621,
-        longitude: 7.6624,
-        date: "2025-12-11",
-        time: "10:00",
-        numParticipants: 3,
-        maxParticipants: 8,
-        reviewed: false,
-        reviewScore: -1,
-        joined: true,
-    },
-    {
-        id: 3,
-        title: "Cinema Night",
-        typology: "Leisure",
-        description: "Let's go watch Zootopia 2",
-        eventCreator: "Mirco",
-        avgScore: 4.8,
-        locationName: "Cinema Reposi",
-        latitude: 45.0655,
-        longitude: 7.6792,
-        date: "2025-12-14",
-        time: "20:30",
-        numParticipants: 7,
-        maxParticipants: 20,
-        reviewed: false,
-        reviewScore: -1,
-        joined: true,
-    },
-    {
-        id: 4,
-        title: "Dinner",
-        typology: "Food & Drinks",
-        description: "Potluck dinner—bring your favorite dish.",
-        eventCreator: "Mattia",
-        avgScore: 4.1,
-        locationName: "Via Po, 18",
-        latitude: 45.0686,
-        longitude: 7.6867,
-        date: "2025-12-09",
-        time: "19:00",
-        numParticipants: 6,
-        maxParticipants: 12,
-        reviewed: false,
-        reviewScore: -1,
-        joined: true,
-    },
-    {
-        id: 5,
-        title: "Basket Match",
-        typology: "Sports",
-        description: "Pickup basketball game—bring your A-game.",
-        eventCreator: "Leon",
-        avgScore: 4.3,
-        locationName: "PalaRuffini",
-        latitude: 45.0561,
-        longitude: 7.6227,
-        date: "2025-12-14",
-        time: "18:00",
-        numParticipants: 8,
-        maxParticipants: 12,
-        reviewed: false,
-        reviewScore: -1,
-        joined: true,
-    },
-    {
-        id: 6,
-        title: "City Run",
-        typology: "Sports",
-        description: "5K city run at an easy pace.",
-        eventCreator: "Marco",
-        avgScore: 4.0,
-        locationName: "Parco del Valentino",
-        latitude: 45.0522,
-        longitude: 7.6868,
-        date: "2025-12-10",
-        time: "18:30",
-        numParticipants: 10,
-        maxParticipants: 25,
-        reviewed: false,
-        reviewScore: -1,
-        joined: true,
-    },
-    {
-        id: 7,
-        title: "Board Games Night",
-        typology: "Games",
-        description: "Strategy and party games—newbies welcome.",
-        eventCreator: "Nina",
-        avgScore: 4.5,
-        locationName: "La Civetta",
-        latitude: 45.0737,
-        longitude: 7.6756,
-        date: "2025-12-13",
-        time: "20:00",
-        numParticipants: 9,
-        maxParticipants: 16,
-        reviewed: false,
-        reviewScore: -1,
-        joined: true,
-    },
-];
-
-export const myPastEvents: Event[] = [
-    {
-        id: 8,
-        title: "Padel",
-        typology: "Sports",
-        description: "Let's play a match of padel together.",
-        eventCreator: "Marco",
-        avgScore: 3.7,
-        locationName: "PalaRuffini",
-        latitude: 45.0561,
-        longitude: 7.6227,
-        date: "2025-11-27",
-        time: "14:30",
-        numParticipants: 2,
-        maxParticipants: 4,
-        reviewed: false,
-        reviewScore: -1,
-        joined: true,
-    },
-    {
-        id: 9,
-        title: "Beer night",
-        typology: "Party",
-        description: "Let's drink a beer together.",
-        eventCreator: "Samuel",
-        avgScore: 4.7,
-        locationName: "Birreria Tre Soldi",
-        latitude: 45.0705,
-        longitude: 7.6869,
-        date: "2025-11-24",
-        time: "20:00",
-        numParticipants: 7,
-        maxParticipants: 15,
-        reviewed: true,
-        reviewScore: 5,
-        joined: true,
-    },
-    {
-        id: 10,
-        title: "DnD session",
-        typology: "Games",
-        description: "Let's have a DnD session together.",
-        eventCreator: "Fabio",
-        avgScore: 3.7,
-        locationName: "Via Caraglio 53",
-        latitude: 45.0633,
-        longitude: 7.6422,
-        date: "2025-12-01",
-        time: "21:00",
-        numParticipants: 5,
-        maxParticipants: 10,
-        reviewed: false,
-        reviewScore: -1,
-        joined: true,
-    },
-    {
-        id: 11,
-        title: "DnD session",
-        typology: "Games",
-        description: "Let's have a DnD session together.",
-        eventCreator: "Fabio",
-        avgScore: 3.7,
-        locationName: "Via Caraglio 53",
-        latitude: 45.0633,
-        longitude: 7.6422,
-        date: "2025-12-01",
-        time: "21:00",
-        numParticipants: 5,
-        maxParticipants: 10,
-        reviewed: false,
-        reviewScore: -1,
-        joined: true,
-    },
-    {
-        id: 12,
-        title: "DnD session",
-        typology: "Games",
-        description: "Let's have a DnD session together.",
-        eventCreator: "Fabio",
-        avgScore: 3.7,
-        locationName: "Via Caraglio 53",
-        latitude: 45.0633,
-        longitude: 7.6422,
-        date: "2025-12-01",
-        time: "21:00",
-        numParticipants: 5,
-        maxParticipants: 10,
-        reviewed: false,
-        reviewScore: -1,
-        joined: true,
-    },
-    {
-        id: 13,
-        title: "DnD session",
-        typology: "Games",
-        description: "Let's have a DnD session together.",
-        eventCreator: "Fabio",
-        avgScore: 3.7,
-        locationName: "Via Caraglio 53",
-        latitude: 45.0633,
-        longitude: 7.6422,
-        date: "2025-12-01",
-        time: "21:00",
-        numParticipants: 5,
-        maxParticipants: 10,
-        reviewed: false,
-        reviewScore: -1,
-        joined: true,
-    },
-]
-
 export const questions = [
-    { id: 1, text: "What's your current mood?" , options: ["Happy", "Neutral", "Sad", "Stressed"] },
-    { id: 2, text: "How energetic do you feel today?" , options: ["Great", "Good", "Okay", "Not great"] },
-    { id: 3, text: "What's your preferred activity intensity?" , options: ["High", "Medium", "Low"] },
-    { id: 4, text: "Today, do you prefer indoor or outdoor activities?" , options: ["Indoor", "Outdoor", "No preference"] },
-    { id: 5, text: "Are you looking for social or solo activities?" , options: ["Social", "Solo", "No preference"] },
-    { id: 6, text: "What's your available time for activities today?" , options: ["Less than 1 hour", "1-2 hours", "More than 2 hours"] },
-    { id: 7, text: "How far must the events be at most from your home?" , options: ["1 km", "2 km", "5 km"] },
-    { id: 8, text: "Do you prefer planned activities or spontaneous ones?" , options: ["Planned", "Spontaneous"] },
-    { id: 9, text: "How important is trying new activities to you today?" , options: ["Very important", "Somewhat important", "Not important"] },
-]
-
-export const mySuggestedEvents: Event[] = [
-    {
-        id: 14,
-        title: "Morning Meditation",
-        typology: "Wellness",
-        description: "Start your day with a calming meditation session.",
-        eventCreator: "Luna",
-        avgScore: 4.8,
-        locationName: "Parco Ruffini",
-        latitude: 45.0582,
-        longitude: 7.6313,
-        date: "2025-12-10",
-        time: "07:00",
-        numParticipants: 4,
-        maxParticipants: 10,
-        reviewed: false,
-        reviewScore: -1,
-        joined: false,
-    },
-    {
-        id: 15,
-        title: "Art Walk",
-        typology: "Culture",
-        description: "Explore local art galleries and exhibits.",
-        eventCreator: "Carlos",
-        avgScore: 4.5,
-        locationName: "GAM - Galleria Arte Moderna",
-        latitude: 45.0651,
-        longitude: 7.6692,
-        date: "2025-12-10",
-        time: "15:00",
-        numParticipants: 6,
-        maxParticipants: 15,
-        reviewed: false,
-        reviewScore: -1,
-        joined: false,
-    },
-    {
-        id: 16,
-        title: "Evening Jog",
-        typology: "Sports",
-        description: "Join us for a refreshing jog around the park.",
-        eventCreator: "Mia",
-        avgScore: 4.2,
-        locationName: "Piazza Vittorio Veneto",
-        latitude: 45.0659,
-        longitude: 7.6937,
-        date: "2025-12-10",
-        time: "18:00",
-        numParticipants: 5,
-        maxParticipants: 12,
-        reviewed: false,
-        reviewScore: -1,
-        joined: false,
-    },
+  { id: 1, text: "What's your current mood?", options: ["Happy", "Neutral", "Sad", "Stressed"] },
+  { id: 2, text: "How energetic do you feel today?", options: ["Great", "Good", "Okay", "Not great"] },
+  { id: 3, text: "What's your preferred activity intensity?", options: ["High", "Medium", "Low"] },
+  { id: 4, text: "Today, do you prefer indoor or outdoor activities?", options: ["Indoor", "Outdoor", "No preference"] },
+  { id: 5, text: "Are you looking for social or solo activities?", options: ["Social", "Solo", "No preference"] },
+  { id: 6, text: "What's your available time for activities today?", options: ["Less than 1 hour", "1-2 hours", "More than 2 hours"] },
+  { id: 7, text: "How far must the events be at most from your home?", options: ["1 km", "2 km", "5 km"] },
+  { id: 8, text: "Do you prefer planned activities or spontaneous ones?", options: ["Planned", "Spontaneous"] },
+  { id: 9, text: "How important is trying new activities to you today?", options: ["Very important", "Somewhat important", "Not important"] },
 ];

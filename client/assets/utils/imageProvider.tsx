@@ -1,5 +1,5 @@
-export function getImageFromTypology(typology: string): any {
-    switch (typology) {
+export function getImageFromType(type: string): any {
+    switch (type) {
         case "Nature":
             return require('../../assets/images/feather.png');
         case "Sports":
@@ -16,5 +16,18 @@ export function getImageFromTypology(typology: string): any {
             return require('../../assets/images/heart-suit.png');
         case "Games":
             return require('../../assets/images/video-game.png');
+    }
+}
+
+export function getMoodEmoji(mood: string): any {
+    switch (mood.toLowerCase()) {
+        case "happy":
+            return require('../../assets/images/happy.png');
+        case "sad":
+            return require('../../assets/images/sad.png');
+        case "stressed":
+            return require('../../assets/images/stressed.png');
+        case "neutral":
+            return require('../../assets/images/neutral.png');
     }
 }

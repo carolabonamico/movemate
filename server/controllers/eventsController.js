@@ -18,8 +18,8 @@ const createEvent = async (req, res) => {
     if (error.message === 'Organizer not found') {
         res.status(404).json({ error: error.message });
     } else if (
-        error.message.includes('future') || 
-        error.message.includes('Invalid') || 
+        error.message.includes('future') ||
+        error.message.includes('Invalid') ||
         error.message.includes('required') ||
         error.message.includes('already have an event')
     ) {
@@ -52,10 +52,10 @@ const updateEvent = async (req, res) => {
     }
   } catch (error) {
     if (
-        error.message.includes('future') || 
-        error.message.includes('Invalid') || 
-        error.message.includes('already have another event') || 
-        error.message.includes('Cannot reduce maxParticipants') 
+        error.message.includes('future') ||
+        error.message.includes('Invalid') ||
+        error.message.includes('already have another event') ||
+        error.message.includes('Cannot reduce maxParticipants')
     ) {
         res.status(400).json({ error: error.message });
     } else {
@@ -64,9 +64,28 @@ const updateEvent = async (req, res) => {
   }
 };
 
+const deleteEvent = async (req, res) => {
+  try {
+    const id = Number.parseInt(req.params.id);
+    const { userId } = req.body;
+    
+    const result = await eventsService.deleteEvent(id, userId);
+    res.json(result);
+  } catch (error) {
+    if (error.message === 'Event not found') {
+      res.status(404).json({ error: error.message });
+    } else if (error.message.includes('Only the organizer')) {
+      res.status(403).json({ error: error.message });
+    } else {
+      res.status(500).json({ error: error.message });
+    }
+  }
+};
+
 module.exports = {
   getEvents,
   createEvent,
   getEventById,
-  updateEvent
+  updateEvent,
+  deleteEvent,
 };

@@ -81,6 +81,25 @@ class EventsService {
     }
     return null;
   }
+
+    async deleteEvent(id, userId) {
+        const event = await this.findEventById(id);
+        if (!event) {
+            throw new Error("Event not found");
+        }
+
+        // Only the organizer can delete the event
+        if (event.organizerId !== userId) {
+            throw new Error("Only the organizer can delete this event");
+        }
+
+        const deleted = await eventsDAO.deleteEvent(id);
+        if (!deleted) {
+            throw new Error("Failed to delete event");
+        }
+        
+        return { success: true, message: "Event deleted successfully" };
+    }
 }
 
 module.exports = new EventsService();

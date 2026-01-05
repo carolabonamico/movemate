@@ -1,7 +1,9 @@
 import { horizontalScale, verticalScale } from "@/assets/utils/dimensions";
 import { useRouter } from "expo-router";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { EventCard } from "../../assets/components/eventCard";
+import { moderateScale } from "../../assets/utils/dimensions";
 import { useEvents } from "../../assets/utils/eventsContext";
 import type { Event } from "../data";
 
@@ -9,7 +11,7 @@ import type { Event } from "../data";
 export default function suggestedEventsScreen() {
     const router = useRouter();
 
-    const { suggestedEvents, refreshEvents } = useEvents();
+    const { suggestedEvents } = useEvents();
 
     const onSuggestedEventPress = (e: Event) => {
         router.push({
@@ -17,6 +19,14 @@ export default function suggestedEventsScreen() {
             params: { id: String(e.id) },
         });
     };
+
+    if (suggestedEvents.length === 0) {
+        return (
+            <SafeAreaView style={{ flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: horizontalScale(20) }}>
+                <Text numberOfLines={2} style={{ fontSize: moderateScale(20), textAlign: "center", color: "#111827", fontFamily: "Montserrat", fontWeight: "800" }}>No suggested events available at the moment. Please check back later!</Text>
+            </SafeAreaView>
+        );
+    }
 
 
     return (
@@ -27,12 +37,13 @@ export default function suggestedEventsScreen() {
                         <EventCard
                             key={event.id}
                             title={event.title}
-                            typology={event.typology}
-                            eventCreator={event.eventCreator}
-                            avgScore={String(event.avgScore)}
+                            type={event.type}
+                            organizerId={event.organizerId}
+                            organizerName={event.organizerName}
+                            organizerSurname={event.organizerSurname}
+                            organizerScore={String(event.organizerScore)}
                             date={event.date}
-                            time={event.time}
-                            locationName={event.locationName}
+                            location={event.location}
                             onPress={() => onSuggestedEventPress(event)}
                             variant="suggested"
                         />

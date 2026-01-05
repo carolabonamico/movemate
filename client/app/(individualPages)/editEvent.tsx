@@ -1,10 +1,11 @@
-import { useLocalSearchParams, useRouter } from "expo-router";
 import { defaultFontFamily } from "@/assets/utils/fonts";
-import { useState } from "react";
-import { Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { useEffect, useState } from "react";
+import { ActivityIndicator, Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { LoadingScreen } from "../../assets/components/loadingScreen";
 import { horizontalScale, moderateScale, verticalScale } from "../../assets/utils/dimensions";
 import { useEvents } from "../../assets/utils/eventsContext";
-import { getImageFromTypology } from "../../assets/utils/imageProvider";
+import { getImageFromType } from "../../assets/utils/imageProvider";
 import type { ValidateResult } from "../../assets/utils/inputValidator";
 import { validateInputs } from "../../assets/utils/inputValidator";
 import type { Event } from "../data";
@@ -17,31 +18,57 @@ export default function EditEvent() {
 
     const eventID = Number(params.id);
 
-    const { findEvent, checkIfEventAlreadyExists, editEvent } = useEvents();
+    const [event, setEvent] = useState<Event | undefined>(undefined);
+    const [eventTitle, setEventTitle] = useState("");
+    const [eventType, setEventType] = useState("");
+    const [eventDescription, setEventDescription] = useState("");
+    const [eventLocation, setEventLocation] = useState("");
+    const [eventDay, setEventDay] = useState("");
+    const [eventTime, setEventTime] = useState("");
+    const [maxParticipants, setMaxParticipants] = useState("");
 
-    const event = findEvent(eventID);
-
-    if (!event) {
-        return (
-            <View>
-                <Text>Loading event...</Text>
-            </View>
-        );
-    }
-
-    const [eventTitle, setEventTitle] = useState(event.title);
-    const [eventType, setEventType] = useState(event.typology);
-    const [eventDescription, setEventDescription] = useState(event.description);
-    const [eventLocationName, setEventLocationName] = useState(event.locationName);
-    const [eventDate, setEventDate] = useState(event.date);
-    const [eventTime, setEventTime] = useState(event.time);
-    const [maxParticipants, setMaxParticipants] = useState(String(event.maxParticipants));
-
+    const [isEditing, setIsEditing] = useState(false);
     const [editError, setEditError] = useState("");
     const [showTypeModal, setShowTypeModal] = useState(false);
     const [showEditError, setShowEditError] = useState(false);
     const [showSaveConfirmation, setShowSaveConfirmation] = useState(false);
     const [showCancelConfirmation, setShowCancelConfirmation] = useState(false);
+    const [showSuccess, setShowSuccess] = useState(false);
+
+    const { getEventDetails, editEvent } = useEvents();
+
+    const fetchEventDetails = async (eventID: number) => {
+        try {
+            const event = await getEventDetails(eventID);
+            setEvent(event);
+        }
+        catch (error) {
+            console.error("Error fetching event details:", error);
+        }
+    };
+
+    useEffect(() => {
+        fetchEventDetails(eventID);
+    }, [eventID]);
+
+    useEffect(() => {
+        if (!event) {
+            return
+        }
+        else{
+            setEventTitle(event.title);
+            setEventType(event.type);
+            setEventDescription(event.description);
+            setEventLocation(event.location);
+            setEventDay(event.date.split('T')[0]);
+            setEventTime(event.date.split('T')[1].substring(0,5));
+            setMaxParticipants(event.maxParticipants.toString());
+        }
+    }, [event]);
+
+    if (!event) {
+        return <LoadingScreen text="Loading event details..." />;
+    }
 
     const handleTypeSelect = (typeKey: string) => {
         setEventType(typeKey);
@@ -49,14 +76,15 @@ export default function EditEvent() {
     }
 
     const inputValidator = () => {
-        const result: ValidateResult = validateInputs(eventTitle, eventType, eventDescription, eventLocationName, eventDate, eventTime, maxParticipants);
+        const result: ValidateResult = validateInputs(eventTitle, eventType, eventDescription, eventLocation, eventDay, eventTime, maxParticipants);
         
         if (!result.valid) {
             return result.errorMessage;
         }
     }
 
-    const handleEditButtonPress = () => {
+    const handleEditButtonPress = async () => {
+        if (isEditing) return;
 
         const error = inputValidator();
 
@@ -67,25 +95,36 @@ export default function EditEvent() {
             return;
         }
 
+        setIsEditing(true);
+        setShowSaveConfirmation(false);
+
+        const eventDate = new Date(`${eventDay.trim()}T${eventTime.trim()}`).toISOString();
+
         const editedEvent: Event = {
             ...event,
             title: eventTitle.trim(),
-            typology: eventType,
+            type: eventType,
             description: eventDescription.trim(),
-            locationName: eventLocationName.trim(),
+            location: eventLocation.trim(),
             date: eventDate.trim(),
-            time: eventTime.trim(),
             maxParticipants: Number(maxParticipants),
         };
 
-        if (checkIfEventAlreadyExists(editedEvent)) {
+        try {
+            await editEvent(editedEvent);
+            setShowSuccess(true);
+            setTimeout(() => {
+                setShowSuccess(false);
+                router.back();
+            }, 2000);
+        }
+        catch (e) {
             setEditError("An identical event already exists.");
             setShowEditError(true);
-            return;
         }
-
-        editEvent(editedEvent);
-        router.back();
+        finally {
+            setIsEditing(false);
+        }
     }
 
     const handleCancelButtonPress = () => {
@@ -94,6 +133,7 @@ export default function EditEvent() {
 
     return (
         <KeyboardAvoidingView style={styles.editEventPageContainer} behavior={Platform.OS === "ios" ? "padding" : "height"} keyboardVerticalOffset={Platform.OS === "ios" ? 80 : 20}>
+            
             <Modal visible={showEditError} transparent animationType="fade" onRequestClose={() => setShowEditError(false)}>
                 <View style={styles.errorModalLayout}>
                     <View style={styles.errorModalContent}>
@@ -106,84 +146,29 @@ export default function EditEvent() {
                 </View>
             </Modal>
 
-            <Modal visible={showTypeModal} transparent animationType="fade" onRequestClose={() => setShowTypeModal(false)}>
-                <Pressable style={styles.typeModalBackdrop} onPress={() => setShowTypeModal(false)}>
-                    <View style={styles.typeModalContent}>
-                        <Text style={styles.modalTitle}>Select event type</Text>
-                        <ScrollView horizontal contentContainerStyle={styles.typeOptionsList} showsHorizontalScrollIndicator={false}>
-                            {eventTypes.map((type) => (
-                                <Pressable key={type.key} onPress={() => handleTypeSelect(type.key)} style={[styles.typeOption, eventType === type.key ? styles.typeOptionActive : null]}>
-                                    <Image source={type.icon} style={styles.typeIcon} />
-                                    <Text style={[styles.typeLabel, eventType === type.key ? { color: "#fff" } : null]}>{type.label}</Text>
-                                </Pressable>
-                            ))}
-                        </ScrollView>
+            <Modal visible={showSuccess} transparent animationType="fade">
+                <View style={styles.errorModalLayout}>
+                    <View style={styles.errorModalContent}>
+                        <Image source={require("../../assets/images/check-mark.png")} style={styles.successIcon} />
+                        <Text style={styles.errorModalTitle}>Event Updated Successfully!</Text>
+                        <Text style={styles.errorModalSubtitle}>Your changes have been saved.</Text>
                     </View>
-                </Pressable>
+                </View>
             </Modal>
-
-            <ScrollView style={styles.editPageContent} keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === "ios" ? "on-drag" : "interactive"} showsVerticalScrollIndicator={false}>
-                <View style={styles.eventTitleContainer}>
-                    <TextInput numberOfLines={4} style={styles.eventTitle} value={eventTitle} onChangeText={setEventTitle}/>
-                    <Pressable onPress={() => setShowTypeModal(true)} style={{ backgroundColor: "#FFFFFF", padding: horizontalScale(6), borderRadius: moderateScale(12) }}>
-                        <Image source={getImageFromTypology(eventType)} style={{ width: horizontalScale(30), height: verticalScale(30) }} resizeMode="contain" />
-                    </Pressable>
-                </View>
-
-                <Text style={styles.eventDescriptionHeader}>Description</Text>
-                <TextInput style={styles.eventDescriptionText} value={eventDescription} onChangeText={setEventDescription} multiline />
-
-                <View style={styles.separator} />
-
-                <View style={styles.eventCreatorSection}>
-                    <Text style={styles.eventCreatorText}>Event organized by:</Text>
-                    <Text style={styles.eventCreatorName}>{event.eventCreator} ({Number(event.avgScore)} ⭐)</Text>
-                </View>
-
-                <View style={styles.separator} />
-
-                <View style={styles.eventLocationSection}>
-                    <Image source={require("../../assets/images/pin.png")} style={{ width: horizontalScale(24), height: verticalScale(24) }}/>
-                    <TextInput style={styles.eventLocationText} value={eventLocationName} onChangeText={setEventLocationName}/>
-                </View>
-
-                <View style={styles.separator} />
-
-                <View style={styles.eventTimeSection}>
-                    <Image source={require("../../assets/images/alarm-clock.png")} style={{ width: horizontalScale(24), height: verticalScale(24) }} />
-                    <TextInput style={styles.eventTimeText} value={eventDate} onChangeText={setEventDate}/>
-                    <TextInput style={styles.eventTimeText} value={eventTime} onChangeText={setEventTime}/>
-                </View>
-
-                <View style={styles.separator} />
-
-                <View style={styles.eventParticipantsSection}>
-                    <Image source={require("../../assets/images/bell.png")} style={{ width: horizontalScale(24), height: verticalScale(24) }} />
-                    <View style={{ flexDirection: "row", alignItems: "center" }}>
-                        <Text style={styles.eventParticipantsText}>{event.numParticipants} / </Text>
-                        <TextInput style={styles.eventParticipantsInputText} value={maxParticipants} onChangeText={setMaxParticipants} keyboardType="numeric" />
-                    </View>
-                </View>
-
-                <View style={styles.buttons}>
-                    <Pressable style={styles.saveButton} onPress={() => setShowSaveConfirmation(true)}>
-                        <Text style={styles.saveButtonText}>Save</Text>
-                    </Pressable>
-                    <Pressable style={styles.cancelButton} onPress={() => setShowCancelConfirmation(true)}>
-                        <Text style={styles.cancelButtonText}>Cancel</Text>
-                    </Pressable>
-                </View>
-            </ScrollView>
 
             <Modal visible={showSaveConfirmation} transparent animationType="fade" onRequestClose={() => setShowSaveConfirmation(false)}>
                 <Pressable style={styles.modalLayout} onPress={() => setShowSaveConfirmation(false)}>
                     <View style={styles.modalContent}>
                         <Text style={styles.modalTitle}>Confirm the changes?</Text>
                         <View style={styles.modalButtons}>
-                            <Pressable style={styles.modalButtonConfirm} onPress={() => handleEditButtonPress()}>
-                                <Text style={styles.modalButtonText}>Yes</Text>
+                            <Pressable style={[styles.modalButtonConfirm, isEditing && styles.buttonDisabled]} onPress={() => handleEditButtonPress()} disabled={isEditing}>
+                                {isEditing ? (
+                                    <ActivityIndicator color="#111827" />
+                                ) : (
+                                    <Text style={styles.modalButtonText}>Yes</Text>
+                                )}
                             </Pressable>
-                            <Pressable style={styles.modalButtonCancel} onPress={() => setShowSaveConfirmation(false)}>
+                            <Pressable style={[styles.modalButtonCancel, isEditing && styles.buttonDisabled]} onPress={() => setShowSaveConfirmation(false)} disabled={isEditing}>
                                 <Text style={styles.modalButtonText}>No</Text>
                             </Pressable>
                         </View>
@@ -206,6 +191,75 @@ export default function EditEvent() {
                     </View>
                 </Pressable>
             </Modal>
+
+            <Modal visible={showTypeModal} transparent animationType="fade" onRequestClose={() => setShowTypeModal(false)}>
+                <Pressable style={styles.typeModalBackdrop} onPress={() => setShowTypeModal(false)}>
+                    <View style={styles.typeModalContent}>
+                        <Text style={styles.modalTitle}>Select event type</Text>
+                        <ScrollView horizontal contentContainerStyle={styles.typeOptionsList} showsHorizontalScrollIndicator={false}>
+                            {eventTypes.map((type) => (
+                                <Pressable key={type.key} onPress={() => handleTypeSelect(type.key)} style={[styles.typeOption, eventType === type.key ? styles.typeOptionActive : null]}>
+                                    <Image source={type.icon} style={styles.typeIcon} />
+                                    <Text style={[styles.typeLabel, eventType === type.key ? { color: "#fff" } : null]}>{type.label}</Text>
+                                </Pressable>
+                            ))}
+                        </ScrollView>
+                    </View>
+                </Pressable>
+            </Modal>
+
+            <ScrollView style={styles.editPageContent} keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === "ios" ? "on-drag" : "interactive"} showsVerticalScrollIndicator={false}>
+                <View style={styles.eventTitleContainer}>
+                    <TextInput numberOfLines={4} style={styles.eventTitle} value={eventTitle} onChangeText={setEventTitle}/>
+                    <Pressable onPress={() => setShowTypeModal(true)} style={{ backgroundColor: "#FFFFFF", padding: horizontalScale(6), borderRadius: moderateScale(12) }}>
+                        <Image source={getImageFromType(eventType)} style={{ width: horizontalScale(30), height: verticalScale(30) }} resizeMode="contain" />
+                    </Pressable>
+                </View>
+
+                <Text style={styles.eventDescriptionHeader}>Description</Text>
+                <TextInput style={styles.eventDescriptionText} value={eventDescription} onChangeText={setEventDescription} multiline />
+
+                <View style={styles.separator} />
+
+                <View style={styles.eventCreatorSection}>
+                    <Text style={styles.eventCreatorText}>Event organized by:</Text>
+                    <Text style={styles.eventCreatorName}>{event.organizerSurname} {event.organizerName} ({Number(event.organizerScore)} ⭐)</Text>
+                </View>
+
+                <View style={styles.separator} />
+
+                <View style={styles.eventLocationSection}>
+                    <Image source={require("../../assets/images/pin.png")} style={{ width: horizontalScale(24), height: verticalScale(24) }}/>
+                    <TextInput style={styles.eventLocationText} value={eventLocation} onChangeText={setEventLocation}/>
+                </View>
+
+                <View style={styles.separator} />
+
+                <View style={styles.eventTimeSection}>
+                    <Image source={require("../../assets/images/alarm-clock.png")} style={{ width: horizontalScale(24), height: verticalScale(24) }} />
+                    <TextInput style={styles.eventTimeText} value={eventDay} onChangeText={setEventDay}/>
+                    <TextInput style={styles.eventTimeText} value={eventTime} onChangeText={setEventTime}/>
+                </View>
+
+                <View style={styles.separator} />
+
+                <View style={styles.eventParticipantsSection}>
+                    <Image source={require("../../assets/images/bell.png")} style={{ width: horizontalScale(24), height: verticalScale(24) }} />
+                    <View style={{ flexDirection: "row", alignItems: "center" }}>
+                        <Text style={styles.eventParticipantsText}>{event.numParticipants} / </Text>
+                        <TextInput style={styles.eventParticipantsInputText} value={maxParticipants} onChangeText={setMaxParticipants} keyboardType="numeric" />
+                    </View>
+                </View>
+
+                <View style={styles.buttons}>
+                    <Pressable style={[styles.saveButton, isEditing && styles.buttonDisabled]} onPress={() => setShowSaveConfirmation(true)} disabled={isEditing}>
+                        <Text style={styles.saveButtonText}>Save</Text>
+                    </Pressable>
+                    <Pressable style={[styles.cancelButton, isEditing && styles.buttonDisabled]} onPress={() => setShowCancelConfirmation(true)} disabled={isEditing}>
+                        <Text style={styles.cancelButtonText}>Cancel</Text>
+                    </Pressable>
+                </View>
+            </ScrollView>
         </KeyboardAvoidingView>
     );
 }
@@ -498,5 +552,13 @@ const styles = StyleSheet.create({
         fontSize: moderateScale(16),
         fontWeight: "700",
         fontFamily: defaultFontFamily,
+    },
+    buttonDisabled: {
+        opacity: 0.6,
+    },
+    successIcon: {
+        width: horizontalScale(60),
+        height: verticalScale(60),
+        marginBottom: verticalScale(16),
     },
 })

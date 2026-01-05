@@ -9,6 +9,9 @@ class EventDTO {
     this.longitude = data.longitude;
     this.date = data.date;
     this.organizerId = data.organizerId;
+    this.organizerName = data.organizerName;
+    this.organizerSurname = data.organizerSurname;
+    this.organizerScore = data.organizerScore;
     this.maxParticipants = data.maxParticipants;
     this.numParticipants = data.numParticipants !== undefined ? data.numParticipants : 0;
   }

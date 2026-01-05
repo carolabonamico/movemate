@@ -1,53 +1,85 @@
+import { LoadingScreen } from "@/assets/components/loadingScreen";
 import { horizontalScale, moderateScale, verticalScale } from "@/assets/utils/dimensions";
 import { defaultFontFamily } from "@/assets/utils/fonts";
+import { useFocusEffect } from "@react-navigation/native";
 import { LinearGradient } from "expo-linear-gradient";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
-import { useContext, useState } from "react";
+import { useCallback, useContext, useState } from "react";
 import { Image, Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { useEvents } from "../../assets/utils/eventsContext";
-import { getImageFromTypology } from "../../assets/utils/imageProvider";
+import { getImageFromType } from "../../assets/utils/imageProvider";
 import { UserContext } from "../../assets/utils/userContext";
+import type { Event } from "../data";
 
 export default function EventDetails() {
     const user = useContext(UserContext);
+
+    if (!user) {
+        return <LoadingScreen text="Loading user..." />;
+    }
+
     const router = useRouter();
+    const [isLoading, setIsLoading] = useState(true);
     const [showJoinConfirmation, setShowJoinConfirmation] = useState(false);
     const [showQuitConfirmation, setShowQuitConfirmation] = useState(false);
 
-    const { findEvent, joinEvent, quitEvent } = useEvents();
+    const [event, setEvent] = useState<Event | undefined>(undefined);
+    const [joined, setJoined] = useState<boolean>(false);
 
-    // Assuming user data - in real app, get from auth/context
-    const userId = 1; // Example
-    const userName = 'User1'; // Example
+    const { getEventDetails, getParticipantStatus, toggleJoinEvent, deleteEvent } = useEvents();
 
     const params = useLocalSearchParams<{ id: string; }>();
-
     const eventID = Number(params.id);
 
-    const event = findEvent(eventID);
+    const fetchEventDetails = useCallback(async (eventID: number) => {
+        setIsLoading(true);
+        try {
+            const event = await getEventDetails(eventID);
+            const joined = await getParticipantStatus(eventID, user?.id);
+            setEvent(event);
+            setJoined(joined);
+        }
+        catch (error) {
+            console.error("Error fetching event details:", error);
+        }
+        finally {
+            setIsLoading(false);
+        }
+    }, [getEventDetails, getParticipantStatus, user?.id]);
 
-    if (!event) {
-        return (
-            <View>
-                <Text>Loading event...</Text>
-            </View>
-        );
+    useFocusEffect(
+        useCallback(() => {
+            fetchEventDetails(eventID);
+        }, [eventID])
+    );
+
+    if (isLoading || !event) {
+        return <LoadingScreen text="Loading event details..." />;
     }
 
-    const icon = getImageFromTypology(event.typology);
+    const isOrganizer = (event.organizerId === user?.id);
 
-    const handleJoin = () => {
-        joinEvent(eventID);
-        router.back();
+    const handleJoin = async () => {
+        await toggleJoinEvent(eventID);
+        await fetchEventDetails(eventID);
+        setShowJoinConfirmation(false);
     }
 
-    const handleQuit = () => {
-        quitEvent(eventID);
-        router.back();
-        
+    const handleQuit = async () => {
+        if (isOrganizer) {
+            await deleteEvent(eventID);
+            setShowQuitConfirmation(false);
+            router.back()
+        }
+        else{
+            await toggleJoinEvent(eventID);
+            await fetchEventDetails(eventID);
+            setShowQuitConfirmation(false);
+        }
     }
 
     const handleClosure = () => {
+        setShowJoinConfirmation(false);
         setShowQuitConfirmation(false);
     }
 
@@ -71,7 +103,7 @@ export default function EventDetails() {
             <View style={styles.eventDetailsContainer}>
                 <View style={styles.eventTitleContainer}>
                     <Text numberOfLines={4} adjustsFontSizeToFit style={styles.eventTitle}>{event.title}</Text>
-                    <Image source={icon} style={{ width: horizontalScale(30), height: verticalScale(30) }} resizeMode="contain" />
+                    <Image source={getImageFromType(event.type)} style={{ width: horizontalScale(30), height: verticalScale(30) }} resizeMode="contain" />
                 </View>
 
                 <Text numberOfLines={4} adjustsFontSizeToFit style={styles.eventDescriptionHeader}>Description</Text>
@@ -81,22 +113,22 @@ export default function EventDetails() {
 
                 <View style={styles.eventCreatorSection}>
                     <Text style={styles.eventCreatorText}>Event organized by:</Text>
-                    <Text style={styles.eventCreatorName}>{event.eventCreator} ({Number(event.avgScore)} ⭐)</Text>
+                    <Text style={styles.eventCreatorName}>{event.organizerSurname} {event.organizerName} ({Number(event.organizerScore)} ⭐)</Text>
                 </View>
 
                 <View style={styles.separator} />
 
                 <View style={styles.eventLocationSection}>
                     <Image source={require("../../assets/images/pin.png")} style={{ width: horizontalScale(24), height: verticalScale(24) }}/>
-                    <Text style={styles.eventLocationText}>{event.locationName}</Text>
+                    <Text style={styles.eventLocationText}>{event.location}</Text>
                 </View>
 
                 <View style={styles.separator} />
 
                 <View style={styles.eventTimeSection}>
                     <Image source={require("../../assets/images/alarm-clock.png")} style={{ width: horizontalScale(24), height: verticalScale(24) }} />
-                    <Text style={styles.eventTimeText}>{event.date}</Text>
-                    <Text style={styles.eventTimeText}>{event.time}</Text>
+                    <Text style={styles.eventTimeText}>{event.date.split('T')[0]}</Text>
+                    <Text style={styles.eventTimeText}>{event.date.split('T')[1].substring(0,5)}</Text>
                 </View>
 
                 <View style={styles.separator} />
@@ -108,25 +140,32 @@ export default function EventDetails() {
 
                 <View style={styles.buttons}>
                     <View style={{ flexDirection: "row", gap: horizontalScale(12) }}>
-                        { !event.joined ? (
-                            <Pressable style={styles.joinButton} onPress={() => setShowJoinConfirmation(true)}>
-                                <Text style={styles.joinButtonText}>Join</Text>
-                            </Pressable>
-                        ): (
-                            <Pressable style={styles.quitButton} onPress={() => setShowQuitConfirmation(true)}>
-                                <Text style={styles.quitButtonText}>Quit</Text>
-                            </Pressable>
-                        )}
-
-                        { event.eventCreator === user && (
-                            <Pressable style={styles.editButton} onPress={() => handleEditButtonPress()} >
-                                <Text style={styles.editButtonText}>Edit</Text>
-                            </Pressable>
+                        { isOrganizer ? (
+                            <>
+                                <Pressable style={styles.editButton} onPress={() => handleEditButtonPress()} >
+                                    <Text style={styles.editButtonText}>Edit</Text>
+                                </Pressable>
+                                <Pressable style={styles.quitButton} onPress={() => setShowQuitConfirmation(true)}>
+                                    <Text style={styles.quitButtonText}>Delete</Text>
+                                </Pressable>
+                            </>
+                        ) : (
+                            <>
+                                {!joined ? (
+                                    <Pressable style={styles.joinButton} onPress={() => setShowJoinConfirmation(true)}>
+                                        <Text style={styles.joinButtonText}>Join</Text>
+                                    </Pressable>
+                                ) : (
+                                    <Pressable style={styles.quitButton} onPress={() => setShowQuitConfirmation(true)}>
+                                        <Text style={styles.quitButtonText}>Quit</Text>
+                                    </Pressable>
+                                )}
+                            </>
                         )}
                     </View>
                     
                     <LinearGradient colors={['#f9be7aff', '#fde68a', '#edd77eff']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.chatButton} >
-                        <Pressable onPress={() => router.push({ pathname: '/(individualPages)/chat', params: { eventID: params.id, eventTitle: params.title } })}>
+                        <Pressable onPress={() => handleChatButtonPress() }>
                             <Text style={styles.chatButtonText}>Chat</Text>
                         </Pressable>
                     </LinearGradient>
@@ -152,7 +191,14 @@ export default function EventDetails() {
                 <Modal visible={showQuitConfirmation} transparent animationType="fade" onRequestClose={() => handleClosure()}>
                     <Pressable style={styles.modalLayout} onPress={() => handleClosure()}>
                         <View style={styles.modalContent}>
-                            <Text style={styles.modalTitle}>Are you sure you want to quit this event?</Text>
+                            {isOrganizer ? (
+                                <>
+                                    <Text style={styles.modalTitle}>Are you sure you want to delete this event?</Text>
+                                    <Text style={styles.modalSubtitle}>This action cannot be undone. All participants will lose access to this event.</Text>
+                                </>
+                            ) : (
+                                <Text style={styles.modalTitle}>Are you sure you want to quit this event?</Text>
+                            )}
                             <View style={styles.modalButtons}>
                                 <Pressable style={styles.modalButtonConfirm} onPress={() => handleQuit()}>
                                     <Text style={styles.modalButtonText}>Yes</Text>

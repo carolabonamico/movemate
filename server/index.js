@@ -124,7 +124,7 @@ wss.on('connection', function connection(ws, req) {
     ws.send(JSON.stringify({ type: 'welcome', content: 'Welcome to MoveMate chat!' }));
 });
 
-server.listen(PORT, () => {
+server.listen(PORT, '0.0.0.0', () => {
   console.log(`Server running on http://localhost:${PORT}`);
   console.log(`WebSocket server running on ws://localhost:${WS_PORT}`);
 });

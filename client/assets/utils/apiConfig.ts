@@ -1,6 +1,9 @@
+// IP address
+const IP_ADDRESS = '192.168.0.54';
+
 // API Configuration
-export const API_BASE_URL = 'http://10.81.146.36:3000';
-export const WS_URL = 'ws://10.81.146.36:8080';
+export const API_BASE_URL = `http://${IP_ADDRESS}:3000`;
+export const WS_URL = `ws://${IP_ADDRESS}:8080`;
 
 // API Endpoints
 export const API_ENDPOINTS = {

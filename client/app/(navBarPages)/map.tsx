@@ -1,31 +1,40 @@
+import { LoadingScreen } from "@/assets/components/loadingScreen";
 import { horizontalScale, moderateScale, verticalScale } from "@/assets/utils/dimensions";
 import { defaultFontFamily } from "@/assets/utils/fonts";
 import { useRouter } from "expo-router";
-import { useContext, useEffect, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { Image, Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import MapView, { Marker } from "react-native-maps";
 import { EventCard } from "../../assets/components/eventCard";
 import { useEvents } from "../../assets/utils/eventsContext";
-import { getImageFromTypology } from "../../assets/utils/imageProvider";
+import { getImageFromType } from "../../assets/utils/imageProvider";
 import { UserContext } from "../../assets/utils/userContext";
 import type { Event } from "../data";
 
+type EventJoinStatus = {
+    [eventId: number]: boolean;
+}
+
 export default function MapScreen() {
-    const user = useContext(UserContext);
-
-    const { upcomingEvents, suggestedEvents, refreshEvents } = useEvents();
-
-    const router = useRouter();
-
     const initialLatitude = 45.0703;
     const initialLongitude = 7.6869;
+    
+    const router = useRouter();
+    const user = useContext(UserContext);
 
+    if (!user) {
+        return <LoadingScreen text="Loading user..." />;
+    }
+
+    const { upcomingEvents, suggestedEvents, loadUpcomingEvents, getParticipantStatus } = useEvents();
+
+    const [isLoading, setIsLoading] = useState(true);
+    const [isLoadingEvent, setIsLoadingEvent] = useState(false);
     const [searchedEventTitle, setSearchedEventTitle] = useState("");
-
     const [selectedEvent, setSelectedEvent] = useState<Event | undefined>(undefined);
-
+    const [joined, setJoined] = useState<boolean>(false);
+    const [joinedStatuses, setJoinStatuses] = useState<EventJoinStatus>({});
     const [showSearchError, setShowSearchError] = useState(false);
-
     const [suggestions, setSuggestions] = useState<Event[]>([]);
 
     const markerRefs = useRef<Record<number, any>>({});
@@ -36,6 +45,44 @@ export default function MapScreen() {
         latitudeDelta: 0.5,
         longitudeDelta: 0.5,
     });
+
+    const getEvents = async () => {
+        setIsLoading(true);
+        await loadUpcomingEvents();
+        setIsLoading(false);
+    }
+
+    useEffect(() => {
+        getEvents();
+    }, []);
+
+    
+    const fetchJoinStatus = useCallback(async () => {
+        const allEvents = [...upcomingEvents, ...suggestedEvents];
+
+        const statusPromises = allEvents.map((event => getParticipantStatus(event.id, user?.id).then(isJoined => ({ eventId: event.id, isJoined }))));
+
+        const results = await Promise.all(statusPromises);
+
+        const statuses: EventJoinStatus = {};
+        results.forEach(({ eventId, isJoined }) => {
+            statuses[eventId] = isJoined;
+        });
+
+        setJoinStatuses(statuses);
+    }, [upcomingEvents, suggestedEvents, getParticipantStatus, user?.id]);
+
+    useEffect(() => {
+        if (upcomingEvents.length > 0 || suggestedEvents.length > 0) {
+            fetchJoinStatus();
+        }
+    }, [upcomingEvents, suggestedEvents, fetchJoinStatus]);
+
+    useEffect(() => {
+        if (selectedEvent && joinedStatuses[selectedEvent.id] !== undefined) {
+            setJoined(joinedStatuses[selectedEvent.id]);
+        }
+    }, [joinedStatuses, selectedEvent]);
 
     const showMarker = (eventID: number) => {
         const marker = markerRefs.current[eventID];
@@ -69,7 +116,7 @@ export default function MapScreen() {
         });
     };
 
-    const searchEvent = (title: string) => {
+    const searchEvent = async (title: string) => {
         setSearchedEventTitle(title);
         const trimmedTitle = title.trim().toLowerCase();
         if (!trimmedTitle) {
@@ -81,18 +128,24 @@ export default function MapScreen() {
         setSuggestions(suggestions);
     }
 
+    // Used to update the selected event whenever it is changed
     useEffect(() => {
         if (selectedEvent) {
             const updatedEvent = [...upcomingEvents, ...suggestedEvents].find(e => e.id === selectedEvent.id);
 
             if (!updatedEvent) {
                 setSelectedEvent(undefined);
+                setJoined(false);
             }
             else if (updatedEvent !== selectedEvent) {
                 setSelectedEvent(updatedEvent);
             }
         }
     }, [upcomingEvents, suggestedEvents]);
+
+    if (isLoading) {
+        return <LoadingScreen text="Loading map..." />;
+    }
 
     return (
         <View style={styles.mapPageContainer}>
@@ -156,16 +209,16 @@ export default function MapScreen() {
                 </Marker>
                 {upcomingEvents.map(event => {
                     return (
-                        <Marker ref={ref => {markerRefs.current[event.id] = ref}} key={event.id} coordinate={{ latitude: event.latitude, longitude: event.longitude }} title={event.title} onPress={() => setSelectedEvent(event)} >
-                            <Image source={getImageFromTypology(event.typology)} style={styles.markerImage} />
+                        <Marker ref={ref => {markerRefs.current[event.id] = ref}} key={event.id} coordinate={{ latitude: event.latitude, longitude: event.longitude }} title={event.title} onPress={() => setSelectedEvent(event) }>
+                            <Image source={getImageFromType(event.type)} style={styles.markerImage} />
                         </Marker>
                     )
                 })}
 
                 {suggestedEvents.map(event => {
                     return (
-                        <Marker key={event.id} coordinate={{ latitude: event.latitude, longitude: event.longitude }} title={event.title} onPress={() => setSelectedEvent(event)} >
-                            <Image source={getImageFromTypology(event.typology)} style={styles.markerImage} />
+                        <Marker key={event.id} coordinate={{ latitude: event.latitude, longitude: event.longitude }} title={event.title} onPress={() => setSelectedEvent(event) } >
+                            <Image source={getImageFromType(event.type)} style={styles.markerImage} />
                         </Marker>
                     )
                 })}
@@ -175,12 +228,12 @@ export default function MapScreen() {
             {selectedEvent ? (
                 <View style={styles.cardContainer}>
                     <View style={styles.badgesOverlay}>
-                        {user === selectedEvent.eventCreator && (
+                        {user?.name === selectedEvent.organizerName && (
                             <View style={styles.badge}>
                                 <Image source={require("../../assets/images/label.png") } style={{ width: horizontalScale(26), height: verticalScale(26) }} />
                             </View>
                         )}
-                        {selectedEvent.joined ? (
+                        { joined ? (
                             <View style={styles.badge}>
                                 <Image source={require("../../assets/images/alarm-clock.png") } style={{ width: horizontalScale(26), height: verticalScale(26) }} />
                             </View>
@@ -190,19 +243,24 @@ export default function MapScreen() {
                             </View>
                         )}
                     </View>
-                    <EventCard
-                        key={selectedEvent.id}
-                        title={selectedEvent.title}
-                        typology={selectedEvent.typology}
-                        eventCreator={selectedEvent.eventCreator}
-                        avgScore={String(selectedEvent.avgScore)}
-                        date={selectedEvent.date}
-                        time={selectedEvent.time}
-                        locationName={selectedEvent.locationName}
-                        onPress={() => onMapEventPress(selectedEvent)}
-                        variant="suggested"
-                        style={{ width: horizontalScale(350), alignSelf: "center" }}
-                    />
+                    { isLoadingEvent ? (
+                        <LoadingScreen text="Loading event..." />
+                    ) : (
+                        <EventCard
+                            key={selectedEvent.id}
+                            title={selectedEvent.title}
+                            type={selectedEvent.type}
+                            organizerId={selectedEvent.organizerId}
+                            organizerName={selectedEvent.organizerName}
+                            organizerSurname={selectedEvent.organizerSurname}
+                            organizerScore={String(selectedEvent.organizerScore)}
+                            date={selectedEvent.date}
+                            location={selectedEvent.location}
+                            onPress={() => onMapEventPress(selectedEvent)}
+                            variant="suggested"
+                            style={{ width: horizontalScale(350), alignSelf: "center" }}
+                        />
+                    )}
                 </View>
             ) : (
                 <View style={styles.noSelectedEventContainer}>

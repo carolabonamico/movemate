@@ -1,10 +1,11 @@
+import { API_ENDPOINTS } from '@/assets/utils/apiConfig';
 import { EventsProvider } from '@/assets/utils/eventsContext';
 import { defaultFontFamily } from "@/assets/utils/fonts";
-import { UserContext, CheckInContext } from '@/assets/utils/userContext';
+import { CheckInContext, UserContext } from '@/assets/utils/userContext';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Stack } from 'expo-router';
-import { useState, useEffect } from 'react';
-import { API_ENDPOINTS } from '@/assets/utils/apiConfig';
+import { useEffect, useState } from 'react';
+import type { User } from '../assets/utils/userContext';
 
 const HeaderGradient = () => (
   <LinearGradient
@@ -18,15 +19,15 @@ const HeaderGradient = () => (
 export default function RootLayout() {
   const [checkInCompleted, setCheckInCompleted] =  useState(false);
   const [userMood, setUserMood] = useState("");
-  const [currentUser, setCurrentUser] = useState("Mattia");
+  const [currentUser, setCurrentUser] = useState<User | undefined>(undefined);
 
   useEffect(() => {
     // Fetch user from backend - using user ID 1 (Mattia)
     fetch(`${API_ENDPOINTS.users}/1`)
       .then(res => res.json())
       .then(data => {
-        if (data.username) {
-          setCurrentUser(data.username);
+        if (data) {
+          setCurrentUser(data);
         }
       })
       .catch(err => console.error('Error fetching user:', err));
@@ -41,9 +42,11 @@ export default function RootLayout() {
     <UserContext.Provider value={currentUser}>
       <CheckInContext.Provider value={{ checkInCompleted, userMood, setCheckInStatus }}>
         <EventsProvider>
-          <Stack screenOptions={{ headerTintColor: "#111827", animation: "slide_from_right", headerTitleStyle: { fontFamily: defaultFontFamily }}}>
+          <Stack screenOptions={{ headerTintColor: "#111827", animation: "slide_from_right", headerTitleStyle: { fontFamily: defaultFontFamily } }}>
             <Stack.Screen name="(navBarPages)" options={{ headerShown: false }} />
-            <Stack.Screen name="(individualPages)/editEvent" options={{ title: 'Edit event', headerBackground: HeaderGradient }} />
+            <Stack.Screen name="(individualPages)/checkIn" options={{ title: 'Check-In', headerBackground: HeaderGradient }} />
+            <Stack.Screen name="(individualPages)/eventDetails" options={{ title: 'Event details', headerBackground: HeaderGradient }} />
+            <Stack.Screen name="(individualPages)/editEvent" options={{ title: 'Edit event',  headerBackground: HeaderGradient }} />
             <Stack.Screen name="(individualPages)/pastEvents" options={{ title: 'Past events', headerBackground: HeaderGradient }} />
             <Stack.Screen name="(individualPages)/pastEventDetails" options={{ title: 'Past event details', headerBackground: HeaderGradient, }} />
             <Stack.Screen name="(individualPages)/suggestedEvents" options={{ title: 'Suggested events', headerBackground: HeaderGradient }} />

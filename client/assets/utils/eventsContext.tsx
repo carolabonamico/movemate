@@ -1,105 +1,295 @@
 import React, { createContext, useContext, useState } from "react";
-import { UserContext } from "./userContext";
-import { Event, myPastEvents, mySuggestedEvents, myUpcomingEvents } from "../../app/data";
+import { CheckIn, Event, NewEvent, ReviewStatus } from "../../app/data";
+import { API_ENDPOINTS } from "./apiConfig";
+import { CheckInContext, getOrganizer, UserContext } from "./userContext";
 
 type EventsContextType = {
     upcomingEvents: Event[];
     pastEvents: Event[];
     suggestedEvents: Event[];
-    findEvent: (eventID: number) => Event | undefined;
-    checkIfEventAlreadyExists: (event: Event) => boolean;
-    joinEvent: (eventID: number) => void;
-    quitEvent: (eventID: number) => void;
+    loadUpcomingEvents: () => void;
+    loadPastEvents: () => void;
+    planEvent: (newEvent: NewEvent) => void;
+    getEventDetails: (eventID: number) => Promise<Event | undefined>;
     editEvent: (editedEvent: Event) => void;
-    planEvent: (newEvent: Event) => void;
+    toggleJoinEvent: (eventID: number) => void;
+    getParticipantStatus: (eventID: number, userID: number) => Promise<boolean>;
+    checkIn: (payload: CheckIn) => void;
     reviewEvent: (eventID: number, score: number) => void;
-    refreshEvents: () => void;
+    checkIfReviewed: (eventID: number, userID: number) => Promise<ReviewStatus>;
+    deleteEvent: (eventID: number) => void;
 };
 
 export const EventsContext = createContext<EventsContextType | undefined >(undefined);
 
 export const EventsProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     const user = useContext(UserContext);
+    const { setCheckInStatus } = useContext(CheckInContext);
 
-    const [upcomingEvents, setUpcomingEvents] = useState<Event[]>(myUpcomingEvents);
-    const [pastEvents, setPastEvents] = useState<Event[]>(myPastEvents);
-    const [suggestedEvents, setSuggestedEvents] = useState<Event[]>(mySuggestedEvents);
-
-    const findEvent = (eventID: number): Event | undefined => {
-        return [...upcomingEvents, ...pastEvents, ...suggestedEvents].find(e => e.id === eventID);
-    }
-
-    const checkIfEventAlreadyExists = (event : Event): boolean => {
-        const eventID = Number(event.id);
-
-        const found = (e : Event ) =>
-            e.title === event.title &&
-            e.date === event.date &&
-            e.time === event.time &&
-            e.locationName === event.locationName &&
-            e.eventCreator === event.eventCreator;
-
-        return [...upcomingEvents, ...pastEvents, ...suggestedEvents].some(e => Number(e.id) === eventID && found(e) );
-    }
-
-    const joinEvent = (eventID: number) => {
-        const eventIndex = suggestedEvents.findIndex(e => e.id === eventID);
-        if (eventIndex !== -1) {
-            const event = {...suggestedEvents[eventIndex], joined: true, numParticipants: suggestedEvents[eventIndex].numParticipants + 1};
-            setSuggestedEvents(prev => prev.filter(e => e.id !== eventID));
-            setUpcomingEvents(prev => [...prev, event]);
-        }
-    };
-
-    const quitEvent = (eventID: number) => {
-        const eventIndex = upcomingEvents.findIndex(e => e.id === eventID);
-        if (eventIndex !== -1) {
-            const event = {...upcomingEvents[eventIndex], joined: false, numParticipants: upcomingEvents[eventIndex].numParticipants - 1};
-            setUpcomingEvents(prev => prev.filter(e => e.id !== eventID));
-            
-            if (event.eventCreator !== user) {
-                setSuggestedEvents(prev => [...prev, event]);
+    const [upcomingEvents, setUpcomingEvents] = useState<Event[]>([]);
+    const [pastEvents, setPastEvents] = useState<Event[]>([]);
+    const [suggestedEvents, setSuggestedEvents] = useState<Event[]>([]);
+        
+    const loadUpcomingEvents = async () => {
+        try {
+            const res = await fetch(`${API_ENDPOINTS.events}`);
+            if (res.ok) {
+                const events = await res.json() as Event[];
+                setUpcomingEvents(events);
+            }
+            else{
+                const error = await res.json();
+                console.error("Error loading upcoming events:", error);
             }
         }
-    };
-
-    const editEvent = (editedEvent: Event) => {
-        const id = Number(editedEvent.id);
-
-        setUpcomingEvents(prev => {
-            let found = false;
-            const updated = prev.map(e => {
-                if (Number(e.id) === id) {
-                    found = true;
-                    return { ...e, ...editedEvent };
-                }
-                return e;
-            });
-            return updated;
-        });
-    };
-
-    const planEvent = (newEvent: Event) => {
-        setUpcomingEvents(prev => [...prev, newEvent]);
-    };
-
-    const reviewEvent = (eventID: number, score: number) => {
-        const eventIndex = pastEvents.findIndex(e => e.id === eventID);
-        if (eventIndex !== -1) {
-            pastEvents[eventIndex].reviewed = true;
-            pastEvents[eventIndex].reviewScore = score;
-            setPastEvents([...pastEvents]);
+        catch (error) {
+            console.error("Error loading upcoming events:", error);
         }
     };
 
-    const refreshEvents = () => {
-        setUpcomingEvents([...myUpcomingEvents]);
-        setPastEvents([...myPastEvents]);
-        setSuggestedEvents([...mySuggestedEvents]);
+    const loadPastEvents = async () => {
+        try {
+            const res = await fetch(`${API_ENDPOINTS.events}?type=history&userId=${user?.id}`);
+            if (res.ok) {
+                const events = await res.json();
+                setPastEvents(events);
+            }
+            else{
+                const error = await res.json();
+                console.error("Error loading past events:", error);
+            }
+        }
+        catch (error) {
+            console.error("Error loading past events:", error);
+        }
+    };
+
+    const planEvent = async (newEvent: NewEvent) => {
+        try {
+            const res = await fetch(`${API_ENDPOINTS.events}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(newEvent),
+            });
+            if (res.ok) {
+                const createdEvent = await res.json();
+                const organizer = await getOrganizer(createdEvent.organizerId);
+                if (organizer) {
+                    const eventWithOrganizer: Event = {
+                        ...createdEvent,
+                        organizerName: organizer.name,
+                        organizerSurname: organizer.surname,
+                        organizerScore: organizer.organizerScore,
+                    };
+                    setUpcomingEvents(prev => [...prev, eventWithOrganizer]);
+                }
+            }
+            else{
+                const error = await res.json();
+                console.error("Error planning new event:", error);
+            }
+        }
+        catch (error) {
+            console.error("Error planning new event:", error);
+        }
+    };
+
+    const getEventDetails = async (eventID: number) => {
+        try {
+            const res = await fetch(`${API_ENDPOINTS.events}/${eventID}`);
+            if (res.ok) {
+                const event = await res.json();
+                return event;
+            }
+            else {
+                const error = await res.json();
+                console.error("Error fetching event details:", error);
+            }
+        }
+        catch (error) {
+            console.error("Error fetching event details:", error);
+        }
+    };
+
+    const editEvent = async (editedEvent: Event) => {
+        const id = Number(editedEvent.id);
+        try {
+            const res = await fetch(`${API_ENDPOINTS.events}/${id}`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(editedEvent),
+            });
+            if (res.ok) {
+                const updatedEvent = await res.json();
+                setUpcomingEvents(prev => prev.map(e => e.id === id ? updatedEvent : e));
+            }
+            else{
+                const error = await res.json();
+                console.error("Error editing event:", error);
+            }
+        }
+        catch (error) {
+            console.error("Error editing event:", error);
+        }
+    };
+
+    const toggleJoinEvent = async (eventID: number) => {
+        try {
+            const res = await fetch(`${API_ENDPOINTS.events}/${eventID}/join`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ userId: user?.id  }),
+            });
+            if (res.ok) {
+                const result = await res.json();
+                console.log(result.joined ? "Joined event" : "Left event", result);
+                await loadUpcomingEvents();
+            }
+            else{
+                const error = await res.json();
+                console.error("Error toggling event participation:", error);
+            }
+        }
+        catch (error) {
+            console.error("Error toggling event participation:", error);
+        }
+    };
+
+    const getParticipantStatus = async (eventID : number, userID: number): Promise<boolean> => {
+        try {
+            const res = await fetch(`${API_ENDPOINTS.events}/${eventID}/status?userId=${userID}`);
+            if (res.ok) {
+                const status = await res.json();
+                return status.joined;
+            }
+            else{
+                const error = await res.json();
+                console.error("Error fetching participant status:", error);
+                return false;
+            }
+        }
+        catch (error) {
+            console.error("Error fetching participant status:", error);
+            return false;
+        }
+    }
+
+    const checkIn = async (payload : CheckIn) => {
+        try {
+            const res = await fetch(`${API_ENDPOINTS.checkin}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload),
+            });
+            if (res.ok) {
+                const result = await res.json();
+                const suggested: Event[] = Array.isArray(result.suggestedEvents) ? result.suggestedEvents : [];
+                
+                setCheckInStatus(true, payload.mood);
+                setSuggestedEvents(suggested);
+            }
+            else{
+                const error = await res.json();
+                console.error("Error during check-in:", error);
+            } 
+        }
+        catch (error) {
+            console.error("Error during check-in:", error);
+        }
+    }
+
+    const reviewEvent = async (eventID: number, score: number) => {
+        try {
+            const event = await getEventDetails(eventID);
+            if (!event) {
+                console.error("Event not found for review");
+                return;
+            }
+
+            const payload = {
+                eventId: eventID,
+                reviewerId: user?.id,
+                organizerId: event.organizerId,
+                rating: score,
+            }
+
+            const res = await fetch(`${API_ENDPOINTS.reviews}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload),
+            });
+
+            if (res.ok) {
+                await loadPastEvents();
+            }
+            else{
+                const error = await res.json();
+                console.error("Error submitting review:", error);
+            }
+        }
+        catch (error) {
+            console.error("Error submitting review:", error);
+        }
+    };
+
+    const checkIfReviewed = async (eventID: number, userID: number): Promise<ReviewStatus> => {
+        try {
+            const res = await fetch(`${API_ENDPOINTS.reviews}/event/${eventID}`);
+            if (res.ok) {
+                const reviews = await res.json();
+                const userReview = reviews.find((review: any) => review.reviewerId === userID);
+                if (userReview) {
+                    return {
+                        reviewed: true,
+                        rating: userReview.rating,
+                    };
+                }
+                else{
+                    return {
+                        reviewed: false,
+                        rating: -1,
+                    };
+                }
+            }
+            else{
+                const error = await res.json();
+                console.error("Error checking if event is reviewed:", error);
+                return {
+                    reviewed: false,
+                    rating: -1,
+                };
+            }
+        }
+        catch (error) {
+            console.error("Error checking if event is reviewed:", error);
+            return {
+                reviewed: false,
+                rating: -1,
+            };
+        }
+    };
+
+    const deleteEvent = async (eventID: number) => {
+        try {
+            const res = await fetch(`${API_ENDPOINTS.events}/${eventID}`, {
+                method: 'DELETE',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ userId: user?.id  }),
+            });
+            if (res.ok) {
+                console.log("Event deleted successfully");
+                await loadUpcomingEvents();
+            } else {
+                const error = await res.json();
+                console.error("Error deleting event:", error);
+            }
+        } catch (error) {
+            console.error("Error deleting event:", error);
+        }
     };
 
     return (
-        <EventsContext.Provider value={{ upcomingEvents, pastEvents, suggestedEvents, findEvent, checkIfEventAlreadyExists, joinEvent, quitEvent, editEvent, reviewEvent, planEvent, refreshEvents }}>
+        <EventsContext.Provider value={{ upcomingEvents, pastEvents, suggestedEvents, loadUpcomingEvents, loadPastEvents, planEvent, getEventDetails, editEvent, toggleJoinEvent, getParticipantStatus, checkIn, reviewEvent, checkIfReviewed, deleteEvent }}>
             {children}
         </EventsContext.Provider>
     );

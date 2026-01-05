@@ -1,6 +1,7 @@
 const checkinsDAO = require('@dao/checkinsDAO'); 
 const eventsDAO = require('@dao/eventsDAO');
 const usersDAO = require('@dao/usersDAO');
+const participantsDAO = require('@dao/participantsDAO');
 const dayjs = require('dayjs');
 
 class CheckinsService {
@@ -29,15 +30,15 @@ class CheckinsService {
 
     try {
         await checkinsDAO.createCheckin({ 
-            userId, 
-            mood: mood, 
+            userId,
+            mood: mood,
             date: currentCheckinDate.toISOString() 
         });
     } catch (e) {
-        console.warn("Check-in save warning:", e.message);
+        throw new Error("Check-in save warning:", e.message);
     }
 
-    const suggestedEvents = await this.generateSuggestedEvents(mood, date);
+    const suggestedEvents = await this.generateSuggestedEvents(mood, date, userId);
     
     return { 
       message: 'Check-in saved', 
@@ -47,7 +48,7 @@ class CheckinsService {
     };
   }
 
-  async generateSuggestedEvents(frontendMood, checkinDate) {
+  async generateSuggestedEvents(frontendMood, checkinDate, userId) {
     const allEvents = await eventsDAO.getUpcomingEvents();
     
     const referenceDate = checkinDate ? new Date(checkinDate) : new Date();
@@ -72,18 +73,34 @@ class CheckinsService {
 
     let suggestions = allEvents.filter(event => {
         const isCorrectType = targetTypes.includes(event.type);
-        
         const eventDate = new Date(event.date);
         const isFuture = eventDate > referenceDate;
+        const notOrganizedByUser = event.organizerId !== userId;
 
-        return isCorrectType && isFuture;
+        return isCorrectType && isFuture && notOrganizedByUser;
     });
 
     if (suggestions.length === 0) {
-        suggestions = allEvents.filter(e => new Date(e.date) > referenceDate);
+        suggestions = allEvents.filter(e => new Date(e.date) > referenceDate && e.organizerId !== userId);
     }
 
-    suggestions = suggestions.sort(() => 0.5 - Math.random());
+    if (suggestions.length === 0) {
+        return [];
+    }
+
+    const eventsWithParticipation = await Promise.all(
+        suggestions.map(async (event) => {
+            try {
+                const status = await participantsDAO.getParticipantStatus(event.id, userId);
+                return { ...event, joined: !!(status && status.joined) };
+            }
+            catch (error) {
+                throw new Error("Error fetching participation status during check-in:");
+            }
+        })
+    );
+
+    suggestions = eventsWithParticipation.filter(e => !e.joined).sort(() => 0.5 - Math.random());
     return suggestions.slice(0, 5);
   }
 }

@@ -58,7 +58,7 @@ class EventsDAO {
   async findEventById(id) {
     return new Promise((resolve, reject) => {
       const sql = `
-        SELECT e.*, u.username, u.name, u.surname, u.avgScore
+        SELECT e.*, u.username, u.name as organizerName, u.surname as organizerSurname, u.avgScore as organizerScore
         FROM events e
         JOIN users u ON e.organizerId = u.id
         WHERE e.id = ?
@@ -141,6 +141,15 @@ class EventsDAO {
       });
     });
   }
+
+  async deleteEvent(id) {
+    return new Promise((resolve, reject) => {
+        db.run('DELETE FROM events WHERE id = ?', [id], function(err) {
+          if (err) reject(err);
+          else resolve(this.changes > 0);
+        });
+      });
+    }
 }
 
 module.exports = new EventsDAO();

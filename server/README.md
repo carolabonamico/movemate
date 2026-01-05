@@ -130,7 +130,8 @@ Per le recensioni degli organizzatori dopo un evento passato.
 | :---      | :---                    | :---                        | :---                                                        |
 | **GET**   | `/api/events`           | Ottieni lista eventi        | Default: futuri. Usa `?type=history&userId=X` per i passati.|
 | **POST**  | `/api/events`           | Crea un nuovo evento        | Richiede `organizerId`.                                     |
-| **GET**   | `/api/events/:id`       | Dettaglio singolo evento    | Include `organizerScore`.                                   | 
+| **GET**   | `/api/events/:id`       | Dettaglio singolo evento    | Include `organizerScore`.                                   |
+| **DELETE**| `/api/events/:id`       | Cancella singolo evento     | Richiede `eventId`.                                         |
 | **PATCH** | `/api/events/:id`       | Modifica un evento          | Aggiorna solo i campi inviati.                              |
 | **POST**  | `/api/events/:id/join`  | Toggle Partecipazione       | Funziona come interruttore (Join / Leave).                  |
 | **GET**   | `/api/events/:id/status`| Verifica status iscrizione  | Restituisce `{ joined: true/false }`.                       |
@@ -223,6 +224,17 @@ Tutte le risposte sono in formato JSON.
         {
           "title": "Partita Calcetto (Annullata)",
           "maxParticipants": 12
+        }
+        ```
+
+* **Cancella Evento**
+    Cancella un singolo evento
+    * **DELETE** `/api/events/:id`
+    * **Risposta:**
+        ```json
+        {
+          "success": true,
+          "message": "Event deleted successfully"
         }
         ```
 

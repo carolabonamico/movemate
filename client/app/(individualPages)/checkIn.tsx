@@ -1,3 +1,4 @@
+import { LoadingScreen } from "@/assets/components/loadingScreen";
 import { horizontalScale, moderateScale, verticalScale } from "@/assets/utils/dimensions";
 import { defaultFontFamily } from "@/assets/utils/fonts";
 import { LinearGradient } from 'expo-linear-gradient';
@@ -6,18 +7,26 @@ import { useContext, useState } from "react";
 import { Image, Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import * as Progress from 'react-native-progress';
 import Animated from 'react-native-reanimated';
-import { CheckInContext } from '../_layout';
+import { useEvents } from "../../assets/utils/eventsContext";
+import { UserContext } from "../../assets/utils/userContext";
 import type { Answer } from "../data";
 import { questions } from "../data";
 
 export default function CheckIn() {
 
+    const user = useContext(UserContext);
+
+    if (!user) {
+        return <LoadingScreen text="Loading user..." />;
+    }
+
     const router = useRouter();
 
-    const { checkInCompleted, userMood, setCheckInStatus } = useContext(CheckInContext);
+    const { checkIn } = useEvents();
 
     // State to track current question
     const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
+    const [selectedMood, setSelectedMood] = useState("");
     const progress = (currentQuestionIndex + 1) / questions.length;
 
     // State to track answers
@@ -43,6 +52,9 @@ export default function CheckIn() {
     const [showQuitConfirmation, setShowQuitConfirmation] = useState(false);
 
     const handleAnswer = (option: string) => {
+        if (currentQuestionIndex === 0){
+            setSelectedMood(option);
+        }
         const updateAnswers = answers.filter(a => a.questionId !== currentQuestion.id);
         updateAnswers.push({
             questionId: currentQuestion.id,
@@ -63,12 +75,14 @@ export default function CheckIn() {
         }
     };
 
-    const handleSubmit = () => {
-        setCheckInStatus(true, "Happy");
-
-        setTimeout(() => {
+    const handleSubmit = async () => {
+        try{
+            await checkIn({ userId: user.id, mood: selectedMood, date: new Date().toISOString() });
             router.replace("/suggestedEvents");
-        }, 500);
+        }
+        catch(error){
+            console.error("Error during check-in submission:", error);
+        }
     }
 
     const handleQuit = () => {

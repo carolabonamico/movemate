@@ -1,15 +1,30 @@
+import { LoadingScreen } from "@/assets/components/loadingScreen";
 import { horizontalScale, moderateScale, verticalScale } from "@/assets/utils/dimensions";
 import { useRouter } from "expo-router";
-import { Image, ScrollView, StyleSheet, View } from "react-native";
+import { useCallback, useContext, useEffect, useState } from "react";
+import { Image, ScrollView, StyleSheet, Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { EventCard } from "../../assets/components/eventCard";
 import { useEvents } from "../../assets/utils/eventsContext";
+import { UserContext } from "../../assets/utils/userContext";
 import type { Event } from "../data";
 
+type EventReviewStatus = {
+    [eventId: number]: boolean;
+}
 
 export default function PastEventsScreen() {
+    const user = useContext(UserContext);
+
+    if (!user) {
+        return <LoadingScreen text="Loading user..." />;
+    }
+
     const router = useRouter();
 
-    const { pastEvents, refreshEvents } = useEvents();
+    const [isLoading, setIsLoading] = useState(true);
+    const { pastEvents, loadPastEvents, checkIfReviewed } = useEvents();
+    const [reviewStatuses, setReviewStatuses] =  useState<EventReviewStatus>({});
 
     const onPastEventPress = (e: Event) => {
         router.push({
@@ -18,24 +33,66 @@ export default function PastEventsScreen() {
         });
     };
 
+    const fetchReviewStatuses = useCallback(async () => {
+        const statusPromises = pastEvents.map(event =>
+            checkIfReviewed(event.id, user?.id)
+                .then(reviewStatus => ({ eventId: event.id, reviewed: reviewStatus.reviewed }))
+        );
+
+        const results = await Promise.all(statusPromises);
+
+        const statuses: EventReviewStatus = {};
+        results.forEach(({ eventId, reviewed }) => {
+            statuses[eventId] = reviewed;
+        });
+        
+        setReviewStatuses(statuses);
+    }, [pastEvents, checkIfReviewed, user.id]);
+
+    const getEvents = async () => {
+        setIsLoading(true);
+        await loadPastEvents();
+        setIsLoading(false);
+    }
+
+    useEffect(() => {
+        getEvents();
+    }, []);
+
+    useEffect(() => {
+        fetchReviewStatuses();
+    }, [pastEvents, fetchReviewStatuses]);
+
+    if (isLoading) {
+        return <LoadingScreen text="Loading past events..." />;
+    }
+
+    if (pastEvents.length === 0) {
+        return (
+            <SafeAreaView style={{ flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: horizontalScale(20) }}>
+                <Text numberOfLines={2} style={{ fontSize: moderateScale(20), textAlign: "center", color: "#111827", fontFamily: "Montserrat", fontWeight: "800" }}>No past events yet</Text>
+            </SafeAreaView>
+        );
+    }
 
     return (
         <ScrollView contentContainerStyle={styles.container}>
             <View style={styles.pastEventsList}>
                 {pastEvents.map((event) => (
                     <View key={event.id} style={styles.pastEventCardContainer}>
-                        { event.reviewed && (
+                        { reviewStatuses[event.id] && (
                             <Image source={require("../../assets/images/memo.png")} style={styles.reviewedBadge}  />
                         )}
                         <EventCard
                             key={event.id}
                             title={event.title}
-                            typology={event.typology}
-                            eventCreator={event.eventCreator}
-                            avgScore={String(event.avgScore)}
+                            type={event.type}
+                            organizerId={event.organizerId}
+                            organizerName={event.organizerName}
+                            organizerSurname={event.organizerSurname}
+                            organizerScore={String(event.organizerScore)}
                             date={event.date}
-                            time={event.time}
-                            locationName={event.locationName}
+                            location={event.location}
                             onPress={() => onPastEventPress(event)}
                             variant="past"
                         />

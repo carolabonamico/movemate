@@ -22,7 +22,7 @@ const toggleJoinEvent = async (req, res) => {
 const getParticipantStatus = async (req, res) => {
   try {
     const eventId = parseInt(req.params.id);
-    const userId = req.query.userId;
+    const userId = parseInt(req.query.userId);
 
     const status = await participantsService.getParticipantStatus(userId, eventId);
     res.json(status);

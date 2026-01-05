@@ -2,11 +2,13 @@ import { EventCard } from "@/assets/components/eventCard";
 import { horizontalScale, moderateScale, verticalScale } from "@/assets/utils/dimensions";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Calendar, DateData } from "react-native-calendars";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { LoadingScreen } from "../../assets/components/loadingScreen";
 import { useEvents } from "../../assets/utils/eventsContext";
+import { UserContext } from "../../assets/utils/userContext";
 import type { Event } from "../data";
 
 type MarkedDates = {
@@ -18,28 +20,37 @@ type MarkedDates = {
     };
 }
 
+type EventJoinStatus = {
+    [eventId: number]: boolean;
+}
+
 export default function CalendarScreen() {
+    const user = useContext(UserContext);
+
+    if (!user) {
+        return <LoadingScreen text="Loading user..." />;
+    }
 
     const router = useRouter();
 
-    const { upcomingEvents, refreshEvents } = useEvents();
+    const { upcomingEvents, loadUpcomingEvents, getParticipantStatus } = useEvents();
 
+    const [isLoading, setIsLoading] = useState(true);
+    const [isLoadingEvents, setIsLoadingEvents] = useState(false);
     const [markedDates, setMarkedDates] = useState<MarkedDates>({});
-
     const [selectedDateEvents, setSelectedDateEvents] = useState<Event[]>([]);
+    const [joinStatuses, setJoinStatuses] = useState<EventJoinStatus>({});
 
     const selectedDateRef = useRef<string>(new Date().toISOString().split('T')[0]);
 
     // From the upcoming events, retrieve the dates so that they can be marked on the calendar
-    const retrieveMarkedDates = (events: Event[]) => {
+    const retrieveMarkedDates = useCallback((events: Event[]) => {
         const dictionary: MarkedDates = {};
 
         events.forEach((event) => {
-            // Extract the data
-            const date = event.date;
+            const day = event.date.split('T')[0];
 
-            // Add the date to the dictionary
-            dictionary[date] = {
+            dictionary[day] = {
                 marked: true,
                 dotColor: "#ca3919ff",
                 selected: false,
@@ -62,30 +73,54 @@ export default function CalendarScreen() {
         }
 
         setMarkedDates(dictionary);
-    };
+    }, [selectedDateRef]);
 
-    const retrieveSelectedDateEvents = (date: string) => {
+    const retrieveSelectedDateEvents = useCallback((date: string) => {
         setSelectedDateEvents(
             upcomingEvents.filter((event) => {
-                return event.date === date;
+                return event.date.split('T')[0] === date;
             })
         );
+    }, [upcomingEvents]);
+
+    const fetchJoinStatus = useCallback(async () => {
+        const statusPromises = upcomingEvents.map((event => getParticipantStatus(event.id, user?.id).then(isJoined => ({ eventId: event.id, isJoined }))));
+
+        const results = await Promise.all(statusPromises);
+
+        const statuses: EventJoinStatus = {};
+        results.forEach(({ eventId, isJoined }) => {
+            statuses[eventId] = isJoined;
+        });
+
+        setJoinStatuses(statuses);
+    }, [upcomingEvents, getParticipantStatus, user?.id]);
+
+    const getEvents = async () => {
+        setIsLoading(true);
+        await loadUpcomingEvents();
+        setIsLoading(false);
     }
 
-    // Refresh the events list when the screen comes into focus
     useFocusEffect(
         useCallback(() => {
-            retrieveMarkedDates(upcomingEvents);
-            retrieveSelectedDateEvents(selectedDateRef.current);
-        }, [upcomingEvents])
+            getEvents();
+        }, [])
     );
 
+    useEffect(() => {
+        if (upcomingEvents.length > 0) {
+            retrieveMarkedDates(upcomingEvents);
+            retrieveSelectedDateEvents(selectedDateRef.current);
+            fetchJoinStatus();
+        }
+        setIsLoadingEvents(false);
+    }, [upcomingEvents, retrieveMarkedDates, retrieveSelectedDateEvents, fetchJoinStatus]);
+
     const handleDayPress = (day: DateData) => {
-
+        setIsLoadingEvents(true);
         const selectedDate = day.dateString;
-
         const prevDate = selectedDateRef.current;
-
         const updatedMarkedDates = { ...markedDates };
 
         // Unselect the previously selected date
@@ -115,10 +150,10 @@ export default function CalendarScreen() {
         }
 
         selectedDateRef.current = selectedDate;
-
         setMarkedDates(updatedMarkedDates);
 
         retrieveSelectedDateEvents(selectedDate);
+        setTimeout(() => setIsLoadingEvents(false), 300);
     }
 
     const onSelectedDateEventPress = (e: Event) => {
@@ -127,6 +162,10 @@ export default function CalendarScreen() {
             params: { id: String(e.id) },
         });
     };
+
+    if (isLoading) {
+        return <LoadingScreen text="Loading calendar..." />;
+    }
 
     return (
         <SafeAreaView style={styles.calendarPageContainer}>
@@ -179,38 +218,42 @@ export default function CalendarScreen() {
                 </View>
             </View>
 
-            {selectedDateEvents.length === 0 ? (
-                <View style={{ flex: 1, justifyContent: 'center' }}>
-                    <Text style={styles.noSelectedDateEventsText}>No events for the selected date</Text>
-                </View>
-            ) : (
-                <>
-                    <Text style={styles.selectedDateEventsHeader}>Events on this day</Text>
-                    <ScrollView style={styles.selectedDateEventsContainer} contentContainerStyle={[styles.selectedDateEventsContent, selectedDateEvents.length === 0 && { flex: 1, justifyContent: 'center' }]}>
-                        <View style={styles.selectedDateEventsList}>
-                            {selectedDateEvents.map((event) => (
-                                <View key={event.id} style={styles.selectedDateEventCardContainer}>
-                                    { event.joined && (
-                                        <Image source={require("../../assets/images/check-mark-2.png")} style={styles.joinBadge} />
-                                    )}
-                                    <EventCard
-                                        key={event.id}
-                                        title={event.title}
-                                        typology={event.typology}
-                                        eventCreator={event.eventCreator}
-                                        avgScore={String(event.avgScore)}
-                                        date={event.date}
-                                        time={event.time}
-                                        locationName={event.locationName}
-                                        onPress={() => onSelectedDateEventPress(event)}
-                                        variant="past"
-                                    />
-                                </View>
-                            ))}
-                        </View>
-                    </ScrollView>
-                </>
-            )}
+            { isLoadingEvents ? (
+                <LoadingScreen text="Loading events..." />
+            ) :
+                selectedDateEvents.length === 0 ? (
+                    <View style={{ flex: 1, justifyContent: 'center' }}>
+                        <Text style={styles.noSelectedDateEventsText}>No events for the selected date</Text>
+                    </View>
+                ) : (
+                    <>
+                        <Text style={styles.selectedDateEventsHeader}>Events on this day</Text>
+                        <ScrollView style={styles.selectedDateEventsContainer} contentContainerStyle={[styles.selectedDateEventsContent, selectedDateEvents.length === 0 && { flex: 1, justifyContent: 'center' }]}>
+                            <View style={styles.selectedDateEventsList}>
+                                {selectedDateEvents.map((event) => (
+                                    <View key={event.id} style={styles.selectedDateEventCardContainer}>
+                                        { joinStatuses[event.id] && (
+                                            <Image source={require("../../assets/images/check-mark.png")} style={styles.joinBadge} />
+                                        )}
+                                        <EventCard
+                                            key={event.id}
+                                            title={event.title}
+                                            type={event.type}
+                                            organizerId={event.organizerId}
+                                            organizerName={event.organizerName}
+                                            organizerSurname={event.organizerSurname}
+                                            organizerScore={String(event.organizerScore)}
+                                            date={event.date}
+                                            location={event.location}
+                                            onPress={() => onSelectedDateEventPress(event)}
+                                            variant="past"
+                                        />
+                                    </View>
+                                ))}
+                            </View>
+                        </ScrollView>
+                    </>
+                )}
         </SafeAreaView>
     );
 }

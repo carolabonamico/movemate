@@ -3,18 +3,19 @@ import { LinearGradient } from "expo-linear-gradient";
 import { Image, Pressable, StyleSheet, Text, TextStyle, View, ViewStyle } from "react-native";
 import { Shadow } from "react-native-shadow-2";
 import { horizontalScale, moderateScale, verticalScale } from "../utils/dimensions";
-import { getImageFromTypology } from "../utils/imageProvider";
+import { getImageFromType } from "../utils/imageProvider";
 
 type CardVariant = 'upcoming' | 'past' | 'suggested';
 
 type Props = {
     title: string;
-    typology: string;
-    eventCreator: string;
-    avgScore: string;
-    locationName: string;
+    type: string;
+    organizerId: number;
+    location: string;
+    organizerName: string;
+    organizerSurname: string;
+    organizerScore: string;
     date: string;
-    time: string;
     onPress?: () => void;
     variant: CardVariant;
     style?: ViewStyle;
@@ -25,10 +26,11 @@ type Props = {
     detailsStyle?: TextStyle;
 };
 
-export function EventCard({ title, typology, eventCreator, avgScore, date, time, locationName, onPress, variant, style, topStyle, titleStyle, iconContainerStyle, bottomStyle, detailsStyle}: Props) {
+export function EventCard({ title, type, organizerId, organizerName, organizerSurname, organizerScore, date, location, onPress, variant, style, topStyle, titleStyle, iconContainerStyle, bottomStyle, detailsStyle}: Props) {
     const variantStyles = getVariantStyles(variant);
-
-    const icon = getImageFromTypology(typology);
+    const icon = getImageFromType(type);
+    const day = date.split('T')[0];
+    const time = date.split('T')[1].substring(0,5);
     
     const CardContent = (
         <Pressable
@@ -61,7 +63,7 @@ export function EventCard({ title, typology, eventCreator, avgScore, date, time,
                         <Text
                             style={[styles.details, variantStyles.details, detailsStyle, variant === 'upcoming' && styles.upcomingEventsCreator]} numberOfLines={1} ellipsizeMode="tail" adjustsFontSizeToFit minimumFontScale={0.6}
                         >
-                            Organized by: {eventCreator} - {avgScore}
+                            Organized by: {organizerSurname} {organizerName} - {organizerScore}
                         </Text>
                         <Image source={require("../../assets/images/star.png")} style={styles.creatorStar} />
                     </View>
@@ -73,7 +75,7 @@ export function EventCard({ title, typology, eventCreator, avgScore, date, time,
                             numberOfLines={1}
                             ellipsizeMode="tail"
                         >
-                            {date} {time}
+                            {day}, {time}
                         </Text>
                     </View>
                     <View style={styles.row}>
@@ -83,7 +85,7 @@ export function EventCard({ title, typology, eventCreator, avgScore, date, time,
                             numberOfLines={1}
                             ellipsizeMode="tail"
                         >
-                            {locationName}
+                            {location}
                         </Text>
                     </View>
                 </View>

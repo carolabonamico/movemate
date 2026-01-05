@@ -1,51 +1,68 @@
+import { LoadingScreen } from "@/assets/components/loadingScreen";
 import { horizontalScale, moderateScale, verticalScale } from "@/assets/utils/dimensions";
 import { defaultFontFamily } from "@/assets/utils/fonts";
 import { LinearGradient } from "expo-linear-gradient";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
-import { useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { Image, Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import StarRating from 'react-native-star-rating-widget';
 import { useEvents } from "../../assets/utils/eventsContext";
-import { getImageFromTypology } from "../../assets/utils/imageProvider";
+import { getImageFromType } from "../../assets/utils/imageProvider";
+import { UserContext } from "../../assets/utils/userContext";
+import type { Event } from "../data";
 
 export default function PastEventDetails() {
     const router = useRouter();
-    const [tempRating, setTempRating] = useState(0);
-    const [showStarRating, setShowStarRating] = useState(false);
+    const user = useContext(UserContext);
 
-    const { findEvent, reviewEvent, refreshEvents } = useEvents();
-
-    const params = useLocalSearchParams<{ id: string }>();
-
-    const eventID = Number(params.id);
-
-    const event = findEvent(eventID);
-
-    if (!event) {
-        return (
-            <View>
-                <Text>Loading event...</Text>
-            </View>
-        );
+    if (!user) {
+        return <LoadingScreen text="Loading user..." />;
     }
 
-    const [isReviewed, setReviewed] = useState(event.reviewed);
-    const [ratingGiven, setRatingGiven] = useState(isReviewed ? Number(event.reviewScore) : -1);
+    const params = useLocalSearchParams<{ id: string }>();
+    const eventID = Number(params.id);
+
+    const [isLoading, setIsLoading] = useState(true);
+    const [tempRating, setTempRating] = useState(0);
+    const [showStarRating, setShowStarRating] = useState(false);
+    const [event, setEvent] = useState<Event | undefined>(undefined);
+    const [isReviewed, setReviewed] = useState(false);
+    const [ratingGiven, setRatingGiven] = useState(-1);
+
+    const { getEventDetails, reviewEvent, checkIfReviewed } = useEvents();
+
+    const fetchEventAndReviewStatus = async () => {
+        setIsLoading(true);
+        try {
+            const eventDetails = await getEventDetails(eventID);
+            setEvent(eventDetails);
+
+            const reviewStatus = await checkIfReviewed(eventID, user?.id);
+            setReviewed(reviewStatus.reviewed);
+            setRatingGiven(reviewStatus.rating);
+        } catch (error) {
+            console.error("Error fetching event details or review status:", error);
+        }
+        finally {
+            setIsLoading(false);
+        }
+    };
+
+    useEffect(() => {
+        fetchEventAndReviewStatus();
+    }, [eventID]);
+
+    if (isLoading || !event) {
+        return <LoadingScreen text="Loading event details..." />;
+    }
 
     const handleSubmit = () => {
-
-        // Update the data
-
         reviewEvent(eventID, tempRating);
         setRatingGiven(tempRating);
         setTempRating(0);
         setReviewed(true);
         setShowStarRating(false);
-
-        // Simulate the page refresh
-        setTimeout(() => {
-            router.back();
-        }, 1000);
+        router.back();
     }
 
     const handleClosure = () => {
@@ -60,7 +77,7 @@ export default function PastEventDetails() {
 
                 <View style={styles.eventTitleContainer}>
                     <Text numberOfLines={4} adjustsFontSizeToFit style={styles.eventTitle}>{event.title}</Text>
-                    <Image source={getImageFromTypology(event.typology)} style={{ width: 30, height: 30 }} />
+                    <Image source={getImageFromType(event.type)} style={{ width: 30, height: 30 }} />
                 </View>
 
                 <Text numberOfLines={4} adjustsFontSizeToFit style={styles.eventDescriptionHeader}>Description</Text>
@@ -71,7 +88,7 @@ export default function PastEventDetails() {
                 <View style={styles.eventCreatorSection}>
                     <Text style={styles.eventCreatorText}>Event organized by:</Text>
                     <View style={styles.eventCreatorNameContainer}>
-                        <Text style={styles.eventCreatorName}>{event.eventCreator} ({Number(event.avgScore)}</Text>
+                        <Text style={styles.eventCreatorName}>{event.organizerSurname} {event.organizerName} ({Number(event.organizerScore)}</Text>
                         <Image source={require("../../assets/images/star.png")} style={styles.creatorStarIcon} />
                         <Text style={styles.eventCreatorName}>)</Text>
                     </View>
@@ -81,15 +98,15 @@ export default function PastEventDetails() {
 
                 <View style={styles.eventLocationSection}>
                     <Image source={require("../../assets/images/pin.png")} style={{ width: 24, height: 24}}/>
-                    <Text style={styles.eventLocationText}>{event.locationName}</Text>
+                    <Text style={styles.eventLocationText}>{event.location}</Text>
                 </View>
 
                 <View style={styles.separator} />
 
                 <View style={styles.eventTimeSection}>
                     <Image source={require("../../assets/images/alarm-clock.png")} style={{ width: 24, height: 24}} />
-                    <Text style={styles.eventTimeText}>{event.date}</Text>
-                    <Text style={styles.eventTimeText}>{event.time}</Text>
+                    <Text style={styles.eventTimeText}>{event.date.split('T')[0]}</Text>
+                    <Text style={styles.eventTimeText}>{event.date.split('T')[1].substring(0,5)}</Text>
                 </View>
 
                 <View style={styles.separator} />
@@ -99,7 +116,7 @@ export default function PastEventDetails() {
                     <Text style={styles.eventParticipantsText}>{event.numParticipants} / {event.maxParticipants} participants</Text>
                 </View>
 
-                { !event.reviewed ? (
+                { !isReviewed ? (
                     <View style={styles.buttons}>
                         <LinearGradient colors={['#f9be7aff', '#fde68a', '#edd77eff']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.reviewButton} >
                             <Pressable onPress={() => { setShowStarRating(true); }}>

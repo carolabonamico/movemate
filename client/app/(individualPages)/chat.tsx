@@ -1,8 +1,9 @@
 import { defaultFontFamily } from "@/assets/utils/fonts";
 import { LinearGradient } from 'expo-linear-gradient';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useContext, useEffect, useRef, useState } from 'react';
 import { FlatList, Image, KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { LoadingScreen } from '../../assets/components/loadingScreen';
 import webSocketService from '../../assets/components/webSocketService';
 import { API_ENDPOINTS } from '../../assets/utils/apiConfig';
 import { horizontalScale, moderateScale, verticalScale } from '../../assets/utils/dimensions';
@@ -47,8 +48,11 @@ function MessageBubble({ item, mine} : { item: Message; mine: boolean }) {
 
 export default function ChatRoom() {
     const user = useContext(UserContext);
+    const [isLoading, setIsLoading] = useState(true);
 
-    const router = useRouter();
+    if (!user) {
+        return <LoadingScreen text="Loading user..." />;
+    }
 
     const params = useLocalSearchParams<{ eventID: string; eventTitle: string }>();
 
@@ -63,16 +67,20 @@ export default function ChatRoom() {
     }, [messages]);
 
     useEffect(() => {
+        setIsLoading(true);
         // Load previous messages
         fetch(API_ENDPOINTS.messages(Number(params.eventID)))
             .then(response => response.json())
-            .then(data => setMessages(data.map((msg: any) => ({
-                eventId: msg.eventId,
-                userId: msg.userId,
-                userName: msg.userName,
-                text: msg.text,
-                createdAt: msg.createdAt
-            }))))
+            .then(data => {
+                setMessages(data.map((msg: any) => ({
+                    eventId: msg.eventId,
+                    userId: msg.userId,
+                    userName: msg.userName,
+                    text: msg.text,
+                    createdAt: msg.createdAt
+                })));
+                setIsLoading(false);
+            })
             .catch(error => console.error('Error loading messages:', error));
 
         webSocketService.connect();
@@ -101,8 +109,8 @@ export default function ChatRoom() {
 
     const sendMessage = async () => {
         if (input.trim()) {
-            const userId = 1; // Assuming user ID
-            const userName = user; // From context
+            const userId = user.id;
+            const userName = user.username;
             const messageData = {
                 eventId: Number(params.eventID),
                 userId,
@@ -132,11 +140,15 @@ export default function ChatRoom() {
         }
     };
 
+    if (isLoading) {
+        return <LoadingScreen text="Loading chat..." />;
+    }
+
     return(
         <KeyboardAvoidingView style={styles.chatPageContainer} behavior={Platform.OS === 'ios' ? 'padding' : "height"} keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}>
             <Text style={styles.chatPageTitle}>{params.eventTitle} Chat</Text>
             <FlatList data={messages} keyExtractor={(item, index) => index.toString()}
-                renderItem={({ item }) => <MessageBubble item={item} mine={item.userName === user} />}
+                renderItem={({ item }) => <MessageBubble item={item} mine={item.userName === user.username} />}
                 contentContainerStyle={[styles.messageListContent, styles.messageListGrow ]} keyboardShouldPersistTaps="handled" style={styles.messageList}
             />
 

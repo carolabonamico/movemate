@@ -1,32 +1,40 @@
+import { LoadingScreen } from "@/assets/components/loadingScreen";
 import { defaultFontFamily } from "@/assets/utils/fonts";
 import { LinearGradient } from "expo-linear-gradient";
+import { useRouter } from "expo-router";
 import { useContext, useRef, useState } from "react";
-import { Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { horizontalScale, moderateScale, verticalScale } from "../../assets/utils/dimensions";
 import { useEvents } from "../../assets/utils/eventsContext";
 import type { ValidateResult } from "../../assets/utils/inputValidator";
 import { validateInputs } from "../../assets/utils/inputValidator";
 import { UserContext } from "../../assets/utils/userContext";
-import type { Event } from "../data";
+import type { NewEvent } from "../data";
 import { eventTypes } from "../data";
 
 export default function PlanEventScreen() {
-
+    const router = useRouter();
     const user = useContext(UserContext);
 
-    const { upcomingEvents, checkIfEventAlreadyExists, planEvent } = useEvents();
+    if (!user) {
+        return <LoadingScreen text="Loading user..." />;
+    }
+
+    const { planEvent } = useEvents();
 
     const [eventTitle, setEventTitle] = useState("");
     const [eventType, setEventType] = useState("");
     const [eventDate, setEventDate] = useState("");
     const [eventTime, setEventTime] = useState("");
-    const [eventLocationName, setEventLocationName] = useState("");
+    const [eventLocation, setEventLocation] = useState("");
     const [maxParticipants, setMaxParticipants] = useState("");
     const [eventDescription, setEventDescription] = useState("");
 
+    const [isPlanning, setIsPlanning] = useState(false);
     const [showPlanError, setShowPlanError] = useState(false);
     const [planError, setPlanError] = useState("");
     const [showCreationConfirmation, setShowCreationConfirmation] = useState(false);
+    const [showSuccess, setShowSuccess] = useState(false);
 
     const [locationSuggestions, setLocationSuggestions] = useState<any[]>([]);
     const [selectedLocation, setSelectedLocation] = useState<{ lat: number, lon: number} | null>(null);
@@ -34,7 +42,7 @@ export default function PlanEventScreen() {
     const locationDebounceRef = useRef<number | null>(null)
 
     const inputValidator = () => {
-        const result: ValidateResult = validateInputs(eventTitle, eventType, eventDescription, eventLocationName, eventDate, eventTime, maxParticipants);
+        const result: ValidateResult = validateInputs(eventTitle, eventType, eventDescription, eventLocation, eventDate, eventTime, maxParticipants);
 
         if (!result.valid) {
             return result.errorMessage;
@@ -46,7 +54,7 @@ export default function PlanEventScreen() {
         setEventType("");
         setEventDate("");
         setEventTime("");
-        setEventLocationName("");
+        setEventLocation("");
         setMaxParticipants("");
         setEventDescription("");
     }
@@ -77,7 +85,7 @@ export default function PlanEventScreen() {
     };
 
     const onLocationInputChange = (text: string) => {
-        setEventLocationName(text);
+        setEventLocation(text);
         setSelectedLocation(null);
 
         if (locationDebounceRef.current) {
@@ -87,7 +95,8 @@ export default function PlanEventScreen() {
         locationDebounceRef.current = (setTimeout(() => fetchLocations(text), 500) as unknown) as number;
     }
 
-    const handlePlanButtonPress = () => {
+    const handlePlanButtonPress = async () => {
+        if (isPlanning) return;
 
         const error = inputValidator();
 
@@ -98,34 +107,38 @@ export default function PlanEventScreen() {
             return;
         }
 
-        const newEvent: Event = {
-            id: upcomingEvents.length + 1,
+        setIsPlanning(true);
+        setShowCreationConfirmation(false);
+
+        const eventDateTime = new Date(`${eventDate.trim()}T${eventTime.trim()}`).toISOString();
+
+        const newEvent: NewEvent = {
             title: eventTitle.trim(),
-            typology: eventType,
+            type: eventType,
             description: eventDescription.trim(),
-            eventCreator: user,
-            avgScore: 3.0,
-            locationName: eventLocationName.trim(),
+            date: eventDateTime.trim(),
+            location: eventLocation.trim(),
             latitude: selectedLocation ? selectedLocation.lat : 0.0,
             longitude: selectedLocation ? selectedLocation.lon : 0.0,
-            date: eventDate.trim(),
-            time: eventTime.trim(),
-            numParticipants: 1,
+            organizerId: user?.id,
             maxParticipants: parseInt(maxParticipants),
-            reviewed: false,
-            reviewScore: 0,
-            joined: true,
         };
 
-        if (checkIfEventAlreadyExists(newEvent)) {
+        try {
+            await planEvent(newEvent);
+            setShowSuccess(true);
+            resetFields();
+            setTimeout(() => {
+                setShowSuccess(false);
+            }, 2000);
+        }
+        catch (e) {
             setPlanError("You have already planned this event");
             setShowPlanError(true);
-            return;
         }
-
-        planEvent(newEvent);
-        setShowCreationConfirmation(false);
-        resetFields();
+        finally {
+            setIsPlanning(false);
+        }
     }
 
     return (
@@ -141,6 +154,36 @@ export default function PlanEventScreen() {
                         </Pressable>
                     </View>
                 </View>
+            </Modal>
+
+            <Modal visible={showSuccess} transparent animationType="fade">
+                <View style={styles.modalLayout}>
+                    <View style={styles.modalContent}>
+                        <Image source={require("../../assets/images/check-mark.png")} style={styles.successIcon} />
+                        <Text style={styles.modalTitle}>Event Created Successfully!</Text>
+                        <Text style={styles.modalSubtitle}>Your event has been added to the upcoming events.</Text>
+                    </View>
+                </View>
+            </Modal>
+
+            <Modal visible={showCreationConfirmation} transparent animationType="fade" onRequestClose={() => setShowCreationConfirmation(false)}>
+                <Pressable style={styles.modalLayout} onPress={() => setShowCreationConfirmation(false)}>
+                    <View style={styles.modalContent}>
+                        <Text style={styles.modalTitle}>Are you sure you want to plan this event?</Text>
+                        <View style={styles.modalButtons}>
+                            <Pressable style={[styles.modalButtonConfirm, isPlanning && styles.buttonDisabled]} onPress={() => handlePlanButtonPress()} disabled={isPlanning}>
+                                {isPlanning ? (
+                                    <ActivityIndicator color="#111827" />
+                                ) : (
+                                    <Text style={styles.modalButtonText}>Yes</Text>
+                                )}
+                            </Pressable>
+                            <Pressable style={[styles.modalButtonCancel, isPlanning && styles.buttonDisabled]} onPress={() => setShowCreationConfirmation(false)} disabled={isPlanning}>
+                                <Text style={styles.modalButtonText}>No</Text>
+                            </Pressable>
+                        </View>
+                    </View>
+                </Pressable>
             </Modal>
 
 
@@ -178,14 +221,14 @@ export default function PlanEventScreen() {
                     <Text style={styles.title}>Location</Text>
                     <View style={[styles.locationInput, { position: "relative" }]}>
                         <Image source={require("../../assets/images/pin.png")} style={styles.icon} />
-                        <TextInput placeholder="ex. Via Dante Alighieri 50" value={eventLocationName} onChangeText={onLocationInputChange} style={styles.input} />
+                        <TextInput placeholder="ex. Via Dante Alighieri 50" value={eventLocation} onChangeText={onLocationInputChange} style={styles.input} />
 
                         {locationSuggestions.length > 0 && (
                             <View style={styles.locationSuggestions}>
                                 <ScrollView nestedScrollEnabled keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: verticalScale(8)}}>
                                     {locationSuggestions.map(item => (
                                         <Pressable key={item.place_id} onPress={() => {
-                                            setEventLocationName(item.display_name);
+                                            setEventLocation(item.display_name);
                                             setSelectedLocation({ lat: parseFloat(item.lat), lon: parseFloat(item.lon) });
                                             setLocationSuggestions([]);
                                         }} style={styles.locationSuggestionItem}>
@@ -210,28 +253,12 @@ export default function PlanEventScreen() {
                 </View>
 
                 <LinearGradient colors={['#8b5cf6', '#d946ef', '#ec4899']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.PlanButtonContainer}>
-                    <Pressable style={styles.PlanButtonContent} onPress={() => setShowCreationConfirmation(true)}>
+                    <Pressable style={[styles.PlanButtonContent, isPlanning && styles.buttonDisabled]} onPress={() => setShowCreationConfirmation(true)} disabled={isPlanning}>
                         <Image source={require("../../assets/images/glowing-star.png")} style={styles.PlanButton} />
                         <Text style={styles.planButtonText}>Plan Event</Text>
                     </Pressable>
                 </LinearGradient>
             </ScrollView>
-
-            <Modal visible={showCreationConfirmation} transparent animationType="fade" onRequestClose={() => setShowCreationConfirmation(false)}>
-                <Pressable style={styles.modalLayout} onPress={() => setShowCreationConfirmation(false)}>
-                    <View style={styles.modalContent}>
-                        <Text style={styles.modalTitle}>Are you sure you want to plan this event?</Text>
-                        <View style={styles.modalButtons}>
-                            <Pressable style={styles.modalButtonConfirm} onPress={() => handlePlanButtonPress()}>
-                                <Text style={styles.modalButtonText}>Yes</Text>
-                            </Pressable>
-                            <Pressable style={styles.modalButtonCancel} onPress={() => setShowCreationConfirmation(false)}>
-                                <Text style={styles.modalButtonText}>No</Text>
-                            </Pressable>
-                        </View>
-                    </View>
-                </Pressable>
-            </Modal>
         </KeyboardAvoidingView>
     );
 }
@@ -511,5 +538,13 @@ const styles = StyleSheet.create({
         fontSize: moderateScale(16),
         fontWeight: "700",
         fontFamily: defaultFontFamily,
+    },
+    successIcon: {
+        width: horizontalScale(60),
+        height: verticalScale(60),
+        marginBottom: verticalScale(16),
+    },
+    buttonDisabled: {
+        opacity: 0.6,
     },
 });
