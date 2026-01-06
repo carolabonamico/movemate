@@ -1,5 +1,5 @@
 // IP address
-const IP_ADDRESS = '192.168.0.54';
+const IP_ADDRESS = window.location.hostname;
 
 // API Configuration
 export const API_BASE_URL = `http://${IP_ADDRESS}:3000`;

@@ -38,6 +38,10 @@ export type ReviewStatus = {
     rating: number;
 }
 
+export default function DataPage() {
+    return null;
+}
+
 export type Question = {
     id: number;
     text: string;
