@@ -5,7 +5,7 @@ import { useFocusEffect } from "@react-navigation/native";
 import { LinearGradient } from "expo-linear-gradient";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useContext, useState } from "react";
-import { Image, Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useEvents } from "../../assets/utils/eventsContext";
 import { getImageFromType } from "../../assets/utils/imageProvider";
 import { UserContext } from "../../assets/utils/userContext";
@@ -100,75 +100,91 @@ export default function EventDetails() {
     return (
         <>
             <Stack.Screen/>
-            <View style={styles.eventDetailsContainer}>
-                <View style={styles.eventTitleContainer}>
-                    <Text numberOfLines={4} adjustsFontSizeToFit style={styles.eventTitle}>{event.title}</Text>
-                    <Image source={getImageFromType(event.type)} style={{ width: horizontalScale(30), height: verticalScale(30) }} resizeMode="contain" />
-                </View>
-
-                <Text numberOfLines={4} adjustsFontSizeToFit style={styles.eventDescriptionHeader}>Description</Text>
-                <Text adjustsFontSizeToFit style={styles.eventDescriptionText}>{event.description}</Text>
-
-                <View style={styles.separator} />
-
-                <View style={styles.eventCreatorSection}>
-                    <Text style={styles.eventCreatorText}>Event organized by:</Text>
-                    <Text style={styles.eventCreatorName}>{event.organizerSurname} {event.organizerName} ({Number(event.organizerScore)} ⭐)</Text>
-                </View>
-
-                <View style={styles.separator} />
-
-                <View style={styles.eventLocationSection}>
-                    <Image source={require("../../assets/images/pin.png")} style={{ width: horizontalScale(24), height: verticalScale(24) }}/>
-                    <Text style={styles.eventLocationText}>{event.location}</Text>
-                </View>
-
-                <View style={styles.separator} />
-
-                <View style={styles.eventTimeSection}>
-                    <Image source={require("../../assets/images/alarm-clock.png")} style={{ width: horizontalScale(24), height: verticalScale(24) }} />
-                    <Text style={styles.eventTimeText}>{event.date.split('T')[0]}</Text>
-                    <Text style={styles.eventTimeText}>{event.date.split('T')[1].substring(0,5)}</Text>
-                </View>
-
-                <View style={styles.separator} />
-
-                <View style={styles.eventParticipantsSection}>
-                    <Image source={require("../../assets/images/bell.png")} style={{ width: horizontalScale(24), height: verticalScale(24) }} />
-                    <Text style={styles.eventParticipantsText}>{event.numParticipants} / {event.maxParticipants} participants</Text>
-                </View>
-
-                <View style={styles.buttons}>
-                    <View style={{ flexDirection: "row", gap: horizontalScale(12) }}>
-                        { isOrganizer ? (
-                            <>
-                                <Pressable style={styles.editButton} onPress={() => handleEditButtonPress()} >
-                                    <Text style={styles.editButtonText}>Edit</Text>
-                                </Pressable>
-                                <Pressable style={styles.quitButton} onPress={() => setShowQuitConfirmation(true)}>
-                                    <Text style={styles.quitButtonText}>Delete</Text>
-                                </Pressable>
-                            </>
-                        ) : (
-                            <>
-                                {!joined ? (
-                                    <Pressable style={styles.joinButton} onPress={() => setShowJoinConfirmation(true)}>
-                                        <Text style={styles.joinButtonText}>Join</Text>
-                                    </Pressable>
-                                ) : (
-                                    <Pressable style={styles.quitButton} onPress={() => setShowQuitConfirmation(true)}>
-                                        <Text style={styles.quitButtonText}>Quit</Text>
-                                    </Pressable>
-                                )}
-                            </>
-                        )}
+            <View style={styles.mainContainer}>
+                <ScrollView 
+                    contentContainerStyle={styles.scrollContent}
+                    showsVerticalScrollIndicator={false}
+                >
+                    <View style={styles.cardContainer}>
+                        <View style={styles.headerRow}>
+                            <Text numberOfLines={3} adjustsFontSizeToFit style={styles.eventTitle}>{event.title}</Text>
+                            <Image source={getImageFromType(event.type)} style={styles.typeIcon} resizeMode="contain" />
+                        </View>
+                        <View style={styles.infoRow}>
+                            <Text style={styles.infoText}>
+                                <Text style={{fontWeight: '600'}}>Organized by: </Text>
+                                    {event.organizerSurname} {event.organizerName} 
+                                <Text style={{fontWeight: '400', fontSize: moderateScale(14)}}> ({Number(event.organizerScore)} ⭐)</Text>
+                            </Text>
+                        </View>
                     </View>
-                    
-                    <LinearGradient colors={['#f9be7aff', '#fde68a', '#edd77eff']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.chatButton} >
-                        <Pressable onPress={() => handleChatButtonPress() }>
-                            <Text style={styles.chatButtonText}>Chat</Text>
-                        </Pressable>
-                    </LinearGradient>
+
+                    <View style={styles.cardContainer}>
+                        <Text style={styles.sectionTitle}>Description</Text>
+                        <Text style={styles.descriptionText}>{event.description}</Text>
+                    </View>
+
+                    <View style={styles.cardContainer}>
+                        <Text style={styles.sectionTitle}>Date & Time</Text>
+                        <View style={styles.infoRow}>
+                            <Image source={require("../../assets/images/calendar.png")} style={styles.icon} />
+                            <Text style={styles.infoText}>{event.date.split('T')[0]}</Text>
+                        </View>
+                        <View style={[styles.infoRow, { marginTop: verticalScale(8) }]}>
+                             <Image source={require("../../assets/images/alarm-clock.png")} style={styles.icon} />
+                            <Text style={styles.infoText}>{event.date.split('T')[1].substring(0,5)}</Text>
+                        </View>
+                    </View>
+
+                    <View style={styles.cardContainer}>
+                        <Text style={styles.sectionTitle}>Location</Text>
+                        <View style={styles.infoRow}>
+                            <Image source={require("../../assets/images/pin.png")} style={styles.icon} />
+                            <Text style={styles.infoText}>{event.location}</Text>
+                        </View>
+                    </View>
+
+                    <View style={styles.cardContainer}>
+                        <Text style={styles.sectionTitle}>Participants</Text>
+                        <View style={styles.infoRow}>
+                            <Image source={require("../../assets/images/users.png")} style={styles.icon} /> 
+                            <Text style={styles.infoText}>{event.numParticipants} / {event.maxParticipants} joined</Text>
+                        </View>
+                    </View>
+                </ScrollView>
+
+                <View style={styles.footerContainer}>
+                    <View style={styles.buttons}>
+                        <View style={{ flexDirection: "row", gap: horizontalScale(12) }}>
+                            { isOrganizer ? (
+                                <>
+                                    <Pressable style={styles.editButton} onPress={() => handleEditButtonPress()} >
+                                        <Text style={styles.buttonPink}>Edit</Text>
+                                    </Pressable>
+                                    <Pressable style={styles.quitButton} onPress={() => setShowQuitConfirmation(true)}>
+                                        <Text style={styles.buttonBlack}>Delete</Text>
+                                    </Pressable>
+                                </>
+                            ) : (
+                                <>
+                                    {!joined ? (
+                                        <Pressable style={styles.joinButton} onPress={() => setShowJoinConfirmation(true)}>
+                                            <Text style={styles.buttonPink}>Join</Text>
+                                        </Pressable>
+                                    ) : (
+                                        <Pressable style={styles.quitButton} onPress={() => setShowQuitConfirmation(true)}>
+                                            <Text style={styles.buttonBlack}>Quit</Text>
+                                        </Pressable>
+                                    )}
+                                </>
+                            )}
+                        </View>
+                        <LinearGradient colors={['#8b5cf6', '#d946ef', '#ec4899']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.chatButtonContainer} >
+                                <Pressable style={styles.chatButton} onPress={() => handleChatButtonPress() }>
+                                    <Text style={styles.buttonText}>Chat</Text>
+                                </Pressable>
+                        </LinearGradient>
+                    </View>
                 </View>
 
                 <Modal visible={showJoinConfirmation} transparent animationType="fade" onRequestClose={() => handleClosure()}>
@@ -178,10 +194,10 @@ export default function EventDetails() {
                             <Text style={styles.modalSubtitle}>You can quit the event later if you change your mind.</Text>
                             <View style={styles.modalButtons}>
                                 <Pressable style={styles.modalButtonConfirm} onPress={() => handleJoin()}>
-                                    <Text style={styles.modalButtonText}>Yes</Text>
+                                    <Text style={styles.buttonPink}>Yes</Text>
                                 </Pressable>
                                 <Pressable style={styles.modalButtonCancel} onPress={() => setShowJoinConfirmation(false)}>
-                                    <Text style={styles.modalButtonText}>No</Text>
+                                    <Text style={styles.buttonBlack}>No</Text>
                                 </Pressable>
                             </View>
                         </View>
@@ -201,10 +217,10 @@ export default function EventDetails() {
                             )}
                             <View style={styles.modalButtons}>
                                 <Pressable style={styles.modalButtonConfirm} onPress={() => handleQuit()}>
-                                    <Text style={styles.modalButtonText}>Yes</Text>
+                                    <Text style={styles.buttonPink}>Yes</Text>
                                 </Pressable>
                                 <Pressable style={styles.modalButtonCancel} onPress={() => setShowQuitConfirmation(false)}>
-                                    <Text style={styles.modalButtonText}>No</Text>
+                                    <Text style={styles.buttonBlack}>No</Text>
                                 </Pressable>
                             </View>
                         </View>
@@ -215,160 +231,155 @@ export default function EventDetails() {
     );
 }
 
-
 const styles = StyleSheet.create({
-    eventTitleContainer: {
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: verticalScale(10),
-    },
-    eventTitle: {
-        color: "#111827",
-        fontWeight: "800",
-        fontSize: moderateScale(26),
-        fontFamily: defaultFontFamily,
-    },
-    eventDetailsContainer: {
+    mainContainer: {
         flex: 1,
-        padding: horizontalScale(28),
-        gap: verticalScale(16),
+        backgroundColor: "#F5F5F5",
     },
-    eventDescriptionHeader: {
-        fontSize: moderateScale(18),
-        fontWeight: "800",
-        marginBottom: verticalScale(10),
-        textAlign: "center",
-        color: "#111827",
-        fontFamily: defaultFontFamily,
+    scrollContent: {
+        padding: moderateScale(20),
+        paddingBottom: verticalScale(100), 
     },
-    eventDescriptionText: {
-        fontSize: moderateScale(16),
-        marginBottom: verticalScale(16),
-        color: "#111827",
-        fontFamily: defaultFontFamily,
-    },
-    eventCreatorSection: {
-        marginBottom: verticalScale(8),
-    },
-    eventCreatorText: {
-        fontSize: moderateScale(18),
-        fontWeight: "700",
-        textAlign: "center",
-        color: "#111827",
-        fontFamily: defaultFontFamily,
-    },
-    eventCreatorName: {
-        fontSize: moderateScale(18),
-        fontWeight: "600",
-        textAlign: "center",
-        color: "#111827",
-        fontFamily: defaultFontFamily,
-    },
-    eventLocationSection: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: horizontalScale(10),
-        marginBottom: verticalScale(8),
-    },
-    eventLocationText: {
-        fontSize: moderateScale(18),
-        color: "#111827",
-        fontFamily: defaultFontFamily,
-    },
-    eventTimeSection: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: horizontalScale(10),
-        marginBottom: verticalScale(8),
-    },
-    eventTimeText: {
-        fontSize: moderateScale(18),
-        color: "#111827",
-        fontFamily: defaultFontFamily,
-    },
-    eventParticipantsSection: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: horizontalScale(10),
-    },
-    eventParticipantsText: {
-        fontSize: moderateScale(18),
-        color: "#111827",
-        fontFamily: defaultFontFamily,
+    footerContainer: {
+        position: 'absolute',
+        bottom: 0,
+        left: 0,
+        right: 0,
+        backgroundColor: "#ffffffc1",
+        paddingVertical: verticalScale(15),
+        paddingHorizontal: horizontalScale(20),
+        borderTopLeftRadius: moderateScale(20),
+        borderTopRightRadius: moderateScale(20),
+        shadowColor: "#000",
+        shadowOffset: { width: 0, height: -2 },
+        shadowOpacity: 0.1,
+        shadowRadius: 5,
+        elevation: 10,
+        zIndex: 10,
     },
     buttons: {
         flexDirection: "column",
         alignItems: "center",
-        marginTop: verticalScale(24),
         gap: verticalScale(12),
     },
-    joinButton: {
-        marginTop: verticalScale(24),
-        backgroundColor: "#528E5A",
-        paddingVertical: verticalScale(8),
-        width: "35%",
-        alignSelf: "center",
-        borderRadius: 18,
+    cardContainer: {
+        backgroundColor: "#fff",
+        borderRadius: moderateScale(20),
+        padding: moderateScale(18),
+        marginBottom: verticalScale(16),
+        shadowColor: "#000",
+        shadowOffset: { width: 0, height: verticalScale(2) },
+        shadowOpacity: 0.08,
+        shadowRadius: moderateScale(8),
+        elevation: 4,
     },
-    joinButtonText: {
-        color: "#F5F5F5",
-        fontSize: moderateScale(28),
-        fontWeight: "800",
-        textAlign: "center",
+    headerRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        gap: horizontalScale(10),
+    },
+    sectionTitle: {
+        fontSize: moderateScale(16),
+        fontWeight: "700",
+        marginBottom: verticalScale(10),
+        color: "#111827",
         fontFamily: defaultFontFamily,
+    },
+    eventTitle: {
+        flex: 1,
+        color: "#111827",
+        fontWeight: "800",
+        fontSize: moderateScale(22),
+        fontFamily: defaultFontFamily,
+    },
+    typeIcon: {
+        width: horizontalScale(40),
+        height: verticalScale(40),
+    },
+    infoRow: {
+        flexDirection: "row",
+        alignItems: "center",
+    },
+    icon: {
+        width: horizontalScale(24),
+        height: verticalScale(24),
+        marginRight: horizontalScale(10),
+        resizeMode: "contain",
+    },
+    infoText: {
+        fontSize: moderateScale(16),
+        color: "#111827",
+        fontFamily: defaultFontFamily,
+        flex: 1,
+    },
+    descriptionText: {
+        fontSize: moderateScale(16),
+        color: "#111827",
+        fontFamily: defaultFontFamily,
+        lineHeight: verticalScale(22),
+    },
+    joinButton: {
+        backgroundColor: "#ffffffff",
+        paddingVertical: verticalScale(12),
+        width: horizontalScale(120),
+        minWidth: "35%",
+        borderRadius: moderateScale(30),
+        alignItems: "center",
+        justifyContent: "center",
+        borderWidth: 0.5,
+        borderColor: "#d946ef",
     },
     quitButton: {
-        marginTop: verticalScale(24),
-        backgroundColor: "#E15554",
-        paddingVertical: verticalScale(8),
-        width: "35%",
-        alignSelf: "center",
-        borderRadius: 18,
-    },
-    quitButtonText: {
-        color: "#F5F5F5",
-        fontSize: moderateScale(28),
-        fontWeight: "800",
-        textAlign: "center",
-        fontFamily: defaultFontFamily,
+        backgroundColor: "#ffffffff",
+        paddingVertical: verticalScale(12),
+        minWidth: "35%",
+        borderRadius: moderateScale(30),
+        alignItems: "center",
+        justifyContent: "center",
     },
     editButton: {
-        marginTop: verticalScale(24),
-        backgroundColor: "#528E5A",
-        paddingVertical: verticalScale(8),
+        backgroundColor: "#ffffffff",
+        paddingVertical: verticalScale(12),
+        minWidth: "35%",
+        borderRadius: moderateScale(30),
+        alignItems: "center",
+        justifyContent: "center",
+        borderWidth: 0.5,
+        borderColor: "#d946ef",
+    },
+    chatButtonContainer: {
         width: "35%",
         alignSelf: "center",
-        borderRadius: moderateScale(18),
-    },
-    editButtonText: {
-        color: "#F5F5F5",
-        fontSize: moderateScale(28),
-        fontWeight: "800",
-        textAlign: "center",
-        fontFamily: "Montserrat",
+        borderRadius: moderateScale(30),
+        overflow: 'hidden',
     },
     chatButton: {
-        marginTop: verticalScale(16),
-        marginBottom: verticalScale(12),
-        paddingVertical: verticalScale(8),
-        width: "35%",
-        alignSelf: "center",
-        borderRadius: 18,
+        paddingVertical: verticalScale(12),
+        alignItems: "center",
+        justifyContent: "center",
+        width: '100%',
     },
-    chatButtonText: {
-        color: "#111827",
-        fontSize: moderateScale(28),
-        fontWeight: "800",
+    buttonText: {
+        color: "#F5F5F5",
+        fontSize: moderateScale(16),
+        fontWeight: "700",
         textAlign: "center",
         fontFamily: defaultFontFamily,
     },
-    separator: {
-        width: "50%",
-        height: StyleSheet.hairlineWidth,
-        backgroundColor: "#111827",
-        marginVertical: verticalScale(6),
-        marginLeft: "25%",
+    buttonBlack: {
+        color: "#000000ff",
+        fontSize: moderateScale(16),
+        fontWeight: "700",
+        textAlign: "center",
+        fontFamily: defaultFontFamily,
+    },
+    buttonPink: {
+        color: "#d946ef",
+        fontSize: moderateScale(16),
+        fontWeight: "700",
+        textAlign: "center",
+        fontFamily: defaultFontFamily,
     },
     modalLayout: {
         flex: 1,
@@ -379,11 +390,11 @@ const styles = StyleSheet.create({
     },
     modalContent: {
         backgroundColor: "#F5F5F5",
-        borderRadius: 20,
+        borderRadius: moderateScale(30),
         padding: horizontalScale(30),
         alignItems: "center",
-        borderWidth: 2,
-        borderColor: "#111827",
+        borderWidth: 0.5,
+        borderColor: "#d946ef",
         maxWidth: "75%",
     },
     modalTitle: {
@@ -407,21 +418,19 @@ const styles = StyleSheet.create({
         marginTop: verticalScale(24),
     },
     modalButtonCancel: {
-        backgroundColor: "#E15554",
-        paddingVertical: verticalScale(10),
+        backgroundColor: "#ffffffff",
+        paddingVertical: verticalScale(12),
         paddingHorizontal: horizontalScale(20),
-        borderRadius: 12,
+        borderRadius: moderateScale(30),
+        alignItems: "center",
     },
     modalButtonConfirm: {
-        backgroundColor: "#528E5A",
-        paddingVertical: verticalScale(10),
+        backgroundColor: "#ffffffff",
+        paddingVertical: verticalScale(12),
         paddingHorizontal: horizontalScale(20),
-        borderRadius: 12,
+        borderRadius: moderateScale(30),
+        alignItems: "center",
+        borderWidth: 0.5,
+        borderColor: "#d946ef",
     },
-    modalButtonText: {
-        color: "#F5F5F5",
-        fontSize: moderateScale(16),
-        fontWeight: "700",
-        fontFamily: defaultFontFamily,
-    },
-})
+});

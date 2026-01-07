@@ -9,7 +9,7 @@ import type { User } from '../assets/utils/userContext';
 
 const HeaderGradient = () => (
   <LinearGradient
-    colors={['#f9be7aff', '#fde68a', '#edd77eff']}
+    colors={['#8b5cf6', '#d946ef', '#ec4899']}
     start={{ x: 0, y: 0 }}
     end={{ x: 1, y: 0 }}
     style={{ flex: 1 }}

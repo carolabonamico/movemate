@@ -2,13 +2,28 @@ import { defaultFontFamily } from "@/assets/utils/fonts";
 import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams } from 'expo-router';
 import { useContext, useEffect, useRef, useState } from 'react';
-import { FlatList, Image, KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { 
+    FlatList, 
+    Image, 
+    KeyboardAvoidingView, 
+    Platform, 
+    StyleSheet, 
+    Text, 
+    TextInput, 
+    TouchableOpacity, 
+    View, 
+    SafeAreaView 
+} from 'react-native';
+// ✅ IMPORTA QUESTO PER IL CALCOLO DINAMICO
+import { useHeaderHeight } from '@react-navigation/elements';
+
 import { LoadingScreen } from '../../assets/components/loadingScreen';
 import webSocketService from '../../assets/components/webSocketService';
 import { API_ENDPOINTS } from '../../assets/utils/apiConfig';
 import { horizontalScale, moderateScale, verticalScale } from '../../assets/utils/dimensions';
 import { UserContext } from '../../assets/utils/userContext';
 
+// --- TIPI ---
 type Message = {
     eventId: number;
     userId: number;
@@ -17,6 +32,7 @@ type Message = {
     createdAt: string;
 }
 
+// --- COMPONENTE BOLLA MESSAGGIO ---
 function MessageBubble({ item, mine} : { item: Message; mine: boolean }) {
     const time = new Date(item.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     const initial = item.userName.charAt(0).toUpperCase();
@@ -43,32 +59,38 @@ function MessageBubble({ item, mine} : { item: Message; mine: boolean }) {
             )}
         </View>
     )
-
 }
 
+// --- COMPONENTE PRINCIPALE ---
 export default function ChatRoom() {
     const user = useContext(UserContext);
     const [isLoading, setIsLoading] = useState(true);
+    
+    // ✅ CALCOLA L'ALTEZZA ESATTA DELL'HEADER (Status Bar + Titolo)
+    const headerHeight = useHeaderHeight();
+
+    const params = useLocalSearchParams<{ eventID: string; eventTitle: string }>();
+    const listRef = useRef<FlatList<Message> | null >(null);
+
+    const [messages, setMessages] = useState<Message[]>([]);
+    const [input, setInput] = useState('');
 
     if (!user) {
         return <LoadingScreen text="Loading user..." />;
     }
 
-    const params = useLocalSearchParams<{ eventID: string; eventTitle: string }>();
-
-    const listRef = useRef<FlatList<Message> | null >(null);
-    const [keyboardHeight, setKeyboardHeight] = useState(0);
-
-    const [messages, setMessages] = useState<Message[]>([]);
-    const [input, setInput] = useState('');
-
+    // Scroll automatico
     useEffect(() => {
-        setTimeout(() => { listRef.current?.scrollToOffset({ offset: 0, animated: true }); }, 50);
+        setTimeout(() => { 
+            if(messages.length > 0) {
+                listRef.current?.scrollToEnd({ animated: true });
+            }
+        }, 100);
     }, [messages]);
 
+    // WebSocket & Fetch Logic
     useEffect(() => {
         setIsLoading(true);
-        // Load previous messages
         fetch(API_ENDPOINTS.messages(Number(params.eventID)))
             .then(response => response.json())
             .then(data => {
@@ -84,7 +106,6 @@ export default function ChatRoom() {
             .catch(error => console.error('Error loading messages:', error));
 
         webSocketService.connect();
-        // Don't automatically join - user should already be joined to access chat
 
         const messageCallback = (data: any) => {
             if (data.type === 'chat') {
@@ -119,16 +140,12 @@ export default function ChatRoom() {
                 createdAt: new Date().toISOString()
             };
 
-            // Send via WebSocket
             webSocketService.sendChatMessage(messageData.eventId, messageData.userId, messageData.userName, messageData.text);
 
-            // Save to DB via API
             try {
                 await fetch(API_ENDPOINTS.sendMessage, {
                     method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
+                    headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(messageData),
                 });
             } catch (error) {
@@ -145,47 +162,65 @@ export default function ChatRoom() {
     }
 
     return(
-        <KeyboardAvoidingView style={styles.chatPageContainer} behavior={Platform.OS === 'ios' ? 'padding' : "height"} keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}>
-            <Text style={styles.chatPageTitle}>{params.eventTitle} Chat</Text>
-            <FlatList data={messages} keyExtractor={(item, index) => index.toString()}
-                renderItem={({ item }) => <MessageBubble item={item} mine={item.userName === user.username} />}
-                contentContainerStyle={[styles.messageListContent, styles.messageListGrow ]} keyboardShouldPersistTaps="handled" style={styles.messageList}
-            />
+        <SafeAreaView style={{ flex: 1, backgroundColor: '#F5F5F5' }}>
+            <KeyboardAvoidingView
+                style={styles.chatPageContainer}
+                behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+                // ✅ QUI LA MAGIA: Usiamo l'altezza calcolata dinamicamente
+                keyboardVerticalOffset={Platform.OS === 'ios' ? headerHeight : 0}
+            >
+                <Text style={styles.chatPageTitle}>{params.eventTitle} Chat</Text>
+                
+                <FlatList 
+                    ref={listRef}
+                    data={messages} 
+                    keyExtractor={(item, index) => index.toString()}
+                    renderItem={({ item }) => <MessageBubble item={item} mine={item.userName === user.username} />}
+                    contentContainerStyle={styles.messageListContent} 
+                    keyboardShouldPersistTaps="handled" 
+                    style={styles.messageList}
+                />
 
-            <View style={[styles.inputContainer, { marginBottom: Platform.OS === 'ios' ? verticalScale(30) : (keyboardHeight ? verticalScale(6) : verticalScale(30))}]}>
-                <TextInput style={styles.input} value={input} onChangeText={setInput} placeholder="Type a message..." multiline />
-                <TouchableOpacity onPress={sendMessage} activeOpacity={0.8}>
-                    <LinearGradient colors={["#d946ef", "#ec4899"]} style={styles.sendButton} >
-                        <Image source={require('../../assets/images/send-icon.png')} style={styles.sendIcon} />
-                    </LinearGradient>
-                </TouchableOpacity>
-            </View>
-        </KeyboardAvoidingView>
+                <View style={styles.inputContainer}>        
+                    <TextInput 
+                        style={styles.input} 
+                        value={input} 
+                        onChangeText={setInput} 
+                        placeholder="Type a message..." 
+                        multiline 
+                    />
+                    <TouchableOpacity onPress={sendMessage} activeOpacity={0.8}>
+                        <LinearGradient colors={["#d946ef", "#ec4899"]} style={styles.sendButton} >
+                            <Image source={require('../../assets/images/send-icon.png')} style={styles.sendIcon} />
+                        </LinearGradient>
+                    </TouchableOpacity>
+                </View>
+            </KeyboardAvoidingView>
+        </SafeAreaView>
     );
 }
 
 const styles = StyleSheet.create({
     chatPageContainer: {
         flex: 1,
-        padding: 20,
         backgroundColor: '#F5F5F5',
     },
     chatPageTitle: {
         fontSize: 30,
         fontWeight: '800',
-        marginTop: 16,
-        marginBottom: 30,
+        marginTop: verticalScale(10),
+        marginBottom: verticalScale(10),
         alignSelf: 'center',
         color: '#111227',
         fontFamily: defaultFontFamily,
     },
     messageListContent: {
         paddingVertical: verticalScale(12),
-        paddingHorizontal: horizontalScale(12),
+        paddingHorizontal: horizontalScale(16),
+        paddingBottom: 20, 
     },
-    messageListGrow: {
-        flexGrow: 1,
-        justifyContent: 'flex-end',
+    messageList: {
+        flex: 1,
     },
     messageRow: {
         flexDirection: 'row',
@@ -243,43 +278,41 @@ const styles = StyleSheet.create({
         marginTop: verticalScale(6),
         alignSelf: 'flex-end',
     },
-    messageList: {
-        flex: 1,
-        marginBottom: 16,
-    },
-    messageItem: {
-        backgroundColor: '#FFFFFF',
-        padding: 12,
-        borderRadius: 8,
-        marginBottom: 8,
-    },
     inputContainer: {
         backgroundColor: '#FFFFFF',
         flexDirection: 'row',
         alignItems: 'center',
-        paddingVertical: verticalScale(8),
-        paddingHorizontal: horizontalScale(12),
-        marginBottom: verticalScale(30),
+        paddingVertical: verticalScale(10),
+        paddingHorizontal: horizontalScale(15),
+        
+        // Zero Gap Solution
+        marginBottom: 0, 
+        paddingBottom: Platform.OS === 'ios' ? 10 : 10,
+        
         borderTopWidth: 1,
         borderColor: '#eee',
-        borderRadius: moderateScale(30),
     },
     input: {
         flex: 1,
         fontSize: moderateScale(16),
-        maxHeight: verticalScale(120),
-        marginRight: horizontalScale(8),
+        maxHeight: verticalScale(100),
+        marginRight: horizontalScale(10),
+        backgroundColor: '#f0f0f0',
+        borderRadius: 20,
+        paddingHorizontal: 15,
+        paddingTop: 10,
+        paddingBottom: 10,
     },
     sendButton: {
-        width: horizontalScale(44),
-        height: verticalScale(44),
-        borderRadius: horizontalScale(22),
+        width: horizontalScale(40),
+        height: verticalScale(40),
+        borderRadius: horizontalScale(20),
         alignItems: 'center',
         justifyContent: 'center',
     },
     sendIcon: {
-        width: horizontalScale(20),
-        height: verticalScale(20),
+        width: horizontalScale(18),
+        height: verticalScale(18),
         tintColor: '#FFFFFF',
     },
 });

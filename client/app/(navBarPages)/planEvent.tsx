@@ -1,16 +1,18 @@
-import { LoadingScreen } from "@/assets/components/loadingScreen";
-import { defaultFontFamily } from "@/assets/utils/fonts";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import { useContext, useRef, useState } from "react";
-import { ActivityIndicator, Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
-import { horizontalScale, moderateScale, verticalScale } from "../../assets/utils/dimensions";
+import { ActivityIndicator, Image, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
+import DateTimePicker from '@react-native-community/datetimepicker';
+
+import { LoadingScreen } from "@/assets/components/loadingScreen";
+import { defaultFontFamily } from "@/assets/utils/fonts";
 import { useEvents } from "../../assets/utils/eventsContext";
-import type { ValidateResult } from "../../assets/utils/inputValidator";
 import { validateInputs } from "../../assets/utils/inputValidator";
 import { UserContext } from "../../assets/utils/userContext";
 import type { NewEvent } from "../data";
 import { eventTypes } from "../data";
+import { horizontalScale, moderateScale, verticalScale } from "../../assets/utils/dimensions";
 
 export default function PlanEventScreen() {
     const router = useRouter();
@@ -24,36 +26,55 @@ export default function PlanEventScreen() {
 
     const [eventTitle, setEventTitle] = useState("");
     const [eventType, setEventType] = useState("");
-    const [eventDate, setEventDate] = useState("");
-    const [eventTime, setEventTime] = useState("");
     const [eventLocation, setEventLocation] = useState("");
     const [maxParticipants, setMaxParticipants] = useState("");
     const [eventDescription, setEventDescription] = useState("");
-
+    const [dateObject, setDateObject] = useState(new Date());
+    const [timeObject, setTimeObject] = useState(new Date());
+    const [eventDateDisplay, setEventDateDisplay] = useState("");
+    const [eventTimeDisplay, setEventTimeDisplay] = useState("");
+    const [showDatePicker, setShowDatePicker] = useState(false);
+    const [showTimePicker, setShowTimePicker] = useState(false);
     const [isPlanning, setIsPlanning] = useState(false);
     const [showPlanError, setShowPlanError] = useState(false);
     const [planError, setPlanError] = useState("");
     const [showCreationConfirmation, setShowCreationConfirmation] = useState(false);
     const [showSuccess, setShowSuccess] = useState(false);
-
     const [locationSuggestions, setLocationSuggestions] = useState<any[]>([]);
     const [selectedLocation, setSelectedLocation] = useState<{ lat: number, lon: number} | null>(null);
-    const [fetchingLocations, setFetchingLocations] = useState(false);
     const locationDebounceRef = useRef<number | null>(null)
 
-    const inputValidator = () => {
-        const result: ValidateResult = validateInputs(eventTitle, eventType, eventDescription, eventLocation, eventDate, eventTime, maxParticipants);
-
-        if (!result.valid) {
-            return result.errorMessage;
+    const onChangeDate = (event: any, selectedDate?: Date) => {
+        if (Platform.OS === 'android') setShowDatePicker(false);
+        if (selectedDate) {
+            setDateObject(selectedDate);
+            setEventDateDisplay(selectedDate.toISOString().split('T')[0]); // YYYY-MM-DD
         }
+    };
+
+    const onChangeTime = (event: any, selectedTime?: Date) => {
+        if (Platform.OS === 'android') setShowTimePicker(false);
+        if (selectedTime) {
+            setTimeObject(selectedTime);
+            const hours = selectedTime.getHours().toString().padStart(2, '0');
+            const minutes = selectedTime.getMinutes().toString().padStart(2, '0');
+            setEventTimeDisplay(`${hours}:${minutes}`);
+        }
+    };
+
+    const inputValidator = () => {
+        const result = validateInputs(
+            eventTitle, eventType, eventDescription, eventLocation, 
+            eventDateDisplay, eventTimeDisplay, maxParticipants
+        );
+        if (!result.valid) return result.errorMessage;
     }
 
     const resetFields = () => {
         setEventTitle("");
         setEventType("");
-        setEventDate("");
-        setEventTime("");
+        setEventDateDisplay("");
+        setEventTimeDisplay("");
         setEventLocation("");
         setMaxParticipants("");
         setEventDescription("");
@@ -64,42 +85,24 @@ export default function PlanEventScreen() {
             setLocationSuggestions([]);
             return;
         }
-        setFetchingLocations(true);
         try {
             const url = `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=5&q=${encodeURIComponent(query)}`;
-            const response = await fetch(url, {
-                headers: {
-                    Accept: "application/json",
-                    "User-Agent": "movemate-polito-hci-2025/1.0 (s343049@studenti.polito.it)"
-                }
-            });
+            const response = await fetch(url, { headers: { Accept: "application/json", "User-Agent": "movemate-polito-hci-2025/1.0" } });
             const data = await response.json();
             setLocationSuggestions(Array.isArray(data) ? data : []);
-        }
-        catch (error) {
-            setLocationSuggestions([]);
-        }
-        finally {
-            setFetchingLocations(false);
-        }
+        } catch (error) { setLocationSuggestions([]); }
     };
 
     const onLocationInputChange = (text: string) => {
         setEventLocation(text);
         setSelectedLocation(null);
-
-        if (locationDebounceRef.current) {
-            clearTimeout(locationDebounceRef.current);
-        }
-
+        if (locationDebounceRef.current) clearTimeout(locationDebounceRef.current);
         locationDebounceRef.current = (setTimeout(() => fetchLocations(text), 500) as unknown) as number;
     }
 
     const handlePlanButtonPress = async () => {
         if (isPlanning) return;
-
         const error = inputValidator();
-
         if (error) {
             setPlanError(error);
             setShowPlanError(true);
@@ -110,7 +113,7 @@ export default function PlanEventScreen() {
         setIsPlanning(true);
         setShowCreationConfirmation(false);
 
-        const eventDateTime = new Date(`${eventDate.trim()}T${eventTime.trim()}`).toISOString();
+        const eventDateTime = new Date(`${eventDateDisplay}T${eventTimeDisplay}`).toISOString();
 
         const newEvent: NewEvent = {
             title: eventTitle.trim(),
@@ -131,68 +134,64 @@ export default function PlanEventScreen() {
             setTimeout(() => {
                 setShowSuccess(false);
             }, 2000);
-        }
-        catch (e) {
-            setPlanError("You have already planned this event");
+        } catch (e) {
+            setPlanError("Failed to create event.");
             setShowPlanError(true);
-        }
-        finally {
+        } finally {
             setIsPlanning(false);
         }
     }
 
     return (
-        <KeyboardAvoidingView style={styles.planEventPageContainer} behavior={Platform.OS === "ios" ? "padding" : "height"} keyboardVerticalOffset={Platform.OS === "ios" ? 80 : 20}>
-
+        <View style={styles.planEventPageContainer}>
+            
             <Modal visible={showPlanError} transparent animationType="fade" onRequestClose={() => setShowPlanError(false)}>
-                <View style={styles.modalLayout}>
-                    <View style={styles.modalContent}>
-                        <Text style={styles.modalTitle}>Event Creation Failure</Text>
-                        <Text style={styles.modalSubtitle}>The event was not planned. {planError} </Text>
-                        <Pressable onPress={() => setShowPlanError(false) } style={styles.modalButtonContinue}>
-                            <Text style={styles.modalButtonContinueText}>Got it</Text>
-                        </Pressable>
-                    </View>
-                </View>
+                <View style={styles.modalLayout}><View style={styles.modalContent}>
+                    <Text style={styles.modalTitle}>Attention</Text>
+                    <Text style={styles.modalSubtitle}>{planError}</Text>
+                    <Pressable onPress={() => setShowPlanError(false) } style={styles.modalButtonContinue}>
+                        <Text style={styles.modalButtonContinueText}>Got it</Text>
+                    </Pressable>
+                </View></View>
             </Modal>
 
             <Modal visible={showSuccess} transparent animationType="fade">
-                <View style={styles.modalLayout}>
-                    <View style={styles.modalContent}>
-                        <Image source={require("../../assets/images/check-mark.png")} style={styles.successIcon} />
-                        <Text style={styles.modalTitle}>Event Created Successfully!</Text>
-                        <Text style={styles.modalSubtitle}>Your event has been added to the upcoming events.</Text>
-                    </View>
-                </View>
+                <View style={styles.modalLayout}><View style={styles.modalContent}>
+                    <Image source={require("../../assets/images/check-mark.png")} style={styles.successIcon} />
+                    <Text style={styles.modalTitle}>Success!</Text>
+                    <Text style={styles.modalSubtitle}>Event created.</Text>
+                </View></View>
             </Modal>
 
             <Modal visible={showCreationConfirmation} transparent animationType="fade" onRequestClose={() => setShowCreationConfirmation(false)}>
-                <Pressable style={styles.modalLayout} onPress={() => setShowCreationConfirmation(false)}>
-                    <View style={styles.modalContent}>
-                        <Text style={styles.modalTitle}>Are you sure you want to plan this event?</Text>
-                        <View style={styles.modalButtons}>
-                            <Pressable style={[styles.modalButtonConfirm, isPlanning && styles.buttonDisabled]} onPress={() => handlePlanButtonPress()} disabled={isPlanning}>
-                                {isPlanning ? (
-                                    <ActivityIndicator color="#111827" />
-                                ) : (
-                                    <Text style={styles.modalButtonText}>Yes</Text>
-                                )}
-                            </Pressable>
-                            <Pressable style={[styles.modalButtonCancel, isPlanning && styles.buttonDisabled]} onPress={() => setShowCreationConfirmation(false)} disabled={isPlanning}>
-                                <Text style={styles.modalButtonText}>No</Text>
-                            </Pressable>
-                        </View>
+                <Pressable style={styles.modalLayout} onPress={() => setShowCreationConfirmation(false)}><View style={styles.modalContent}>
+                    <Text style={styles.modalTitle}>Plan Event?</Text>
+                    <View style={styles.modalButtons}>
+                        <Pressable style={[styles.modalButtonConfirm, isPlanning && styles.buttonDisabled]} onPress={() => handlePlanButtonPress()} disabled={isPlanning}>
+                            {isPlanning ? <ActivityIndicator color="#111827" /> : <Text style={styles.buttonPink}>Yes</Text>}
+                        </Pressable>
+                        <Pressable style={[styles.modalButtonCancel, isPlanning && styles.buttonDisabled]} onPress={() => setShowCreationConfirmation(false)} disabled={isPlanning}>
+                            <Text style={styles.modalButtonText}>No</Text>
+                        </Pressable>
                     </View>
-                </Pressable>
+                </View></Pressable>
             </Modal>
 
 
             <Text style={styles.pageHeader}>Plan an Event</Text>
-            <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === "ios" ? "on-drag" : "interactive"} showsVerticalScrollIndicator={false}>
+
+            <KeyboardAwareScrollView 
+                contentContainerStyle={styles.scrollContent} 
+                keyboardShouldPersistTaps="handled" 
+                enableOnAndroid={true}
+                extraScrollHeight={100} 
+                showsVerticalScrollIndicator={false}
+            >
                 <View style={styles.titleInput}>
                     <Text style={styles.title}>Event Title</Text>
                     <TextInput placeholder="ex. Summer Party" value={eventTitle} onChangeText={setEventTitle} style={styles.input} />
                 </View>
+                
                 <View style={styles.eventTypeContainer}>
                     <Text style={styles.title}>Event Type</Text>
                     <ScrollView horizontal={true} showsHorizontalScrollIndicator={false} style={{ marginVertical: 10 }}>
@@ -206,17 +205,39 @@ export default function PlanEventScreen() {
                         </View>
                     </ScrollView>
                 </View>
+                
                 <View style={styles.dateTimeInputContainer}>
                     <Text style={styles.title}>Date & Time</Text>
-                    <View style={styles.dateInput}>
+                    
+                    <Pressable style={styles.dateInput} onPress={() => setShowDatePicker(true)}>
                         <Image source={require("../../assets/images/calendar.png")} style={styles.icon} />
-                        <TextInput placeholder="aaaa-mm-gg" value={eventDate} onChangeText={setEventDate} style={styles.input} />
-                    </View>
-                    <View style={styles.timeInput}>
+                        <Text style={[styles.inputText, !eventDateDisplay && {color: '#9CA3AF'}]}>
+                            {eventDateDisplay || "Select Date (YYYY-MM-DD)"}
+                        </Text>
+                    </Pressable>
+                    {showDatePicker && (
+                        <DateTimePicker value={dateObject} mode="date" display={Platform.OS === 'ios' ? 'spinner' : 'default'} onChange={onChangeDate} minimumDate={new Date()} />
+                    )}
+
+                    <Pressable style={styles.timeInput} onPress={() => setShowTimePicker(true)}>
                         <Image source={require("../../assets/images/alarm-clock.png")} style={styles.icon} />
-                        <TextInput placeholder="hh:mm" value={eventTime} onChangeText={setEventTime} style={styles.input} />
-                    </View>
+                        <Text style={[styles.inputText, !eventTimeDisplay && {color: '#9CA3AF'}]}>
+                            {eventTimeDisplay || "Select Time (HH:MM)"}
+                        </Text>
+                    </Pressable>
+                    {showTimePicker && (
+                        <DateTimePicker value={timeObject} mode="time" display={Platform.OS === 'ios' ? 'spinner' : 'default'} onChange={onChangeTime} />
+                    )}
+
+                    {Platform.OS === 'ios' && (showDatePicker || showTimePicker) && (
+                         <View style={{flexDirection:'row', justifyContent:'flex-end', marginTop: 10}}>
+                             <Pressable onPress={() => { setShowDatePicker(false); setShowTimePicker(false); }} style={{backgroundColor:'#F3F4F6', padding:8, borderRadius:8}}>
+                                <Text style={{fontWeight:'700', color:'#8b5cf6'}}>Done</Text>
+                             </Pressable>
+                         </View>
+                    )}
                 </View>
+                
                 <View style={styles.locationInputContainer}>
                     <Text style={styles.title}>Location</Text>
                     <View style={[styles.locationInput, { position: "relative" }]}>
@@ -240,26 +261,29 @@ export default function PlanEventScreen() {
                         )}
                     </View>
                 </View>
+                
                 <View style={styles.maxParticipantsInputContainer}>
                     <Text style={styles.title}>Max Participants</Text>
                     <View style={styles.maxParticipantsInput}>
                         <Image source={require("../../assets/images/users.png")} style={styles.icon} />
-                        <TextInput placeholder="ex. 12" value={maxParticipants} onChangeText={setMaxParticipants} style={styles.input} />
+                        <TextInput placeholder="ex. 12" value={maxParticipants} onChangeText={setMaxParticipants} style={styles.input} keyboardType="numeric" />
                     </View>
                 </View>
+                
                 <View style={styles.descriptionInput}>
                     <Text numberOfLines={5} style={styles.title}>Description</Text>
-                    <TextInput placeholder="Tell people what this event is about..." value={eventDescription} onChangeText={setEventDescription} style={styles.input} />
+                    <TextInput placeholder="Tell people what this event is about..." value={eventDescription} onChangeText={setEventDescription} style={styles.input} multiline />
                 </View>
-
+            </KeyboardAwareScrollView>
+            <View style={styles.footerContainer}>
                 <LinearGradient colors={['#8b5cf6', '#d946ef', '#ec4899']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.PlanButtonContainer}>
                     <Pressable style={[styles.PlanButtonContent, isPlanning && styles.buttonDisabled]} onPress={() => setShowCreationConfirmation(true)} disabled={isPlanning}>
                         <Image source={require("../../assets/images/glowing-star.png")} style={styles.PlanButton} />
                         <Text style={styles.planButtonText}>Plan Event</Text>
                     </Pressable>
                 </LinearGradient>
-            </ScrollView>
-        </KeyboardAvoidingView>
+            </View>
+        </View>
     );
 }
 
@@ -269,48 +293,27 @@ const styles = StyleSheet.create({
         backgroundColor: "#F5F5F5",
         justifyContent: "flex-end",
     },
-    modalLayout: {
-        flex: 1,
-        justifyContent: "center",
-        alignItems: "center",
-        backgroundColor: "rgba(0, 0, 0, 0.5)",
+    scrollContent: {
+        padding: moderateScale(20),
+        paddingBottom: verticalScale(40),
+        flexGrow: 1,
     },
-    modalContent: {
-        backgroundColor: "#F5F5F5",
-        borderRadius: moderateScale(20),
-        padding: moderateScale(30),
-        alignItems: "center",
-        borderWidth: 2,
-        borderColor: "#111827",
-        width: "80%",
-    },
-    modalTitle: {
-        fontSize: moderateScale(18),
-        fontWeight: "800",
-        color: "#111827",
-        marginBottom: verticalScale(20),
-        fontFamily: defaultFontFamily,
-        textAlign: "center",
-    },
-    modalSubtitle: {
-        fontSize: moderateScale(14),
-        fontWeight: "500",
-        color: "#111827",
-        textAlign: "center",
-        fontFamily: defaultFontFamily,
-    },
-    modalButtonContinue: {
-        backgroundColor: "#4e4ec2ff",
-        paddingVertical: verticalScale(10),
+    footerContainer: {
+        position: 'absolute',
+        bottom: 0,
+        left: 0,
+        right: 0,
+        backgroundColor: "#ffffffc1",
+        paddingVertical: verticalScale(15),
         paddingHorizontal: horizontalScale(20),
-        marginTop: verticalScale(20),
-        borderRadius: moderateScale(12),
-    },
-    modalButtonContinueText: {
-        color: "#F5F5F5",
-        fontSize: moderateScale(16),
-        fontWeight: "700",
-        fontFamily: defaultFontFamily,
+        borderTopLeftRadius: moderateScale(20),
+        borderTopRightRadius: moderateScale(20),
+        shadowColor: "#000",
+        shadowOffset: { width: 0, height: -2 },
+        shadowOpacity: 0.1,
+        shadowRadius: 5,
+        elevation: 10,
+        zIndex: 10,
     },
     pageHeader: {
         fontSize: moderateScale(28),
@@ -322,13 +325,15 @@ const styles = StyleSheet.create({
         alignSelf: "center",
         fontFamily: defaultFontFamily,
     },
-    scrollContent: {
-        padding: moderateScale(20),
-        paddingBottom: verticalScale(120),
-        flexGrow: 1,
+    title: {
+        fontSize: moderateScale(16),
+        fontWeight: "700",
+        marginBottom: verticalScale(10),
+        color: "#111827",
+        fontFamily: defaultFontFamily,
     },
     titleInput: {
-        backgroundColor: "#F5F5F5",
+        backgroundColor: "#ffffffff",
         borderRadius: moderateScale(20),
         padding: moderateScale(18),
         marginBottom: verticalScale(18),
@@ -337,13 +342,8 @@ const styles = StyleSheet.create({
         shadowOpacity: 0.08,
         shadowRadius: moderateScale(8),
         elevation: 4,
-    },
-    title: {
-        fontSize: moderateScale(16),
-        fontWeight: "700",
-        marginBottom: verticalScale(10),
-        color: "#111827",
-        fontFamily: defaultFontFamily,
+        borderWidth: 0.5,
+        borderColor: "#d946ef",
     },
     eventTypeContainer: {
         backgroundColor: "#fff",
@@ -356,22 +356,6 @@ const styles = StyleSheet.create({
         shadowRadius: moderateScale(8),
         elevation: 4,
     },
-    eventTypesList: {
-        flexDirection: "row",
-        flexWrap: "wrap",
-        gap: horizontalScale(8),
-    },
-    eventTypeItem: {
-        alignItems: "center",
-        marginBottom: verticalScale(15),
-        padding: moderateScale(10),
-        borderRadius: moderateScale(10),
-    },
-    eventTypeIcon: {
-        width: horizontalScale(40),
-        height: verticalScale(40),
-        marginBottom: verticalScale(5),
-    },
     dateTimeInputContainer: {
         backgroundColor: "#fff",
         borderRadius: moderateScale(20),
@@ -382,23 +366,6 @@ const styles = StyleSheet.create({
         shadowOpacity: 0.08,
         shadowRadius: moderateScale(8),
         elevation: 4,
-    },
-    dateInput: {
-        flexDirection: "row",
-        alignItems: "center",
-        marginBottom: verticalScale(10),
-        backgroundColor: "#F5F5F5",
-        borderRadius: moderateScale(10),
-        paddingHorizontal: horizontalScale(10),
-        paddingVertical: verticalScale(8),
-    },
-    timeInput: {
-        flexDirection: "row",
-        alignItems: "center",
-        backgroundColor: "#F5F5F5",
-        borderRadius: moderateScale(10),
-        paddingHorizontal: horizontalScale(10),
-        paddingVertical: verticalScale(8),
     },
     locationInputContainer: {
         backgroundColor: "#fff",
@@ -413,16 +380,6 @@ const styles = StyleSheet.create({
         zIndex: 9999,
         overflow: "visible",
     },
-    locationInput: {
-        flexDirection: "row",
-        alignItems: "center",
-        backgroundColor: "#F5F5F5",
-        borderRadius: moderateScale(10),
-        paddingHorizontal: horizontalScale(10),
-        paddingVertical: verticalScale(8),
-        position: "relative",
-        zIndex: 9999,
-    },
     maxParticipantsInputContainer: {
         backgroundColor: "#fff",
         borderRadius: moderateScale(20),
@@ -433,14 +390,6 @@ const styles = StyleSheet.create({
         shadowOpacity: 0.08,
         shadowRadius: moderateScale(8),
         elevation: 4,
-    },
-    maxParticipantsInput: {
-        flexDirection: "row",
-        alignItems: "center",
-        backgroundColor: "#F5F5F5",
-        borderRadius: moderateScale(10),
-        paddingHorizontal: horizontalScale(10),
-        paddingVertical: verticalScale(8),
     },
     descriptionInput: {
         backgroundColor: "#fff",
@@ -463,88 +412,77 @@ const styles = StyleSheet.create({
         color: "#111827",
         fontFamily: defaultFontFamily,
     },
-    locationSuggestions: {
-        position: "absolute",
-        top: verticalScale(50),
-        left: 0,
-        right: 0,
-        backgroundColor: "#FFFFFF",
-        borderRadius: moderateScale(10),
-        maxHeight: verticalScale(180),
-        borderWidth: 1,
-        borderColor: "#d1d5db",
-        zIndex: 9999,
-        elevation: 20,
-    },
-    locationSuggestionItem: {
-        padding: moderateScale(10),
-        borderBottomWidth: 1,
-        borderBottomColor: "#e5e7eb",
-    },
-    locationSuggestionText: {
-        fontSize: moderateScale(14),
+    inputText: {
+        flex: 1,
+        fontSize: moderateScale(16),
         color: "#111827",
         fontFamily: defaultFontFamily,
+        paddingHorizontal: horizontalScale(12),
+        paddingVertical: verticalScale(10),
     },
-    icon: {
-        width: horizontalScale(24),
-        height: verticalScale(24),
-        marginRight: horizontalScale(10),
-        resizeMode: "contain",
-    },
-    PlanButtonContainer : {
-        alignSelf: "center",
-        padding: moderateScale(16),
-        borderRadius: moderateScale(30),
-    },
-    PlanButtonContent: {
+    dateInput: {
         flexDirection: "row",
-        justifyContent: "center",
         alignItems: "center",
+        marginBottom: verticalScale(10),
+        backgroundColor: "#F5F5F5",
+        borderRadius: moderateScale(10),
+        paddingHorizontal: horizontalScale(10),
+        paddingVertical: verticalScale(8),
     },
-    PlanButton: {
-        width: horizontalScale(24),
-        height: verticalScale(24),
-        marginRight: horizontalScale(10),
-        alignSelf: "center",
-    },
-    planButtonText: {
-        color: "#fff",
-        fontSize: moderateScale(18),
-        fontWeight: "bold",
-        letterSpacing: 1,
-        alignSelf: "center",
-        fontFamily: defaultFontFamily,
-    },
-    modalButtons: {
+    timeInput: {
         flexDirection: "row",
-        gap: horizontalScale(16),
-        marginTop: verticalScale(24),
+        alignItems: "center",
+        backgroundColor: "#F5F5F5",
+        borderRadius: moderateScale(10),
+        paddingHorizontal: horizontalScale(10),
+        paddingVertical: verticalScale(8),
     },
-    modalButtonCancel: {
-        backgroundColor: "#E15554",
-        paddingVertical: verticalScale(10),
-        paddingHorizontal: horizontalScale(20),
-        borderRadius: moderateScale(12),
+    locationInput: {
+        flexDirection: "row",
+        alignItems: "center",
+        backgroundColor: "#F5F5F5",
+        borderRadius: moderateScale(10),
+        paddingHorizontal: horizontalScale(10),
+        paddingVertical: verticalScale(8),
+        position: "relative",
+        zIndex: 9999,
     },
-    modalButtonConfirm: {
-        backgroundColor: "#528E5A",
-        paddingVertical: verticalScale(10),
-        paddingHorizontal: horizontalScale(20),
-        borderRadius: moderateScale(12),
+    maxParticipantsInput: {
+        flexDirection: "row",
+        alignItems: "center",
+        backgroundColor: "#F5F5F5",
+        borderRadius: moderateScale(10),
+        paddingHorizontal: horizontalScale(10),
+        paddingVertical: verticalScale(8),
     },
-    modalButtonText: {
-        color: "#F5F5F5",
+    buttonPink: {
+        color: "#d946ef",
         fontSize: moderateScale(16),
         fontWeight: "700",
+        textAlign: "center",
         fontFamily: defaultFontFamily,
     },
-    successIcon: {
-        width: horizontalScale(60),
-        height: verticalScale(60),
-        marginBottom: verticalScale(16),
-    },
-    buttonDisabled: {
-        opacity: 0.6,
-    },
+    eventTypesList: { flexDirection: "row", flexWrap: "wrap", gap: horizontalScale(8) },
+    eventTypeItem: { alignItems: "center", marginBottom: verticalScale(15), padding: moderateScale(10), borderRadius: moderateScale(10) },
+    eventTypeIcon: { width: horizontalScale(40), height: verticalScale(40), marginBottom: verticalScale(5) },
+    locationSuggestions: { position: "absolute", top: verticalScale(50), left: 0, right: 0, backgroundColor: "#FFFFFF", borderRadius: moderateScale(10), maxHeight: verticalScale(180), borderWidth: 1, borderColor: "#d1d5db", zIndex: 9999, elevation: 20 },
+    locationSuggestionItem: { padding: moderateScale(10), borderBottomWidth: 1, borderBottomColor: "#e5e7eb" },
+    locationSuggestionText: { fontSize: moderateScale(14), color: "#111827", fontFamily: defaultFontFamily },
+    icon: { width: horizontalScale(24), height: verticalScale(24), marginRight: horizontalScale(10), resizeMode: "contain" },
+    PlanButtonContainer : { alignSelf: "center", padding: moderateScale(16), borderRadius: moderateScale(30) },
+    PlanButtonContent: { flexDirection: "row", justifyContent: "center", alignItems: "center" },
+    PlanButton: { width: horizontalScale(24), height: verticalScale(24), marginRight: horizontalScale(10), alignSelf: "center" },
+    planButtonText: { color: "#fff", fontSize: moderateScale(18), fontWeight: "bold", letterSpacing: 1, alignSelf: "center", fontFamily: defaultFontFamily },
+    modalButtons: { flexDirection: "row", gap: horizontalScale(16), marginTop: verticalScale(24) },
+    modalButtonCancel: { backgroundColor: "#ffffffff", paddingVertical: verticalScale(10), paddingHorizontal: horizontalScale(20), borderRadius: moderateScale(30) },
+    modalButtonConfirm: { backgroundColor: "#ffffffff", paddingVertical: verticalScale(10), paddingHorizontal: horizontalScale(20), borderRadius: moderateScale(30), borderWidth: 0.5, borderColor: "#d946ef" },
+    modalButtonText: { color: "#000000ff", fontSize: moderateScale(16), fontWeight: "700", fontFamily: defaultFontFamily },
+    modalButtonContinue: { backgroundColor: "#ffffffff", paddingVertical: verticalScale(10), paddingHorizontal: horizontalScale(20), marginTop: verticalScale(20), borderRadius: moderateScale(30), borderWidth: 0.5, borderColor: "#d946ef" },
+    modalButtonContinueText: { color: "#d946ef", fontSize: moderateScale(16), fontWeight: "700", fontFamily: defaultFontFamily },
+    successIcon: { width: horizontalScale(60), height: verticalScale(60), marginBottom: verticalScale(16) },
+    buttonDisabled: { opacity: 0.6 },
+    modalLayout: { flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: "rgba(0, 0, 0, 0.5)" },
+    modalContent: { backgroundColor: "#F5F5F5", borderRadius: moderateScale(30), padding: moderateScale(30), alignItems: "center", borderWidth: 0.5, borderColor: "#d946ef", width: "80%" },
+    modalTitle: { fontSize: moderateScale(18), fontWeight: "800", color: "#111827", marginBottom: verticalScale(20), fontFamily: defaultFontFamily, textAlign: "center" },
+    modalSubtitle: { fontSize: moderateScale(14), fontWeight: "500", color: "#111827", textAlign: "center", fontFamily: defaultFontFamily },
 });
