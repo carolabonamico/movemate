@@ -500,8 +500,8 @@ const styles = StyleSheet.create({
     modalButtonCancel: { backgroundColor: "#ffffffff", paddingVertical: verticalScale(10), paddingHorizontal: horizontalScale(20), borderRadius: moderateScale(30) },
     modalButtonConfirm: { backgroundColor: "#ffffffff", paddingVertical: verticalScale(10), paddingHorizontal: horizontalScale(20), borderRadius: moderateScale(30), borderWidth: 0.5, borderColor: "#d946ef" },
     modalButtonText: { color: "#000000ff", fontSize: moderateScale(16), fontWeight: "700", fontFamily: defaultFontFamily },
-    modalButtonContinue: { backgroundColor: "#4e4ec2ff", paddingVertical: verticalScale(10), paddingHorizontal: horizontalScale(20), marginTop: verticalScale(20), borderRadius: moderateScale(30) },
-    modalButtonContinueText: { color: "#F5F5F5", fontSize: moderateScale(16), fontWeight: "700", fontFamily: defaultFontFamily },
+    modalButtonContinue: { backgroundColor: "#ffffffff", paddingVertical: verticalScale(10), paddingHorizontal: horizontalScale(20), marginTop: verticalScale(20), borderRadius: moderateScale(30), borderWidth: 0.5, borderColor: "#d946ef" },
+    modalButtonContinueText: { color: "#d946ef", fontSize: moderateScale(16), fontWeight: "700", fontFamily: defaultFontFamily},
     successIcon: { width: horizontalScale(60), height: verticalScale(60), marginBottom: verticalScale(16) },
     buttonDisabled: { opacity: 0.6 },
 });

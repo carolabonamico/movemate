@@ -1,6 +1,7 @@
 import { defaultFontFamily } from "@/assets/utils/fonts";
 import { LinearGradient } from 'expo-linear-gradient';
-import { useLocalSearchParams } from 'expo-router';
+// 1. Aggiungi Stack agli import
+import { useLocalSearchParams, Stack } from 'expo-router';
 import { useContext, useEffect, useRef, useState } from 'react';
 import { 
     FlatList, 
@@ -11,10 +12,9 @@ import {
     Text, 
     TextInput, 
     TouchableOpacity, 
-    View, 
-    SafeAreaView 
+    View
 } from 'react-native';
-// ✅ IMPORTA QUESTO PER IL CALCOLO DINAMICO
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useHeaderHeight } from '@react-navigation/elements';
 
 import { LoadingScreen } from '../../assets/components/loadingScreen';
@@ -23,7 +23,6 @@ import { API_ENDPOINTS } from '../../assets/utils/apiConfig';
 import { horizontalScale, moderateScale, verticalScale } from '../../assets/utils/dimensions';
 import { UserContext } from '../../assets/utils/userContext';
 
-// --- TIPI ---
 type Message = {
     eventId: number;
     userId: number;
@@ -32,7 +31,6 @@ type Message = {
     createdAt: string;
 }
 
-// --- COMPONENTE BOLLA MESSAGGIO ---
 function MessageBubble({ item, mine} : { item: Message; mine: boolean }) {
     const time = new Date(item.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     const initial = item.userName.charAt(0).toUpperCase();
@@ -61,12 +59,11 @@ function MessageBubble({ item, mine} : { item: Message; mine: boolean }) {
     )
 }
 
-// --- COMPONENTE PRINCIPALE ---
 export default function ChatRoom() {
     const user = useContext(UserContext);
     const [isLoading, setIsLoading] = useState(true);
+    const insets = useSafeAreaInsets();
     
-    // ✅ CALCOLA L'ALTEZZA ESATTA DELL'HEADER (Status Bar + Titolo)
     const headerHeight = useHeaderHeight();
 
     const params = useLocalSearchParams<{ eventID: string; eventTitle: string }>();
@@ -79,7 +76,10 @@ export default function ChatRoom() {
         return <LoadingScreen text="Loading user..." />;
     }
 
-    // Scroll automatico
+    const sortedMessages = [...messages].sort((a, b) => 
+        new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+    );
+
     useEffect(() => {
         setTimeout(() => { 
             if(messages.length > 0) {
@@ -88,7 +88,6 @@ export default function ChatRoom() {
         }, 100);
     }, [messages]);
 
-    // WebSocket & Fetch Logic
     useEffect(() => {
         setIsLoading(true);
         fetch(API_ENDPOINTS.messages(Number(params.eventID)))
@@ -162,18 +161,17 @@ export default function ChatRoom() {
     }
 
     return(
-        <SafeAreaView style={{ flex: 1, backgroundColor: '#F5F5F5' }}>
+        <SafeAreaView style={{ flex: 1, backgroundColor: '#F5F5F5' }} edges={['left', 'right']}>
+            <Stack.Screen options={{ title: params.eventTitle || 'Chat' }} />
+
             <KeyboardAvoidingView
                 style={styles.chatPageContainer}
                 behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-                // ✅ QUI LA MAGIA: Usiamo l'altezza calcolata dinamicamente
                 keyboardVerticalOffset={Platform.OS === 'ios' ? headerHeight : 0}
             >
-                <Text style={styles.chatPageTitle}>{params.eventTitle} Chat</Text>
-                
                 <FlatList 
                     ref={listRef}
-                    data={messages} 
+                    data={sortedMessages}
                     keyExtractor={(item, index) => index.toString()}
                     renderItem={({ item }) => <MessageBubble item={item} mine={item.userName === user.username} />}
                     contentContainerStyle={styles.messageListContent} 
@@ -204,15 +202,6 @@ const styles = StyleSheet.create({
     chatPageContainer: {
         flex: 1,
         backgroundColor: '#F5F5F5',
-    },
-    chatPageTitle: {
-        fontSize: 30,
-        fontWeight: '800',
-        marginTop: verticalScale(10),
-        marginBottom: verticalScale(10),
-        alignSelf: 'center',
-        color: '#111227',
-        fontFamily: defaultFontFamily,
     },
     messageListContent: {
         paddingVertical: verticalScale(12),
@@ -284,13 +273,10 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         paddingVertical: verticalScale(10),
         paddingHorizontal: horizontalScale(15),
-        
-        // Zero Gap Solution
         marginBottom: 0, 
-        paddingBottom: Platform.OS === 'ios' ? 10 : 10,
-        
+        paddingBottom: Platform.OS === 'ios' ? 34 : 16,
         borderTopWidth: 1,
-        borderColor: '#eee',
+        borderColor: '#eeeeee',
     },
     input: {
         flex: 1,
@@ -313,6 +299,5 @@ const styles = StyleSheet.create({
     sendIcon: {
         width: horizontalScale(18),
         height: verticalScale(18),
-        tintColor: '#FFFFFF',
     },
 });

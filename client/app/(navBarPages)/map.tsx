@@ -285,12 +285,12 @@ const styles = StyleSheet.create({
     },
     modalContent: {
         backgroundColor: "#F5F5F5",
-        borderRadius: moderateScale(20),
+        borderRadius: moderateScale(30),
         padding: moderateScale(30),
         alignItems: "center",
-        borderWidth: 2,
-        borderColor: "#111827",
         width: "80%",
+        borderWidth: 0.5,
+        borderColor: "#d946ef",
     },
     modalTitle: {
         fontSize: moderateScale(18),
@@ -307,11 +307,13 @@ const styles = StyleSheet.create({
         fontFamily: defaultFontFamily,
     },
     modalButtonContinue: {
-        backgroundColor: "#4e4ec2ff",
+        backgroundColor: "#ffffffff",
         paddingVertical: verticalScale(10),
         paddingHorizontal: horizontalScale(20),
         marginTop: verticalScale(20),
-        borderRadius: moderateScale(12),
+        borderRadius: moderateScale(30),
+                borderWidth: 0.5,
+        borderColor: "#d946ef",
     },
     modalButtonContinueText: {
         color: "#F5F5F5",
@@ -332,8 +334,8 @@ const styles = StyleSheet.create({
     input: {
         flex: 1,
         height: verticalScale(40),
-        borderColor: "#CCCCCC",
-        borderWidth: 1,
+        borderColor: "#d946ef",
+        borderWidth: 0.5,
         borderRadius: 8,
         paddingHorizontal: horizontalScale(10),
         backgroundColor: "#F5F5F5",

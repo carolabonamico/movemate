@@ -3,7 +3,7 @@ import { horizontalScale, moderateScale, verticalScale } from "@/assets/utils/di
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Image, Pressable, ScrollView, StyleSheet, Text, View, Dimensions } from "react-native";
 import { Calendar, DateData } from "react-native-calendars";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { LoadingScreen } from "../../assets/components/loadingScreen";
@@ -52,7 +52,7 @@ export default function CalendarScreen() {
 
             dictionary[day] = {
                 marked: true,
-                dotColor: "#ca3919ff",
+                dotColor: "#8b5cf6",
                 selected: false,
             };
         });
@@ -61,14 +61,14 @@ export default function CalendarScreen() {
         const selectedDate = selectedDateRef.current;
         if (dictionary[selectedDate]) {
             dictionary[selectedDate].selected = true;
-            dictionary[selectedDate].selectedColor = "#4cb345ff";
+            dictionary[selectedDate].selectedColor = "#d846ef66";
         }
         else{
             dictionary[selectedDate] = {
                 marked: false,
-                dotColor: "#ca3919ff",
+                dotColor: "#8b5cf6",
                 selected: true,
-                selectedColor: "#4cb345ff",
+                selectedColor: "#d846ef66",
             };
         }
 
@@ -137,15 +137,15 @@ export default function CalendarScreen() {
             updatedMarkedDates[selectedDate] = {
                 ...updatedMarkedDates[selectedDate],
                 selected: true,
-                selectedColor: "#4cb345ff",
+                selectedColor: "#d846ef66",
             };
         }
         else {
             updatedMarkedDates[selectedDate] = {
                 marked: false,
-                dotColor: "#ca3919ff",
+                dotColor: "#8b5cf6",
                 selected: true,
-                selectedColor: "#4cb345ff",
+                selectedColor: "#d846ef66",
             };
         }
 
@@ -204,15 +204,15 @@ export default function CalendarScreen() {
                             backgroundColor: "#F5F5F5",
                             calendarBackground: "#F5F5F5",
                             textSectionTitleColor: "#111827",
-                            selectedDayBackgroundColor: "#4cb345ff",
+                            selectedDayBackgroundColor: "#d846ef66",
                             selectedDayTextColor: "#F5F5F5",
-                            todayTextColor: "#e12222ff",
+                            todayTextColor: "#8b5cf6",
                             dayTextColor: "#111827",
                             textDisabledColor: "#9ca3af",
                             monthTextColor: "#111827",
                             textMonthFontWeight: "bold",
                             textMonthFontSize: 18,
-                            dotColor: "#ca3919ff",
+                            dotColor: "#8b5cf6",
                             selectedDotColor: "#111827",
                     }}/>
                 </View>
@@ -228,7 +228,7 @@ export default function CalendarScreen() {
                 ) : (
                     <>
                         <Text style={styles.selectedDateEventsHeader}>Events on this day</Text>
-                        <ScrollView style={styles.selectedDateEventsContainer} contentContainerStyle={[styles.selectedDateEventsContent, selectedDateEvents.length === 0 && { flex: 1, justifyContent: 'center' }]}>
+                        <ScrollView style={styles.selectedDateEventsContainer} contentContainerStyle={styles.selectedDateEventsContent}>
                             <View style={styles.selectedDateEventsList}>
                                 {selectedDateEvents.map((event) => (
                                     <View key={event.id} style={styles.selectedDateEventCardContainer}>
@@ -294,6 +294,8 @@ const styles = StyleSheet.create({
         alignItems: "center",
         backgroundColor: "#F5F5F5",
         borderRadius: moderateScale(30),
+        borderColor: "#d946ef",
+        borderWidth: 0.5,
         paddingVertical: verticalScale(12),
         paddingHorizontal: horizontalScale(16),
         shadowColor: "#000",
@@ -332,21 +334,24 @@ const styles = StyleSheet.create({
         marginTop: verticalScale(16),
     },
     selectedDateEventsContainer: {
+        flex: 1,
         width: "90%",
+        minHeight: Dimensions.get('window').height * 0.4,
         backgroundColor: "#F5F5F5",
         alignSelf: "center",
         borderRadius: moderateScale(16),
-        borderWidth: 1,
-        borderColor: "transparent",
         overflow: "hidden",
     },
     selectedDateEventsContent: {
+        flexGrow: 1,
         alignItems: "center",
-        paddingVertical: verticalScale(16),
+        paddingBottom: verticalScale(60),
+        paddingTop: verticalScale(16),
     },
     selectedDateEventsList: {
         flexDirection: "column",
         width: "85%",
+        paddingBottom: verticalScale(16),
     },
     selectedDateEventCardContainer: {
         position: "relative",
