@@ -295,7 +295,7 @@ const styles = StyleSheet.create({
     },
     scrollContent: {
         padding: moderateScale(20),
-        paddingBottom: verticalScale(40),
+        paddingBottom: verticalScale(100),
         flexGrow: 1,
     },
     footerContainer: {

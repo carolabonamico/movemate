@@ -2,7 +2,7 @@ import { EventCard } from "@/assets/components/eventCard";
 import { horizontalScale, moderateScale, verticalScale } from "@/assets/utils/dimensions";
 import { LinearGradient } from "expo-linear-gradient";
 import { Link, useFocusEffect, useRouter } from "expo-router";
-import { useCallback, useContext, useMemo, useState } from "react";
+import { useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { FlatList, Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { LoadingScreen } from "../../assets/components/loadingScreen";
@@ -10,6 +10,10 @@ import { useEvents } from "../../assets/utils/eventsContext";
 import { getMoodEmoji } from "../../assets/utils/imageProvider";
 import { CheckInContext, UserContext } from "../../assets/utils/userContext";
 import type { Event } from "../data";
+
+type EventJoinStatus = {
+  [eventId: number]: boolean;
+}
 
 const toColumns = <T,>(items: T[], rows = 2) => Array.from({ length: Math.ceil(items.length / rows) }, (_, i) => items.slice(i * rows, i * rows + rows));
 
@@ -19,27 +23,53 @@ export default function Home() {
 
   const [isLoading, setIsLoading] = useState(true);
   const { checkInCompleted, userMood } = useContext(CheckInContext);
-  const { upcomingEvents, pastEvents, loadUpcomingEvents, loadPastEvents } = useEvents();
-  const columns = useMemo(() => toColumns(upcomingEvents, 1), [upcomingEvents])
+  
+  // 1. AGGIUNTO 'suggestedEvents' QUI
+  const { upcomingEvents, suggestedEvents, pastEvents, loadUpcomingEvents, loadPastEvents, getParticipantStatus } = useEvents();
+  
+  const columns = useMemo(() => toColumns(upcomingEvents, 1), [upcomingEvents]);
+  
+  const [joinedStatuses, setJoinStatuses] = useState<EventJoinStatus>({});
 
   const onEventPress = (e: Event) => {
     router.push({
       pathname: "/eventDetails",
-      params: { id: String(e.id) },
+      params: { id: String(e.id), fromTab: "Home" },
     });
   };
 
-    const getEvents = async () => {
-      setIsLoading(true);
-      await Promise.all([loadUpcomingEvents(), loadPastEvents()]);
-      setIsLoading(false);
-    };
+  const getEvents = async () => {
+    setIsLoading(true);
+    await Promise.all([loadUpcomingEvents(), loadPastEvents()]);
+    setIsLoading(false);
+  };
+
+  const fetchJoinStatus = useCallback(async () => {
+      if (!user?.id || upcomingEvents.length === 0) return;
+
+      const statusPromises = upcomingEvents.map((event => 
+          getParticipantStatus(event.id, user.id).then(isJoined => ({ eventId: event.id, isJoined }))
+      ));
+
+      const results = await Promise.all(statusPromises);
+
+      const statuses: EventJoinStatus = {};
+      results.forEach(({ eventId, isJoined }) => {
+          statuses[eventId] = isJoined;
+      });
+
+      setJoinStatuses(statuses);
+  }, [upcomingEvents, getParticipantStatus, user?.id]);
 
   useFocusEffect(
     useCallback(() => {
       getEvents();
     }, [user?.id])
   );
+
+  useEffect(() => {
+      fetchJoinStatus();
+  }, [fetchJoinStatus]);
 
   if (isLoading) {
     return <LoadingScreen text="Loading home page..." />;
@@ -60,14 +90,14 @@ export default function Home() {
                   <Text style={styles.checkinText}>{userMood}</Text>
                   <Image source={getMoodEmoji(userMood)} style={{ width: horizontalScale(30), height: verticalScale(30) }}/>
                 </View>
-                <Pressable style={styles.checkinButton} onPress={() => router.push("/suggestedEvents")}>
+                <Pressable style={styles.checkinButton} onPress={() => router.push({ pathname: "/suggestedEvents", params: { fromTab: "Home" } })}>
                   <Text numberOfLines={1} style={styles.checkinButtonText}>View suggested events</Text>
                 </Pressable>
               </>
             ) : (
               <>
                 <Text style={styles.checkinText}>Daily Check-In</Text>
-                  <Pressable style={styles.checkinButton} onPress={() => router.push("/checkIn")}>
+                  <Pressable style={styles.checkinButton} onPress={() => router.push({ pathname: "/checkIn", params: { fromTab: "Home" } })}>
                       <Text numberOfLines={2} style={styles.checkinButtonText}>Check-in to see suggested events</Text>
                   </Pressable>
               </>
@@ -86,13 +116,31 @@ export default function Home() {
             ) : (
                 <FlatList data={columns} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.flatlist} keyExtractor={(_, i) => `col-${i}`} renderItem={({ item: col }) => (
                     <View style={styles.upcomingEventsList}>
-                        {col.map((event) => (
+                        {col.map((event) => {
+                          // 2. CALCOLO STATI
+                          const isOrganizer = user?.name === event.organizerName;
+                          const isJoined = joinedStatuses[event.id];
+                          // Verifichiamo se l'ID è presente nella lista dei suggeriti
+                          const isSuggested = suggestedEvents.some(s => s.id === event.id);
+
+                          return (
                           <View key={event.id} style={styles.upcomingEventCardContainer}>
-                              {user?.name === event.organizerName && (
-                                <View style={styles.creatorBadge}>
-                                  <Image source={require("../../assets/images/label.png") } style={{ width: horizontalScale(35), height: verticalScale(35) }} />
-                                </View>
-                              )}
+                              <View style={styles.badgesOverlay}>
+                                  {isOrganizer ? (
+                                    <View style={styles.badge}>
+                                      <Image source={require("../../assets/images/label.png") } style={styles.badgeIcon} />
+                                    </View>
+                                  ) : isJoined ? (
+                                    <View style={styles.badge}>
+                                       <Image source={require("../../assets/images/check-mark.png") } style={styles.badgeIcon} />
+                                     </View>
+                                  ) : isSuggested ? (
+                                    /* 3. CASO SUGGESTED: Mostra lightbulb se non hai joinato ma è suggerito */
+                                    <View style={styles.badge}>
+                                       <Image source={require("../../assets/images/lightbulb.png") } style={styles.badgeIcon} />
+                                     </View>
+                                  ) : null}
+                              </View>
                               <EventCard
                                 key={event.id}
                                 title={event.title}
@@ -107,7 +155,7 @@ export default function Home() {
                                 variant="upcoming"
                               />
                           </View>
-                        ))}
+                        )})}
                     </View>
                 )}/>
             )}
@@ -115,7 +163,7 @@ export default function Home() {
             <Link href="/pastEvents" asChild>
               <Pressable style={styles.pastEventsButton}>
                 <Image source={require("../../assets/images/hearth.png")} style={styles.heartIcon}/>
-                <Text adjustsFontSizeToFit numberOfLines={2} style={styles.pastEventsButtonText}>Recently, you have participated to {pastEvents.length} events!</Text>
+                <Text adjustsFontSizeToFit numberOfLines={2} style={styles.pastEventsButtonText}>You have participated to {pastEvents.length} events!</Text>
               </Pressable>
             </Link>
     </SafeAreaView>
@@ -148,7 +196,7 @@ const styles = StyleSheet.create({
     width: "90%",
     backgroundColor: "#F5F5F5",
     padding: horizontalScale(24),
-    borderRadius: 32,
+    borderRadius: moderateScale(30),
     marginBottom: verticalScale(16),
     alignItems: "center",
     minHeight: verticalScale(160),
@@ -157,7 +205,7 @@ const styles = StyleSheet.create({
   checkinText: {
     color: "#F5F5F5",
     fontSize: moderateScale(18),
-    fontWeight: "800",
+    fontWeight: "700",
     fontFamily: "Montserrat",
   },
   moodContainer: {
@@ -169,14 +217,14 @@ const styles = StyleSheet.create({
     backgroundColor: "#F5F5F5",
     paddingVertical: verticalScale(12),
     paddingHorizontal: horizontalScale(16),
-    borderRadius: 30,
+    borderRadius: moderateScale(30),
     alignSelf: "center",
     marginVertical: verticalScale(8),
   },
   checkinButtonText: {
     color: "#111827",
     fontSize: moderateScale(18),
-    fontWeight: "800",
+    fontWeight: "600",
     textAlign: "center",
     fontFamily: "Montserrat",
   },
@@ -187,7 +235,6 @@ const styles = StyleSheet.create({
   checkinStreakText: {
     color: "#F5F5F5",
     fontSize: moderateScale(16),
-    fontWeight: "600",
     fontFamily: "Montserrat",
   },
   upcomingEventsHeader: {
@@ -200,12 +247,20 @@ const styles = StyleSheet.create({
   upcomingEventCardContainer: {
     position: "relative",
   },
-  creatorBadge: {
+  badgesOverlay: {
     position: "absolute",
-    top: verticalScale(-20),
-    right: horizontalScale(-12),
-    padding: horizontalScale(4),
-    zIndex: 1,
+    top: verticalScale(-8),
+    right: horizontalScale(-6),
+    zIndex: 10,
+    flexDirection: 'row',
+  },
+  badge: {
+    padding: 2,
+  },
+  badgeIcon: {
+    width: horizontalScale(28), 
+    height: verticalScale(28),
+    resizeMode: "contain",
   },
   flatlist: {
     paddingVertical: verticalScale(8),

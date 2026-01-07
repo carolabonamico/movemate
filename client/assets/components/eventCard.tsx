@@ -69,20 +69,21 @@ export function EventCard({ title, type, organizerId, organizerName, organizerSu
                     </View>
 
                     <View style={styles.row}>
-                        <Image source={require("../../assets/images/alarm-clock.png")} style={{ width: horizontalScale(15), height: verticalScale(15)}} />
+                        <Image source={require("../../assets/images/alarm-clock.png")} style={styles.smallIcon} />
                         <Text
-                            style={[styles.details, variantStyles.details, detailsStyle]}
+                            style={[styles.details, variantStyles.details, detailsStyle, { flex: 1 }]}
                             numberOfLines={1}
                             ellipsizeMode="tail"
                         >
                             {day}, {time}
                         </Text>
                     </View>
+                    
                     <View style={styles.row}>
-                        <Image source={require("../../assets/images/pin.png")} style={{ width: horizontalScale(15), height: verticalScale(15)}} />
+                        <Image source={require("../../assets/images/pin.png")} style={styles.smallIcon} />
                         <Text
-                            style={[styles.details, variantStyles.details, detailsStyle]}
-                            numberOfLines={1}
+                            style={[styles.details, variantStyles.details, detailsStyle, { flex: 1 }]}
+                            numberOfLines={2} 
                             ellipsizeMode="tail"
                         >
                             {location}
@@ -94,7 +95,7 @@ export function EventCard({ title, type, organizerId, organizerName, organizerSu
 
     if (variant === 'upcoming') {
         return (
-            <Shadow distance={4} startColor={'#00000040'} endColor={'#00000000'} offset={[4, 2]} style={{ borderRadius: 14}}>
+            <Shadow distance={4} startColor={'#00000040'} endColor={'#00000000'} offset={[4, 2]} style={{ borderRadius: 30}}>
                 <LinearGradient colors={['#8b5cf6', '#d946ef', '#ec4899']} style={styles.card} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
                     {CardContent}
                 </LinearGradient>
@@ -104,7 +105,7 @@ export function EventCard({ title, type, organizerId, organizerName, organizerSu
 
     return (
         <View style={{ width: '100%' }}>
-            <Shadow distance={4} startColor={'#00000040'} endColor={'#00000000'} offset={[4, 2]} style={{ borderRadius: 14, alignSelf: 'stretch' }}>
+            <Shadow distance={4} startColor={'#00000040'} endColor={'#00000000'} offset={[4, 2]} style={{ borderRadius: 30, alignSelf: 'stretch' }}>
                 {CardContent}
             </Shadow>
         </View>
@@ -154,7 +155,7 @@ function getVariantStyles(variant: CardVariant) {
 
 const styles = StyleSheet.create({
     card: {
-        borderRadius: moderateScale(16),
+        borderRadius: moderateScale(30),
         padding: moderateScale(12),
         minHeight: verticalScale(250),
     },
@@ -183,11 +184,13 @@ const styles = StyleSheet.create({
         height: 1,
         backgroundColor: "#111827",
         marginVertical: verticalScale(20),
+        opacity: 0.2,
     },
     dividerWhite: {
         height: 1,
         backgroundColor: "#F5F5F5",
         marginVertical: verticalScale(20),
+        opacity: 0.3,
     },
     bottom: {
         gap: horizontalScale(6),
@@ -195,6 +198,13 @@ const styles = StyleSheet.create({
     row: {
         flexDirection: "row",
         gap: horizontalScale(8),
+        alignItems: 'flex-start',
+        paddingRight: horizontalScale(4),
+    },
+    smallIcon: {
+        width: horizontalScale(15), 
+        height: verticalScale(15),
+        marginTop: verticalScale(2),
     },
     details: {
         color: "#111827",
@@ -207,7 +217,7 @@ const styles = StyleSheet.create({
         opacity: 0.75,
     },
     upcomingEventsCard: {
-        width: horizontalScale(200),
+        width: horizontalScale(260),
         minHeight: verticalScale(220),
     },
     upcomingEventsTop: {
@@ -218,9 +228,9 @@ const styles = StyleSheet.create({
     },
     upcomingEventsTitle: {
         color: "#F5F5F5",
-        fontSize: horizontalScale(22),
+        fontSize: moderateScale(22),
         fontWeight: "700",
-        lineHeight: horizontalScale(28),
+        lineHeight: moderateScale(28),
         fontFamily: defaultFontFamily,
     },
     upcomingEventsIconContainer: {
@@ -231,7 +241,7 @@ const styles = StyleSheet.create({
     },
     upcomingEventsDetails: {
         color: "#F5F5F5",
-        fontSize: horizontalScale(16),
+        fontSize: moderateScale(12),
         fontStyle: "italic",
         fontWeight: "600",
         fontFamily: defaultFontFamily,
@@ -255,9 +265,9 @@ const styles = StyleSheet.create({
     },
     pastEventsTitle: {
         color: "#111827",
-        fontSize: horizontalScale(30),
+        fontSize: moderateScale(22),
         fontWeight: "700",
-        lineHeight: horizontalScale(34),
+        lineHeight: moderateScale(38),
         fontFamily: defaultFontFamily,
     },
     pastEventsIconContainer: {
@@ -268,7 +278,7 @@ const styles = StyleSheet.create({
     },
     pastEventsDetails: {
         color: "#111827",
-        fontSize: horizontalScale(12),
+        fontSize: moderateScale(12),
         fontStyle: "italic",
         fontWeight: "600",
         fontFamily: defaultFontFamily,
