@@ -42,10 +42,10 @@ export default function RootLayout() {
     <UserContext.Provider value={currentUser}>
       <CheckInContext.Provider value={{ checkInCompleted, userMood, setCheckInStatus }}>
         <EventsProvider>
-          <Stack screenOptions={{ headerTintColor: "#111827", animation: "slide_from_right", headerTitleStyle: { fontFamily: defaultFontFamily } }}>
+          <Stack screenOptions={{ headerTintColor: "#111827", animation: "slide_from_right", headerTitleStyle: { fontFamily: defaultFontFamily }, headerBackTitle: '' }}>
             <Stack.Screen name="(navBarPages)" options={{ headerShown: false }} />
             <Stack.Screen name="(individualPages)/checkIn" options={{ title: 'Check-In', headerBackground: HeaderGradient }} />
-            <Stack.Screen name="(individualPages)/eventDetails" options={{ title: 'Event details', headerBackground: HeaderGradient }} />
+            <Stack.Screen name="(individualPages)/eventDetails" options={{ title: 'Event Details', headerBackground: HeaderGradient, headerBackTitleVisible: false }} />
             <Stack.Screen name="(individualPages)/editEvent" options={{ title: 'Edit event',  headerBackground: HeaderGradient }} />
             <Stack.Screen name="(individualPages)/pastEvents" options={{ title: 'Past events', headerBackground: HeaderGradient }} />
             <Stack.Screen name="(individualPages)/pastEventDetails" options={{ title: 'Past event details', headerBackground: HeaderGradient, }} />

@@ -189,7 +189,7 @@ export default function PlanEventScreen() {
             >
                 <View style={styles.titleInput}>
                     <Text style={styles.title}>Event Title</Text>
-                    <TextInput placeholder="ex. Summer Party" value={eventTitle} onChangeText={setEventTitle} style={styles.input} />
+                    <TextInput placeholder="ex. Summer Party" value={eventTitle} onChangeText={setEventTitle} style={styles.input} placeholderTextColor="#111827" />
                 </View>
                 
                 <View style={styles.eventTypeContainer}>
@@ -230,9 +230,9 @@ export default function PlanEventScreen() {
                     )}
 
                     {Platform.OS === 'ios' && (showDatePicker || showTimePicker) && (
-                         <View style={{flexDirection:'row', justifyContent:'flex-end', marginTop: 10}}>
-                             <Pressable onPress={() => { setShowDatePicker(false); setShowTimePicker(false); }} style={{backgroundColor:'#F3F4F6', padding:8, borderRadius:8}}>
-                                <Text style={{fontWeight:'700', color:'#8b5cf6'}}>Done</Text>
+                         <View style={{flexDirection:'row', justifyContent:'center', marginTop: 10}}>
+                             <Pressable onPress={() => { setShowDatePicker(false); setShowTimePicker(false); }} style={styles.planButton}>
+                                <Text style={styles.planButtonText}>Done</Text>
                              </Pressable>
                          </View>
                     )}
@@ -242,7 +242,7 @@ export default function PlanEventScreen() {
                     <Text style={styles.title}>Location</Text>
                     <View style={[styles.locationInput, { position: "relative" }]}>
                         <Image source={require("../../assets/images/pin.png")} style={styles.icon} />
-                        <TextInput placeholder="ex. Via Dante Alighieri 50" value={eventLocation} onChangeText={onLocationInputChange} style={styles.input} />
+                        <TextInput placeholder="ex. Via Dante Alighieri 50" value={eventLocation} onChangeText={onLocationInputChange} style={styles.input} placeholderTextColor="#111827" />
 
                         {locationSuggestions.length > 0 && (
                             <View style={styles.locationSuggestions}>
@@ -266,22 +266,22 @@ export default function PlanEventScreen() {
                     <Text style={styles.title}>Max Participants</Text>
                     <View style={styles.maxParticipantsInput}>
                         <Image source={require("../../assets/images/users.png")} style={styles.icon} />
-                        <TextInput placeholder="ex. 12" value={maxParticipants} onChangeText={setMaxParticipants} style={styles.input} keyboardType="numeric" />
+                        <TextInput placeholder="ex. 12" value={maxParticipants} onChangeText={setMaxParticipants} style={styles.input} keyboardType="numeric" placeholderTextColor="#111827" />
                     </View>
                 </View>
                 
                 <View style={styles.descriptionInput}>
                     <Text numberOfLines={5} style={styles.title}>Description</Text>
-                    <TextInput placeholder="Tell people what this event is about..." value={eventDescription} onChangeText={setEventDescription} style={styles.input} multiline />
+                    <TextInput placeholder="Tell people what this event is about..." value={eventDescription} onChangeText={setEventDescription} style={styles.input} multiline placeholderTextColor="#111827" />
                 </View>
             </KeyboardAwareScrollView>
+
             <View style={styles.footerContainer}>
-                <LinearGradient colors={['#8b5cf6', '#d946ef', '#ec4899']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.PlanButtonContainer}>
-                    <Pressable style={[styles.PlanButtonContent, isPlanning && styles.buttonDisabled]} onPress={() => setShowCreationConfirmation(true)} disabled={isPlanning}>
-                        <Image source={require("../../assets/images/glowing-star.png")} style={styles.PlanButton} />
+                <View style={styles.buttons}>
+                    <Pressable style={[styles.planButton, isPlanning && styles.buttonDisabled]} onPress={() => setShowCreationConfirmation(true)} disabled={isPlanning}>
                         <Text style={styles.planButtonText}>Plan Event</Text>
                     </Pressable>
-                </LinearGradient>
+                </View>
             </View>
         </View>
     );
@@ -291,11 +291,10 @@ const styles = StyleSheet.create({
     planEventPageContainer: {
         flex: 1,
         backgroundColor: "#F5F5F5",
-        justifyContent: "flex-end",
     },
     scrollContent: {
         padding: moderateScale(20),
-        paddingBottom: verticalScale(40),
+        paddingBottom: verticalScale(140),
         flexGrow: 1,
     },
     footerContainer: {
@@ -304,7 +303,7 @@ const styles = StyleSheet.create({
         left: 0,
         right: 0,
         backgroundColor: "#ffffffc1",
-        paddingVertical: verticalScale(15),
+        paddingVertical: verticalScale(25),
         paddingHorizontal: horizontalScale(20),
         borderTopLeftRadius: moderateScale(20),
         borderTopRightRadius: moderateScale(20),
@@ -314,6 +313,12 @@ const styles = StyleSheet.create({
         shadowRadius: 5,
         elevation: 10,
         zIndex: 10,
+    },
+    buttons: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: horizontalScale(12),
     },
     pageHeader: {
         fontSize: moderateScale(28),
@@ -333,7 +338,7 @@ const styles = StyleSheet.create({
         fontFamily: defaultFontFamily,
     },
     titleInput: {
-        backgroundColor: "#ffffffff",
+        backgroundColor: "#fff",
         borderRadius: moderateScale(20),
         padding: moderateScale(18),
         marginBottom: verticalScale(18),
@@ -342,8 +347,6 @@ const styles = StyleSheet.create({
         shadowOpacity: 0.08,
         shadowRadius: moderateScale(8),
         elevation: 4,
-        borderWidth: 0.5,
-        borderColor: "#d946ef",
     },
     eventTypeContainer: {
         backgroundColor: "#fff",
@@ -395,7 +398,7 @@ const styles = StyleSheet.create({
         backgroundColor: "#fff",
         borderRadius: moderateScale(20),
         padding: moderateScale(18),
-        marginBottom: verticalScale(18),
+        marginBottom: verticalScale(10),
         shadowColor: "#000",
         shadowOffset: { width: 0, height: verticalScale(2) },
         shadowOpacity: 0.08,
@@ -404,7 +407,7 @@ const styles = StyleSheet.create({
     },
     input: {
         flex: 1,
-        backgroundColor: "transparent",
+        backgroundColor: "#F5F5F5",
         borderRadius: moderateScale(10),
         paddingHorizontal: horizontalScale(12),
         paddingVertical: verticalScale(10),
@@ -469,15 +472,24 @@ const styles = StyleSheet.create({
     locationSuggestionItem: { padding: moderateScale(10), borderBottomWidth: 1, borderBottomColor: "#e5e7eb" },
     locationSuggestionText: { fontSize: moderateScale(14), color: "#111827", fontFamily: defaultFontFamily },
     icon: { width: horizontalScale(24), height: verticalScale(24), marginRight: horizontalScale(10), resizeMode: "contain" },
-    PlanButtonContainer : { alignSelf: "center", padding: moderateScale(16), borderRadius: moderateScale(30) },
-    PlanButtonContent: { flexDirection: "row", justifyContent: "center", alignItems: "center" },
+    planButton: {
+        backgroundColor: "#ffffffff",
+        paddingVertical: verticalScale(12),
+        width: horizontalScale(200),
+        borderRadius: moderateScale(30),
+        alignItems: "center",
+        justifyContent: "center",
+        borderWidth: 0.5,
+        borderColor: "#d946ef",
+        flexDirection: "row",
+    },
     PlanButton: { width: horizontalScale(24), height: verticalScale(24), marginRight: horizontalScale(10), alignSelf: "center" },
-    planButtonText: { color: "#fff", fontSize: moderateScale(18), fontWeight: "bold", letterSpacing: 1, alignSelf: "center", fontFamily: defaultFontFamily },
+    planButtonText: { color: "#d946ef", fontSize: moderateScale(18), fontWeight: "bold", letterSpacing: 1, alignSelf: "center", fontFamily: defaultFontFamily },
     modalButtons: { flexDirection: "row", gap: horizontalScale(16), marginTop: verticalScale(24) },
-    modalButtonCancel: { backgroundColor: "#ffffffff", paddingVertical: verticalScale(10), paddingHorizontal: horizontalScale(20), borderRadius: moderateScale(30) },
-    modalButtonConfirm: { backgroundColor: "#ffffffff", paddingVertical: verticalScale(10), paddingHorizontal: horizontalScale(20), borderRadius: moderateScale(30), borderWidth: 0.5, borderColor: "#d946ef" },
+    modalButtonCancel: { backgroundColor: "#ffffffff", paddingVertical: verticalScale(12), paddingHorizontal: horizontalScale(20), borderRadius: moderateScale(30), borderWidth: 0.5, borderColor: "#d946ef" },
+    modalButtonConfirm: { backgroundColor: "#ffffffff", paddingVertical: verticalScale(12), paddingHorizontal: horizontalScale(20), borderRadius: moderateScale(30), borderWidth: 0.5, borderColor: "#d946ef" },
     modalButtonText: { color: "#000000ff", fontSize: moderateScale(16), fontWeight: "700", fontFamily: defaultFontFamily },
-    modalButtonContinue: { backgroundColor: "#ffffffff", paddingVertical: verticalScale(10), paddingHorizontal: horizontalScale(20), marginTop: verticalScale(20), borderRadius: moderateScale(30), borderWidth: 0.5, borderColor: "#d946ef" },
+    modalButtonContinue: { backgroundColor: "#ffffffff", paddingVertical: verticalScale(12), paddingHorizontal: horizontalScale(20), marginTop: verticalScale(20), borderRadius: moderateScale(30), borderWidth: 0.5, borderColor: "#d946ef" },
     modalButtonContinueText: { color: "#d946ef", fontSize: moderateScale(16), fontWeight: "700", fontFamily: defaultFontFamily },
     successIcon: { width: horizontalScale(60), height: verticalScale(60), marginBottom: verticalScale(16) },
     buttonDisabled: { opacity: 0.6 },

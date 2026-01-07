@@ -342,6 +342,8 @@ const styles = StyleSheet.create({
         borderRadius: moderateScale(30),
         alignItems: "center",
         flex: 1,
+        borderWidth: 0.5,
+        borderColor: "#d946ef",
     },
     modalButtonSubmit: {
         backgroundColor: "#ffffffff",
@@ -367,6 +369,6 @@ const styles = StyleSheet.create({
         textAlign: "center",
         fontFamily: defaultFontFamily,
     },
-    modalButtonContinue: { backgroundColor: "#ffffffff", paddingVertical: verticalScale(10), paddingHorizontal: horizontalScale(20), marginTop: verticalScale(20), borderRadius: moderateScale(30), borderWidth: 0.5, borderColor: "#d946ef" },
+    modalButtonContinue: { backgroundColor: "#ffffffff", paddingVertical: verticalScale(12), paddingHorizontal: horizontalScale(20), marginTop: verticalScale(20), borderRadius: moderateScale(30), borderWidth: 0.5, borderColor: "#d946ef" },
     modalButtonContinueText: { color: "#d946ef", fontSize: moderateScale(16), fontWeight: "700", fontFamily: defaultFontFamily},
 });

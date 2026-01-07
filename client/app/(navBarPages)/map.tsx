@@ -172,7 +172,7 @@ export default function MapScreen() {
             </Modal>
 
             <View style={styles.searchContainer}>
-                <TextInput style={styles.input} placeholder="Search event by title" value={searchedEventTitle} onChangeText={searchEvent} onSubmitEditing={handleSearch} returnKeyType="search"/>
+                <TextInput style={styles.input} placeholder="Search event by title" value={searchedEventTitle} onChangeText={searchEvent} onSubmitEditing={handleSearch} returnKeyType="search" placeholderTextColor="#111827"/>
                 <Pressable onPress={handleSearch}>
                     <Image source={require("../../assets/images/search.png")} style={styles.searchIcon } />
                 </Pressable>
@@ -308,7 +308,7 @@ const styles = StyleSheet.create({
     },
     modalButtonContinue: {
         backgroundColor: "#ffffffff",
-        paddingVertical: verticalScale(10),
+        paddingVertical: verticalScale(12),
         paddingHorizontal: horizontalScale(20),
         marginTop: verticalScale(20),
         borderRadius: moderateScale(30),
@@ -316,7 +316,7 @@ const styles = StyleSheet.create({
         borderColor: "#d946ef",
     },
     modalButtonContinueText: {
-        color: "#F5F5F5",
+        color: "#d946ef",
         fontSize: moderateScale(16),
         fontWeight: "700",
         fontFamily: defaultFontFamily,

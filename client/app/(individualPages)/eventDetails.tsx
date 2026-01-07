@@ -99,7 +99,7 @@ export default function EventDetails() {
 
     return (
         <>
-            <Stack.Screen/>
+
             <View style={styles.mainContainer}>
                 <ScrollView 
                     contentContainerStyle={styles.scrollContent}
@@ -155,30 +155,28 @@ export default function EventDetails() {
 
                 <View style={styles.footerContainer}>
                     <View style={styles.buttons}>
-                        <View style={{ flexDirection: "row", gap: horizontalScale(12) }}>
-                            { isOrganizer ? (
-                                <>
-                                    <Pressable style={styles.editButton} onPress={() => handleEditButtonPress()} >
-                                        <Text style={styles.buttonPink}>Edit</Text>
+                        { isOrganizer ? (
+                            <>
+                                <Pressable style={styles.editButton} onPress={() => handleEditButtonPress()} >
+                                    <Text style={styles.buttonPink}>Edit</Text>
+                                </Pressable>
+                                <Pressable style={styles.quitButton} onPress={() => setShowQuitConfirmation(true)}>
+                                    <Text style={styles.buttonBlack}>Delete</Text>
+                                </Pressable>
+                            </>
+                        ) : (
+                            <>
+                                {!joined ? (
+                                    <Pressable style={styles.joinButton} onPress={() => setShowJoinConfirmation(true)}>
+                                        <Text style={styles.buttonPink}>Join</Text>
                                     </Pressable>
+                                ) : (
                                     <Pressable style={styles.quitButton} onPress={() => setShowQuitConfirmation(true)}>
-                                        <Text style={styles.buttonBlack}>Delete</Text>
+                                        <Text style={styles.buttonBlack}>Quit</Text>
                                     </Pressable>
-                                </>
-                            ) : (
-                                <>
-                                    {!joined ? (
-                                        <Pressable style={styles.joinButton} onPress={() => setShowJoinConfirmation(true)}>
-                                            <Text style={styles.buttonPink}>Join</Text>
-                                        </Pressable>
-                                    ) : (
-                                        <Pressable style={styles.quitButton} onPress={() => setShowQuitConfirmation(true)}>
-                                            <Text style={styles.buttonBlack}>Quit</Text>
-                                        </Pressable>
-                                    )}
-                                </>
-                            )}
-                        </View>
+                                )}
+                            </>
+                        )}
                         <LinearGradient colors={['#8b5cf6', '#d946ef', '#ec4899']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.chatButtonContainer} >
                                 <Pressable style={styles.chatButton} onPress={() => handleChatButtonPress() }>
                                     <Text style={styles.buttonText}>Chat</Text>
@@ -238,7 +236,7 @@ const styles = StyleSheet.create({
     },
     scrollContent: {
         padding: moderateScale(20),
-        paddingBottom: verticalScale(120), 
+        paddingBottom: verticalScale(140), 
     },
     footerContainer: {
         position: 'absolute',
@@ -246,7 +244,7 @@ const styles = StyleSheet.create({
         left: 0,
         right: 0,
         backgroundColor: "#ffffffc1",
-        paddingVertical: verticalScale(15),
+        paddingVertical: verticalScale(25),
         paddingHorizontal: horizontalScale(20),
         borderTopLeftRadius: moderateScale(20),
         borderTopRightRadius: moderateScale(20),
@@ -258,9 +256,10 @@ const styles = StyleSheet.create({
         zIndex: 10,
     },
     buttons: {
-        flexDirection: "column",
+        flexDirection: "row",
         alignItems: "center",
-        gap: verticalScale(12),
+        justifyContent: "space-around",
+        gap: horizontalScale(12),
     },
     cardContainer: {
         backgroundColor: "#fff",
@@ -322,8 +321,7 @@ const styles = StyleSheet.create({
     joinButton: {
         backgroundColor: "#ffffffff",
         paddingVertical: verticalScale(12),
-        width: horizontalScale(120),
-        minWidth: "35%",
+        flex: 1,
         borderRadius: moderateScale(30),
         alignItems: "center",
         justifyContent: "center",
@@ -333,7 +331,7 @@ const styles = StyleSheet.create({
     quitButton: {
         backgroundColor: "#ffffffff",
         paddingVertical: verticalScale(12),
-        minWidth: "35%",
+        flex: 1,
         borderRadius: moderateScale(30),
         alignItems: "center",
         justifyContent: "center",
@@ -341,7 +339,7 @@ const styles = StyleSheet.create({
     editButton: {
         backgroundColor: "#ffffffff",
         paddingVertical: verticalScale(12),
-        minWidth: "35%",
+        flex: 1,
         borderRadius: moderateScale(30),
         alignItems: "center",
         justifyContent: "center",
@@ -349,7 +347,7 @@ const styles = StyleSheet.create({
         borderColor: "#d946ef",
     },
     chatButtonContainer: {
-        width: "35%",
+        flex: 1,
         alignSelf: "center",
         borderRadius: moderateScale(30),
         overflow: 'hidden',

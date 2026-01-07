@@ -247,8 +247,8 @@ export default function EditEvent() {
                     )}
 
                     {Platform.OS === 'ios' && (showDatePicker || showTimePicker) && (
-                         <View style={{flexDirection:'row', justifyContent:'flex-end', marginTop: 10}}>
-                             <Pressable onPress={() => { setShowDatePicker(false); setShowTimePicker(false); }} style={{backgroundColor:'#F3F4F6', padding:8, borderRadius:8}}>
+                         <View style={{flexDirection:'row', justifyContent:'center', marginTop: 10}}>
+                             <Pressable onPress={() => { setShowDatePicker(false); setShowTimePicker(false); }} style={{backgroundColor:'#ffffffff', paddingVertical: verticalScale(12), width: horizontalScale(120), minWidth: "35%", borderRadius: moderateScale(30), alignItems: "center", justifyContent: "center", borderWidth: 0.5, borderColor: "#d946ef"}}>
                                 <Text style={{fontWeight:'700', color:'#8b5cf6'}}>Done</Text>
                              </Pressable>
                          </View>
@@ -497,10 +497,10 @@ const styles = StyleSheet.create({
     modalTitle: { fontSize: moderateScale(18), fontWeight: "800", color: "#111827", marginBottom: verticalScale(20), fontFamily: defaultFontFamily, textAlign: "center" },
     modalSubtitle: { fontSize: moderateScale(14), fontWeight: "500", color: "#111827", textAlign: "center", fontFamily: defaultFontFamily },
     modalButtons: { flexDirection: "row", gap: horizontalScale(16), marginTop: verticalScale(24) },
-    modalButtonCancel: { backgroundColor: "#ffffffff", paddingVertical: verticalScale(10), paddingHorizontal: horizontalScale(20), borderRadius: moderateScale(30) },
-    modalButtonConfirm: { backgroundColor: "#ffffffff", paddingVertical: verticalScale(10), paddingHorizontal: horizontalScale(20), borderRadius: moderateScale(30), borderWidth: 0.5, borderColor: "#d946ef" },
+    modalButtonCancel: { backgroundColor: "#ffffffff", paddingVertical: verticalScale(12), paddingHorizontal: horizontalScale(20), borderRadius: moderateScale(30), borderWidth: 0.5, borderColor: "#d946ef" },
+    modalButtonConfirm: { backgroundColor: "#ffffffff", paddingVertical: verticalScale(12), paddingHorizontal: horizontalScale(20), borderRadius: moderateScale(30), borderWidth: 0.5, borderColor: "#d946ef" },
     modalButtonText: { color: "#000000ff", fontSize: moderateScale(16), fontWeight: "700", fontFamily: defaultFontFamily },
-    modalButtonContinue: { backgroundColor: "#ffffffff", paddingVertical: verticalScale(10), paddingHorizontal: horizontalScale(20), marginTop: verticalScale(20), borderRadius: moderateScale(30), borderWidth: 0.5, borderColor: "#d946ef" },
+    modalButtonContinue: { backgroundColor: "#ffffffff", paddingVertical: verticalScale(12), paddingHorizontal: horizontalScale(20), marginTop: verticalScale(20), borderRadius: moderateScale(30), borderWidth: 0.5, borderColor: "#d946ef" },
     modalButtonContinueText: { color: "#d946ef", fontSize: moderateScale(16), fontWeight: "700", fontFamily: defaultFontFamily},
     successIcon: { width: horizontalScale(60), height: verticalScale(60), marginBottom: verticalScale(16) },
     buttonDisabled: { opacity: 0.6 },
