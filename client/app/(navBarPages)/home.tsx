@@ -66,14 +66,14 @@ export default function Home() {
               </>
             ) : (
               <>
-                <Text style={styles.checkinText}>Daily Check-in</Text>
+                <Text style={styles.checkinText}>Daily Check-In</Text>
                   <Pressable style={styles.checkinButton} onPress={() => router.push("/checkIn")}>
                       <Text numberOfLines={2} style={styles.checkinButtonText}>Check-in to see suggested events</Text>
                   </Pressable>
               </>
             )}
               <View style={styles.checkinStreakContainer}>
-                <Text style={styles.checkinStreakText}>Your move streak: {user?.streak ?? 0} day(s)!</Text>
+                <Text style={styles.checkinStreakText}>Your move streak: {user?.streak ?? 0} {user?.streak === 1 ? 'day' : 'days'}!</Text>
                 <Image source={require("../../assets/images/flame.png")} style={{ width: horizontalScale(25), height: verticalScale(25), marginLeft: horizontalScale(5) }}/>
               </View>
         </LinearGradient>
@@ -112,15 +112,13 @@ export default function Home() {
                 )}/>
             )}
 
-            <LinearGradient colors={['#f9be7aff', '#fde68a', '#edd77eff']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width: "90%", borderRadius: moderateScale(30), marginTop: verticalScale(15) }} >
-              <Link href="/pastEvents" asChild>
-                <Pressable style={styles.pastEventsButton}>
-                  <Image source={require("../../assets/images/hearth.png")} style={styles.heartIcon}/>
-                  <Text adjustsFontSizeToFit numberOfLines={2} style={styles.pastEventsButtonText}>Recently, you have participated to {pastEvents.length} events!</Text>
-                </Pressable>
-              </Link>
-            </LinearGradient>
-      </SafeAreaView>
+            <Link href="/pastEvents" asChild>
+              <Pressable style={styles.pastEventsButton}>
+                <Image source={require("../../assets/images/hearth.png")} style={styles.heartIcon}/>
+                <Text adjustsFontSizeToFit numberOfLines={2} style={styles.pastEventsButtonText}>Recently, you have participated to {pastEvents.length} events!</Text>
+              </Pressable>
+            </Link>
+    </SafeAreaView>
   );
 }
 
@@ -231,10 +229,13 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     padding: horizontalScale(16),
     alignItems: "center",
+    borderColor: "#d946ef",
+    borderWidth: 0.5,
+    borderRadius: moderateScale(30),
   },
   pastEventsButtonText: {
     flex: 1,
-    color: "#111827",
+    color: "#d946ef",
     fontSize: moderateScale(14),
     fontWeight: "800",
     fontFamily: "Montserrat",

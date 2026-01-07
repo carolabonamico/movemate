@@ -197,6 +197,7 @@ export default function EditEvent() {
             </Modal>
 
             <KeyboardAwareScrollView 
+                style={{ flex: 1 }}
                 contentContainerStyle={styles.scrollContent} 
                 keyboardShouldPersistTaps="handled" 
                 enableOnAndroid={true}
@@ -297,11 +298,10 @@ const styles = StyleSheet.create({
     planEventPageContainer: {
         flex: 1,
         backgroundColor: "#F5F5F5",
-        justifyContent: "flex-end",
     },
     scrollContent: {
         padding: moderateScale(20),
-        paddingBottom: verticalScale(40),
+        paddingBottom: verticalScale(120),
         flexGrow: 1,
     },
     footerContainer: {

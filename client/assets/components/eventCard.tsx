@@ -56,7 +56,7 @@ export function EventCard({ title, type, organizerId, organizerName, organizerSu
                     </View>
                 </View>
 
-                <View style={styles.divider} />
+                <View style={variantStyles.divider} />
 
                 <View style={[styles.bottom, variantStyles.bottom, bottomStyle]}>
                     <View style={styles.creatorRow}>
@@ -123,6 +123,7 @@ function getVariantStyles(variant: CardVariant) {
                 details: styles.upcomingEventsDetails,
                 iconSize: 50,
                 iconColor: "#F5F5F5",
+                divider: styles.dividerWhite,
             };
         case 'past':
             return {
@@ -134,6 +135,7 @@ function getVariantStyles(variant: CardVariant) {
                 details: styles.pastEventsDetails,
                 iconSize: 50,
                 iconColor: "#111827",
+                divider: styles.divider,
             };
         case 'suggested':
             return {
@@ -145,6 +147,7 @@ function getVariantStyles(variant: CardVariant) {
                 details: styles.pastEventsDetails,
                 iconSize: 50,
                 iconColor: "#111827",
+                divider: styles.divider,
             };
     }
 }
@@ -160,7 +163,7 @@ const styles = StyleSheet.create({
         alignItems: "flex-start",
         justifyContent: "space-between",
         gap: horizontalScale(8),
-        maxHeight: verticalScale(70),
+        marginBottom: verticalScale(10),
     },
     iconContainer: {
         paddingTop: verticalScale(2),
@@ -173,11 +176,17 @@ const styles = StyleSheet.create({
         fontWeight: "700",
         textAlign: "left",
         flex: 1,
+        flexWrap: "wrap",
         fontFamily: defaultFontFamily,
     },
     divider: {
         height: 1,
         backgroundColor: "#111827",
+        marginVertical: verticalScale(20),
+    },
+    dividerWhite: {
+        height: 1,
+        backgroundColor: "#F5F5F5",
         marginVertical: verticalScale(20),
     },
     bottom: {
@@ -199,7 +208,7 @@ const styles = StyleSheet.create({
     },
     upcomingEventsCard: {
         width: horizontalScale(200),
-        minHeight: verticalScale(200),
+        minHeight: verticalScale(220),
     },
     upcomingEventsTop: {
         flexDirection: "row",
@@ -209,9 +218,9 @@ const styles = StyleSheet.create({
     },
     upcomingEventsTitle: {
         color: "#F5F5F5",
-        fontSize: horizontalScale(30),
+        fontSize: horizontalScale(22),
         fontWeight: "700",
-        lineHeight: 40,
+        lineHeight: horizontalScale(28),
         fontFamily: defaultFontFamily,
     },
     upcomingEventsIconContainer: {
@@ -248,7 +257,7 @@ const styles = StyleSheet.create({
         color: "#111827",
         fontSize: horizontalScale(30),
         fontWeight: "700",
-        lineHeight: 34,
+        lineHeight: horizontalScale(34),
         fontFamily: defaultFontFamily,
     },
     pastEventsIconContainer: {

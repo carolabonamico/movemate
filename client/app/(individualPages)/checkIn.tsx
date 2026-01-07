@@ -41,11 +41,11 @@ export default function CheckIn() {
     // Show the option selected for the current question, if any
     const selectedOption = currentAnswer?.answer || "";
 
-    const selectedOptionGradients: [string, string][] = [
-        ['#528E5A', '#2D5A30'],  // Green gradient
-        ['#F2C57C', '#D4A84B'],  // Gold gradient
-        ['#E15554', '#B33A39'],  // Red gradient
-        ['#8B5CF6', '#6D28D9'],  // Purple gradient
+    const selectedOptionGradients: string[][] = [
+        ['#528E5A', '#417548', '#2D5A30'],       // Green (3 colors)
+        ['#F2C57C', '#E3B764', '#D4A84B'],       // Gold (3 colors)
+        ['#E15554', '#CA4847', '#B33A39'],       // Red (3 colors)
+        ['#8b5cf6', '#d946ef', '#ec4899'],       // Purple/Pink (Il tuo gradiente richiesto)
     ];
 
     const [showSubmitConfirmation, setShowSubmitConfirmation] = useState(false);
@@ -105,16 +105,14 @@ export default function CheckIn() {
             <View style={styles.checkInContainer}>
                 <View style={styles.progressBarContainer}>
                     <Text style={styles.progressText}>Question {currentQuestionIndex + 1} of {questions.length}</Text>
-                    <Progress.Bar
-                        progress={progress}
-                        width={null}
-                        height={15}
-                        color="#528E5A"
-                        unfilledColor="#F5F5F5"
-                        borderColor="111827"
-                        borderWidth={1}
-                        borderRadius={10}
-                    />
+                    <View style={styles.customProgressBarBackground}>
+                        <LinearGradient
+                            colors={['#8b5cf6', '#d946ef', '#ec4899']}
+                            start={{ x: 0, y: 0 }}
+                            end={{ x: 1, y: 0 }} 
+                            style={[styles.customProgressBarFill, { width: `${progress * 100}%` }]} 
+                        />
+                    </View>
                 </View>
                 <View style={styles.questionOptionsContainer}>
                     <Text adjustsFontSizeToFit numberOfLines={2} style={styles.questionText}>{currentQuestion.text}</Text>
@@ -130,15 +128,17 @@ export default function CheckIn() {
                                 style={styles.optionButtonWrapper}
                                 onPress={() => handleAnswer(option)}
                             >
-                                {selectedOption === option ? (
-                                    <LinearGradient colors={selectedOptionGradients[index % selectedOptionGradients.length]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.optionButton} >
-                                        <Text style={[ styles.optionText, styles.selectedOptionText]}>{option}</Text>
-                                    </LinearGradient>
-                                    ) : (
-                                        <View style={styles.optionButton}>
-                                            <Text style={styles.optionText}>{option}</Text>
-                                        </View>
-                                )}
+                                <View style={[
+                                    styles.optionButton, 
+                                    selectedOption === option && styles.selectedOptionButton 
+                                ]}>
+                                    <Text style={[
+                                        styles.optionText, 
+                                        selectedOption === option && styles.selectedOptionText
+                                    ]}>
+                                        {option}
+                                    </Text>
+                                </View>
                             </Pressable>
                         ))}
                     </Animated.View>
@@ -192,7 +192,7 @@ export default function CheckIn() {
                                 </View>
                                 <View style={styles.modalButtons}>
                                     <Pressable style={styles.modalButtonConfirm} onPress={() => handleSubmit()}>
-                                        <Text style={styles.modalButtonText}>Yes</Text>
+                                        <Text style={styles.modalButtonTextPink}>Yes</Text>
                                     </Pressable>
                                     <Pressable style={styles.modalButtonCancel} onPress={() => setShowSubmitConfirmation(false)}>
                                         <Text style={styles.modalButtonText}>No</Text>
@@ -212,7 +212,7 @@ export default function CheckIn() {
                                 </View>
                                 <View style={styles.modalButtons}>
                                     <Pressable style={styles.modalButtonConfirm} onPress={() => handleQuit()}>
-                                        <Text style={styles.modalButtonText}>Yes</Text>
+                                        <Text style={styles.modalButtonTextPink}>Yes</Text>
                                     </Pressable>
                                     <Pressable style={styles.modalButtonCancel} onPress={() => setShowQuitConfirmation(false)}>
                                         <Text style={styles.modalButtonText}>No</Text>
@@ -280,7 +280,7 @@ const styles = StyleSheet.create({
         padding: moderateScale(15),
         borderRadius: moderateScale(30),
         backgroundColor: '#F5F5F5',
-        borderWidth: 1,
+        borderWidth: 0.5,
         borderColor: '#111827',
     },
     optionText: {
@@ -291,9 +291,14 @@ const styles = StyleSheet.create({
         fontFamily: defaultFontFamily,
     },
     selectedOptionText: {
-        color: '#F5F5F5',
+        color: '#d946ef',
         fontWeight: '700',
         fontFamily: defaultFontFamily,
+    },
+    selectedOptionButton: {
+        backgroundColor: '#FFFFFF',
+        borderColor: '#d946ef',
+        borderWidth: 0.5,
     },
     navigationButtonsContainer: {
         position: 'absolute',
@@ -309,13 +314,15 @@ const styles = StyleSheet.create({
         padding: moderateScale(12),
         paddingHorizontal: horizontalScale(24),
         borderRadius: moderateScale(30),
-        backgroundColor: '#528E5A',
+        backgroundColor: '#ffffffff',
+        borderWidth: 0.5, 
+        borderColor: "#d946ef"
     },
     navigationButtonDisabled: {
         opacity: 0.3,
     },
     navigationButtonText: {
-        color: '#F5F5F5',
+        color: '#d946ef',
         fontSize: moderateScale(18),
         fontWeight: '800',
         fontFamily: defaultFontFamily,
@@ -325,15 +332,15 @@ const styles = StyleSheet.create({
         bottom: "15%",
         marginTop: verticalScale(15),
         alignItems: 'center',
-        backgroundColor: "#E15554",
+        backgroundColor: "#ffffffff",
         padding: moderateScale(10),
         paddingHorizontal: horizontalScale(20),
         borderRadius: moderateScale(30),
     },
     quitButtonText: {
-        color: '#F5F5F5',
+        color: '#000000ff',
         fontSize: moderateScale(24),
-        fontWeight: '800',
+        fontWeight: '700',
         fontFamily: defaultFontFamily,
     },
     modalLayout: {
@@ -345,11 +352,11 @@ const styles = StyleSheet.create({
     },
     modalContent: {
         backgroundColor: "#F5F5F5",
-        borderRadius: moderateScale(20),
+        borderRadius: moderateScale(30),
         padding: moderateScale(30),
         alignItems: "center",
-        borderWidth: 2,
-        borderColor: "#111827",
+        borderWidth: 0.5,
+        borderColor: "#d946ef",
         maxWidth: "75%",
     },
     modalTitle: {
@@ -381,21 +388,43 @@ const styles = StyleSheet.create({
         marginTop: verticalScale(24),
     },
     modalButtonCancel: {
-        backgroundColor: "#E15554",
+        backgroundColor: "#ffffffff",
         paddingVertical: verticalScale(10),
         paddingHorizontal: horizontalScale(20),
-        borderRadius: moderateScale(12),
+        borderRadius: moderateScale(30),
     },
     modalButtonConfirm: {
-        backgroundColor: "#528E5A",
+        backgroundColor: "#ffffffff",
         paddingVertical: verticalScale(10),
         paddingHorizontal: horizontalScale(20),
-        borderRadius: moderateScale(12),
+        borderRadius: moderateScale(30),
+        borderWidth: 0.5,
+        borderColor: "#d946ef",
     },
-    modalButtonText: {
-        color: "#F5F5F5",
+    modalButtonTextPink: {
+        color: "#d946ef",
         fontSize: moderateScale(18),
         fontWeight: "700",
         fontFamily: defaultFontFamily,
+    },
+    modalButtonText: {
+        color: "#000000ff",
+        fontSize: moderateScale(18),
+        fontWeight: "700",
+        fontFamily: defaultFontFamily,
+    },
+    customProgressBarBackground: {
+        height: verticalScale(12),
+        width: '100%',
+        backgroundColor: '#E5E7EB',
+        borderRadius: moderateScale(10),
+        overflow: 'hidden',
+        borderWidth: 0.5,
+        borderColor: '#E5E7EB',
+        marginTop: verticalScale(10),
+    },
+    customProgressBarFill: {
+        height: '100%',
+        borderRadius: moderateScale(10),
     },
 });

@@ -238,7 +238,7 @@ const styles = StyleSheet.create({
     },
     scrollContent: {
         padding: moderateScale(20),
-        paddingBottom: verticalScale(100), 
+        paddingBottom: verticalScale(120), 
     },
     footerContainer: {
         position: 'absolute',
