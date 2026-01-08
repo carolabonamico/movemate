@@ -28,10 +28,6 @@ type EventJoinStatus = {
 export default function CalendarScreen() {
     const { user } = useContext(UserContext)!;
 
-    if (!user) {
-        return <LoadingScreen text="Loading user..." />;
-    }
-
     const router = useRouter();
     const { upcomingEvents, suggestedEvents, loadUpcomingEvents, getParticipantStatus } = useEvents();
 
@@ -110,7 +106,7 @@ export default function CalendarScreen() {
     }, [upcomingEvents]);
 
     const fetchJoinStatus = useCallback(async () => {
-        const statusPromises = upcomingEvents.map((event => getParticipantStatus(event.id, user?.id).then(isJoined => ({ eventId: event.id, isJoined }))));
+        const statusPromises = upcomingEvents.map((event => getParticipantStatus(event.id, user!.id).then(isJoined => ({ eventId: event.id, isJoined }))));
         const results = await Promise.all(statusPromises);
         const statuses: EventJoinStatus = {};
         results.forEach(({ eventId, isJoined }) => { statuses[eventId] = isJoined; });
@@ -133,6 +129,10 @@ export default function CalendarScreen() {
         }
         setIsLoadingEvents(false);
     }, [upcomingEvents, retrieveMarkedDates, retrieveSelectedDateEvents, fetchJoinStatus]);
+
+    if (!user) {
+        return <LoadingScreen text="Loading user..." />;
+    }
 
     const handleDayPress = (day: DateData) => {
         setIsLoadingEvents(true);
@@ -169,15 +169,18 @@ export default function CalendarScreen() {
         const isSuggested = suggestedEvents.some(suggested => suggested.id === event.id);
         const isMine = isOrganizer;
 
+        let badgeSource = null;
+        if (isOrganizer) {
+            badgeSource = require("@/assets/images/label.png");
+        } else if (isJoined) {
+            badgeSource = require("@/assets/images/check-mark.png");
+        } else if (isSuggested) {
+            badgeSource = require("@/assets/images/lightbulb.png");
+        }
+
         return (
             <View style={styles.selectedDateEventCardContainer}>
-                {isOrganizer ? (
-                    <Image source={require("../../assets/images/label.png")} style={styles.badge} />
-                ) : isJoined ? (
-                    <Image source={require("../../assets/images/check-mark.png")} style={styles.badge} />
-                ) : isSuggested ? (
-                    <Image source={require("../../assets/images/lightbulb.png")} style={styles.badge} />
-                ) : null}
+                {badgeSource && <Image source={badgeSource} style={styles.badge} />}
 
                 <EventCard
                     title={event.title}
@@ -196,6 +199,62 @@ export default function CalendarScreen() {
             </View>
         );
     };
+
+    const eventContent = selectedDateEvents.length === 0 ? (
+        <View style={{ flex: 1, justifyContent: 'center' }}>
+            <Text style={styles.noSelectedDateEventsText}>No events for the selected date</Text>
+        </View>
+    ) : (
+        <>
+            <Text style={styles.selectedDateEventsHeader}>Events on this day</Text>
+
+            <View
+                style={styles.listWrapper}
+                onLayout={({ nativeEvent }) => setListWrapperHeight(nativeEvent.layout.height)}
+            >
+                {canScroll && (
+                    <LinearGradient
+                        colors={['#F5F5F5', '#F5F5F500']}
+                        style={styles.gradientTop}
+                        pointerEvents="none"
+                    />
+                )}
+
+                <FlatList
+                    data={selectedDateEvents}
+                    renderItem={renderEventItem}
+                    keyExtractor={(item) => String(item.id)}
+                    showsVerticalScrollIndicator={false}
+                    contentContainerStyle={[
+                        styles.flatListContent,
+                        !canScroll && { flexGrow: 1, justifyContent: 'center' }
+                    ]}
+                    scrollEnabled={canScroll}
+                    onScroll={handleScroll}
+                    scrollEventThrottle={16}
+                    onContentSizeChange={(_, height) => setListContentHeight(height)}
+                />
+
+                {canScroll && (
+                    <Animated.View
+                        style={[
+                            styles.bottomIndicatorContainer,
+                            { opacity: opacityValue }
+                        ]}
+                        pointerEvents="none"
+                    >
+                        <LinearGradient
+                            colors={['#F5F5F500', '#F5F5F5']}
+                            style={styles.gradientBottom}
+                        />
+                        <Animated.View style={{ transform: [{ translateY: bounceValue }] }}>
+                            <Ionicons name="chevron-down" size={24} color="#d946ef" style={styles.arrowIcon} />
+                        </Animated.View>
+                    </Animated.View>
+                )}
+            </View>
+        </>
+    );
 
     return (
         <SafeAreaView style={styles.calendarPageContainer}>
@@ -223,8 +282,8 @@ export default function CalendarScreen() {
                                     </View>
                                     <View style={styles.dayNamesContainer}>
                                         {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((day) => (
-                                            <Text 
-                                                key={day} 
+                                            <Text
+                                                key={day}
                                                 style={styles.dayName}
                                                 numberOfLines={1}
                                                 adjustsFontSizeToFit={true}
@@ -257,62 +316,7 @@ export default function CalendarScreen() {
 
             { isLoadingEvents ? (
                 <LoadingScreen text="Loading events..." />
-            ) :
-                selectedDateEvents.length === 0 ? (
-                    <View style={{ flex: 1, justifyContent: 'center' }}>
-                        <Text style={styles.noSelectedDateEventsText}>No events for the selected date</Text>
-                    </View>
-                ) : (
-                    <>
-                        <Text style={styles.selectedDateEventsHeader}>Events on this day</Text>
-                        
-                        <View
-                            style={styles.listWrapper}
-                            onLayout={({ nativeEvent }) => setListWrapperHeight(nativeEvent.layout.height)}
-                        >
-                            {canScroll && (
-                                <LinearGradient
-                                    colors={['#F5F5F5', '#F5F5F500']}
-                                    style={styles.gradientTop}
-                                    pointerEvents="none" 
-                                />
-                            )}
-
-                            <FlatList
-                                data={selectedDateEvents}
-                                renderItem={renderEventItem}
-                                keyExtractor={(item) => String(item.id)}
-                                showsVerticalScrollIndicator={false}
-                                contentContainerStyle={[
-                                    styles.flatListContent,
-                                    !canScroll && { flexGrow: 1, justifyContent: 'center' }
-                                ]}
-                                scrollEnabled={canScroll}
-                                onScroll={handleScroll}
-                                scrollEventThrottle={16}
-                                onContentSizeChange={(_, height) => setListContentHeight(height)}
-                            />
-
-                            {canScroll && (
-                                <Animated.View 
-                                    style={[
-                                        styles.bottomIndicatorContainer, 
-                                        { opacity: opacityValue }
-                                    ]} 
-                                    pointerEvents="none"
-                                >
-                                    <LinearGradient
-                                        colors={['#F5F5F500', '#F5F5F5']}
-                                        style={styles.gradientBottom}
-                                    />
-                                    <Animated.View style={{ transform: [{ translateY: bounceValue }] }}>
-                                        <Ionicons name="chevron-down" size={24} color="#d946ef" style={styles.arrowIcon} />
-                                    </Animated.View>
-                                </Animated.View>
-                            )}
-                        </View>
-                    </>
-                )}
+            ) : eventContent }
         </SafeAreaView>
     );
 }
