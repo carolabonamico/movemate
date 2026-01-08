@@ -189,7 +189,7 @@ export default function PlanEventScreen() {
             >
                 <View style={styles.titleInput}>
                     <Text style={styles.title}>Event Title</Text>
-                    <TextInput placeholder="ex. Summer Party" value={eventTitle} onChangeText={setEventTitle} style={styles.input} placeholderTextColor="#111827" />
+                    <TextInput placeholder="ex. Summer Party" value={eventTitle} onChangeText={setEventTitle} style={styles.input} placeholderTextColor="#9CA3AF" />
                 </View>
                 
                 <View style={styles.eventTypeContainer}>
@@ -242,7 +242,7 @@ export default function PlanEventScreen() {
                     <Text style={styles.title}>Location</Text>
                     <View style={[styles.locationInput, { position: "relative" }]}>
                         <Image source={require("../../assets/images/pin.png")} style={styles.icon} />
-                        <TextInput placeholder="ex. Via Dante Alighieri 50" value={eventLocation} onChangeText={onLocationInputChange} style={styles.input} placeholderTextColor="#111827" />
+                        <TextInput placeholder="ex. Via Dante Alighieri 50" value={eventLocation} onChangeText={onLocationInputChange} style={styles.input} placeholderTextColor="#9CA3AF" />
 
                         {locationSuggestions.length > 0 && (
                             <View style={styles.locationSuggestions}>
@@ -266,13 +266,13 @@ export default function PlanEventScreen() {
                     <Text style={styles.title}>Max Participants</Text>
                     <View style={styles.maxParticipantsInput}>
                         <Image source={require("../../assets/images/users.png")} style={styles.icon} />
-                        <TextInput placeholder="ex. 12" value={maxParticipants} onChangeText={setMaxParticipants} style={styles.input} keyboardType="numeric" placeholderTextColor="#111827" />
+                        <TextInput placeholder="ex. 12" value={maxParticipants} onChangeText={setMaxParticipants} style={styles.input} keyboardType="numeric" placeholderTextColor="#9CA3AF" />
                     </View>
                 </View>
                 
                 <View style={styles.descriptionInput}>
                     <Text numberOfLines={5} style={styles.title}>Description</Text>
-                    <TextInput placeholder="Tell people what this event is about..." value={eventDescription} onChangeText={setEventDescription} style={styles.input} multiline placeholderTextColor="#111827" />
+                    <TextInput placeholder="Tell people what this event is about..." value={eventDescription} onChangeText={setEventDescription} style={styles.input} multiline placeholderTextColor="#9CA3AF" />
                 </View>
             </KeyboardAwareScrollView>
 
