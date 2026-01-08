@@ -258,6 +258,8 @@ const styles = StyleSheet.create({
         width: "100%",
         minHeight: verticalScale(120),
         backgroundColor: "#FFFFFF",
+        justifyContent: "center",
+        padding: verticalScale(18),
     },
     pastEventsTop: {
         flexDirection: "row",

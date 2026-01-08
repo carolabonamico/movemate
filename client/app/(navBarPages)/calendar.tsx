@@ -40,6 +40,8 @@ export default function CalendarScreen() {
     const [markedDates, setMarkedDates] = useState<MarkedDates>({});
     const [selectedDateEvents, setSelectedDateEvents] = useState<Event[]>([]);
     const [joinStatuses, setJoinStatuses] = useState<EventJoinStatus>({});
+    const [listWrapperHeight, setListWrapperHeight] = useState(0);
+    const [listContentHeight, setListContentHeight] = useState(0);
 
     const [isAtTop, setIsAtTop] = useState(true);
 
@@ -48,7 +50,8 @@ export default function CalendarScreen() {
     const bounceValue = useRef(new Animated.Value(0)).current;
     const opacityValue = useRef(new Animated.Value(1)).current;
 
-    const canScroll = selectedDateEvents.length > 1;
+    const hasOverflow = listWrapperHeight > 0 && listContentHeight > listWrapperHeight + verticalScale(4);
+    const canScroll = selectedDateEvents.length > 1 || hasOverflow;
 
     useEffect(() => {
         if (!canScroll) return;
@@ -263,7 +266,10 @@ export default function CalendarScreen() {
                     <>
                         <Text style={styles.selectedDateEventsHeader}>Events on this day</Text>
                         
-                        <View style={styles.listWrapper}>
+                        <View
+                            style={styles.listWrapper}
+                            onLayout={({ nativeEvent }) => setListWrapperHeight(nativeEvent.layout.height)}
+                        >
                             {canScroll && (
                                 <LinearGradient
                                     colors={['#F5F5F5', '#F5F5F500']}
@@ -284,6 +290,7 @@ export default function CalendarScreen() {
                                 scrollEnabled={canScroll}
                                 onScroll={handleScroll}
                                 scrollEventThrottle={16}
+                                onContentSizeChange={(_, height) => setListContentHeight(height)}
                             />
 
                             {canScroll && (
