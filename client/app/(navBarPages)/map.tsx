@@ -5,8 +5,7 @@ import Feather from '@expo/vector-icons/Feather';
 import { useRouter } from "expo-router";
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { Animated, Image, Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
-import ClusteredMapView from 'react-native-map-clustering';
-import { Marker } from "react-native-maps";
+import MapView, { Marker } from "react-native-maps";
 import { useSafeAreaInsets } from "react-native-safe-area-context"; 
 
 import { EventCard } from "@/assets/components/eventCard";
@@ -24,10 +23,6 @@ const CARD_ANIMATION_DURATION = 220;
 export default function MapScreen() {
     const initialLatitude = 45.0703;
     const initialLongitude = 7.6869;
-    const clusterRadius = moderateScale(10);
-    const minClusterPoints = 2;
-    const clusterZoomFactor = 1;
-    const minRegionDelta = 0.01;
 
     const insets = useSafeAreaInsets(); 
 
@@ -121,16 +116,6 @@ export default function MapScreen() {
         if (marker && typeof marker.showCallout === "function") {
             marker.showCallout();
         }
-    };
-
-    const getClusterMetrics = (count: number) => {
-        const safeCount = Math.max(count, 1);
-        const normalized = Math.min(safeCount / 25, 1);
-        const baseSize = horizontalScale(34);
-        const maxExtra = horizontalScale(26);
-        const size = baseSize + normalized * maxExtra;
-        const fontSize = moderateScale(12) + normalized * moderateScale(6);
-        return { size, fontSize };
     };
 
     const handleSearch = () => {
@@ -242,40 +227,10 @@ export default function MapScreen() {
                 )}
             </View>
             
-            <ClusteredMapView
+            <MapView
                 style={styles.map}
                 region={region}
                 showsUserLocation={true}
-                radius={clusterRadius}
-                minPoints={minClusterPoints}
-                clusterColor="#d946ef"
-                clusterTextColor="#FFFFFF"
-                renderCluster={(cluster) => {
-                    const { id, geometry, properties } = cluster;
-                    const points = properties.point_count;
-                    const { size, fontSize } = getClusterMetrics(points);
-                    return (
-                        <Marker
-                            key={`cluster-${id}`}
-                            coordinate={{
-                                latitude: geometry.coordinates[1],
-                                longitude: geometry.coordinates[0],
-                            }}
-                            onPress={() => {
-                                setRegion(prevRegion => ({
-                                    latitude: geometry.coordinates[1],
-                                    longitude: geometry.coordinates[0],
-                                    latitudeDelta: Math.max(prevRegion.latitudeDelta * clusterZoomFactor, minRegionDelta),
-                                    longitudeDelta: Math.max(prevRegion.longitudeDelta * clusterZoomFactor, minRegionDelta),
-                                }));
-                            }}
-                        >
-                            <View style={[styles.clusterContainer, { width: size, height: size, borderRadius: size / 2 }]}> 
-                                <Text style={[styles.clusterText, { fontSize }]}>{points}</Text>
-                            </View>
-                        </Marker>
-                    );
-                }}
                 onPress={() => {
                     if (selectedEvent) {
                         setSelectedEvent(undefined);
@@ -304,7 +259,7 @@ export default function MapScreen() {
                         </Marker>
                     )
                 })}
-            </ClusteredMapView>
+            </MapView>
 
             {displayedEvent ? (
                 <Animated.View
@@ -510,22 +465,6 @@ const styles = StyleSheet.create({
         color: "#d946ef",
         fontSize: moderateScale(16),
         fontWeight: "700",
-        fontFamily: defaultFontFamily,
-    },
-    clusterContainer: {
-        backgroundColor: "#d946ef",
-        borderColor: "#8b5cf6",
-        borderWidth: 2,
-        borderRadius: moderateScale(20),
-        width: horizontalScale(40),
-        height: verticalScale(40),
-        justifyContent: "center",
-        alignItems: "center",
-    },
-    clusterText: {
-        color: "#FFFFFF",
-        fontSize: moderateScale(14),
-        fontWeight: "bold",
         fontFamily: defaultFontFamily,
     },
 });
