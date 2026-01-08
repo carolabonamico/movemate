@@ -1,34 +1,38 @@
 import { LoadingScreen } from "@/assets/components/loadingScreen";
 import { horizontalScale, moderateScale, verticalScale } from "@/assets/utils/dimensions";
 import { defaultFontFamily } from "@/assets/utils/fonts";
+import Feather from '@expo/vector-icons/Feather';
 import { useRouter } from "expo-router";
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
-import { Image, Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
-import MapView, { Marker } from "react-native-maps";
+import { Animated, Image, Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import ClusteredMapView from 'react-native-map-clustering';
+import { Marker } from "react-native-maps";
 import { useSafeAreaInsets } from "react-native-safe-area-context"; 
 
-import { EventCard } from "../../assets/components/eventCard";
-import { useEvents } from "../../assets/utils/eventsContext";
-import { getImageFromType } from "../../assets/utils/imageProvider";
-import { UserContext } from "../../assets/utils/userContext";
+import { EventCard } from "@/assets/components/eventCard";
+import { useEvents } from "@/assets/utils/eventsContext";
+import { getImageFromType } from "@/assets/utils/imageProvider";
+import { UserContext } from "@/assets/utils/userContext";
 import type { Event } from "../data";
 
 type EventJoinStatus = {
     [eventId: number]: boolean;
 }
 
+const CARD_ANIMATION_DURATION = 220;
+
 export default function MapScreen() {
     const initialLatitude = 45.0703;
     const initialLongitude = 7.6869;
+    const clusterRadius = moderateScale(10);
+    const minClusterPoints = 2;
+    const clusterZoomFactor = 1;
+    const minRegionDelta = 0.01;
 
     const insets = useSafeAreaInsets(); 
 
     const router = useRouter();
     const { user } = useContext(UserContext)!;
-
-    if (!user) {
-        return <LoadingScreen text="Loading user..." />;
-    }
 
     const { upcomingEvents, suggestedEvents, loadUpcomingEvents, getParticipantStatus } = useEvents();
 
@@ -36,14 +40,16 @@ export default function MapScreen() {
     const [isLoadingEvent, setIsLoadingEvent] = useState(false);
     const [searchedEventTitle, setSearchedEventTitle] = useState("");
     const [selectedEvent, setSelectedEvent] = useState<Event | undefined>(undefined);
+    const [displayedEvent, setDisplayedEvent] = useState<Event | undefined>(undefined);
     const [joined, setJoined] = useState<boolean>(false);
     const [joinedStatuses, setJoinStatuses] = useState<EventJoinStatus>({});
     const [showSearchError, setShowSearchError] = useState(false);
     const [suggestions, setSuggestions] = useState<Event[]>([]);
 
     const markerRefs = useRef<Record<number, any>>({});
+    const cardOpacity = useRef(new Animated.Value(0)).current;
 
-    const [region, SetRegion] = useState({
+    const [region, setRegion] = useState({
         latitude: initialLatitude,
         longitude: initialLongitude,
         latitudeDelta: 0.5,
@@ -63,7 +69,7 @@ export default function MapScreen() {
     
     const fetchJoinStatus = useCallback(async () => {
         const allEvents = [...upcomingEvents, ...suggestedEvents];
-        const statusPromises = allEvents.map((event => getParticipantStatus(event.id, user?.id).then(isJoined => ({ eventId: event.id, isJoined }))));
+        const statusPromises = allEvents.map((event => getParticipantStatus(event.id, user!.id).then(isJoined => ({ eventId: event.id, isJoined }))));
         const results = await Promise.all(statusPromises);
         const statuses: EventJoinStatus = {};
         results.forEach(({ eventId, isJoined }) => {
@@ -84,6 +90,32 @@ export default function MapScreen() {
         }
     }, [joinedStatuses, selectedEvent]);
 
+    useEffect(() => {
+        if (selectedEvent) {
+            setDisplayedEvent(selectedEvent);
+            Animated.timing(cardOpacity, {
+                toValue: 1,
+                duration: CARD_ANIMATION_DURATION,
+                useNativeDriver: true,
+            }).start();
+        } else if (displayedEvent) {
+            Animated.timing(cardOpacity, {
+                toValue: 0,
+                duration: CARD_ANIMATION_DURATION,
+                useNativeDriver: true,
+            }).start(({ finished }) => {
+                if (finished) {
+                    setDisplayedEvent(undefined);
+                }
+            });
+        }
+    }, [selectedEvent, displayedEvent, cardOpacity]);
+
+    const cardTranslateY = cardOpacity.interpolate({
+        inputRange: [0, 1],
+        outputRange: [verticalScale(25), 0],
+    });
+
     const showMarker = (eventID: number) => {
         const marker = markerRefs.current[eventID];
         if (marker && typeof marker.showCallout === "function") {
@@ -91,11 +123,21 @@ export default function MapScreen() {
         }
     };
 
+    const getClusterMetrics = (count: number) => {
+        const safeCount = Math.max(count, 1);
+        const normalized = Math.min(safeCount / 25, 1);
+        const baseSize = horizontalScale(34);
+        const maxExtra = horizontalScale(26);
+        const size = baseSize + normalized * maxExtra;
+        const fontSize = moderateScale(12) + normalized * moderateScale(6);
+        return { size, fontSize };
+    };
+
     const handleSearch = () => {
         const searchedEvent = [...upcomingEvents, ...suggestedEvents].find(e => e.title.toLowerCase() === searchedEventTitle.toLowerCase());
 
         if (searchedEvent) {
-            SetRegion({
+            setRegion({
                 latitude: searchedEvent.latitude,
                 longitude: searchedEvent.longitude,
                 latitudeDelta: 0.05,
@@ -140,6 +182,10 @@ export default function MapScreen() {
         }
     }, [upcomingEvents, suggestedEvents]);
 
+    if (!user) {
+        return <LoadingScreen text="Loading user..." />;
+    }
+
     if (isLoading) {
         return <LoadingScreen text="Loading map..." />;
     }
@@ -171,14 +217,14 @@ export default function MapScreen() {
             <View style={styles.searchContainer}>
                 <TextInput style={styles.input} placeholder="Search event by title" value={searchedEventTitle} onChangeText={searchEvent} onSubmitEditing={handleSearch} returnKeyType="search" placeholderTextColor="#111827"/>
                 <Pressable onPress={handleSearch}>
-                    <Image source={require("../../assets/images/search.png")} style={styles.searchIcon } />
+                    <Feather name="search" size={24} color="#111827" />
                 </Pressable>
 
                 {suggestions.length > 0 && (
                     <View style={styles.suggestionsContainer}>
                         {suggestions.map(event => (
                             <Pressable key={event.id} style={styles.suggestionItem} onPress={() => {
-                                SetRegion({
+                                setRegion({
                                     latitude: event.latitude,
                                     longitude: event.longitude,
                                     latitudeDelta: 0.05,
@@ -196,14 +242,51 @@ export default function MapScreen() {
                 )}
             </View>
             
-            <MapView
+            <ClusteredMapView
                 style={styles.map}
                 region={region}
                 showsUserLocation={true}
+                radius={clusterRadius}
+                minPoints={minClusterPoints}
+                clusterColor="#d946ef"
+                clusterTextColor="#FFFFFF"
+                renderCluster={(cluster) => {
+                    const { id, geometry, properties } = cluster;
+                    const points = properties.point_count;
+                    const { size, fontSize } = getClusterMetrics(points);
+                    return (
+                        <Marker
+                            key={`cluster-${id}`}
+                            coordinate={{
+                                latitude: geometry.coordinates[1],
+                                longitude: geometry.coordinates[0],
+                            }}
+                            onPress={() => {
+                                setRegion(prevRegion => ({
+                                    latitude: geometry.coordinates[1],
+                                    longitude: geometry.coordinates[0],
+                                    latitudeDelta: Math.max(prevRegion.latitudeDelta * clusterZoomFactor, minRegionDelta),
+                                    longitudeDelta: Math.max(prevRegion.longitudeDelta * clusterZoomFactor, minRegionDelta),
+                                }));
+                            }}
+                        >
+                            <View style={[styles.clusterContainer, { width: size, height: size, borderRadius: size / 2 }]}> 
+                                <Text style={[styles.clusterText, { fontSize }]}>{points}</Text>
+                            </View>
+                        </Marker>
+                    );
+                }}
                 onPress={() => {
+                    if (selectedEvent) {
+                        setSelectedEvent(undefined);
+                        setJoined(false);
+                    }
                 }}
             >
-                <Marker coordinate={{ latitude: initialLatitude, longitude: initialLongitude }} title="You are here">
+                <Marker
+                    coordinate={{ latitude: initialLatitude, longitude: initialLongitude }}
+                    title="You are here"
+                >
                     <Image source={require("../../assets/images/position.png")} style={styles.markerImage} />
                 </Marker>
                 {upcomingEvents.map(event => {
@@ -221,12 +304,20 @@ export default function MapScreen() {
                         </Marker>
                     )
                 })}
-            </MapView>
+            </ClusteredMapView>
 
-            {selectedEvent ? (
-                <View style={styles.cardContainer}>
+            {displayedEvent ? (
+                <Animated.View
+                    style={[
+                        styles.cardContainer,
+                        {
+                            opacity: cardOpacity,
+                            transform: [{ translateY: cardTranslateY }],
+                        },
+                    ]}
+                >
                     <View style={styles.badgesOverlay}>
-                        {user?.name === selectedEvent.organizerName && (
+                        {user?.name === displayedEvent.organizerName && (
                             <View style={styles.badge}>
                                 <Image source={require("../../assets/images/label.png") } style={{ width: horizontalScale(26), height: verticalScale(26) }} />
                             </View>
@@ -245,19 +336,19 @@ export default function MapScreen() {
                         <LoadingScreen text="Loading event..." />
                     ) : (
                         (() => {
-                            const isMine = user?.id === selectedEvent.organizerId || user?.name === selectedEvent.organizerName;
+                            const isMine = user?.id === displayedEvent.organizerId || user?.name === displayedEvent.organizerName;
                             return (
                         <EventCard
-                            key={selectedEvent.id}
-                            title={selectedEvent.title}
-                            type={selectedEvent.type}
-                            organizerId={selectedEvent.organizerId}
-                            organizerName={selectedEvent.organizerName}
-                            organizerSurname={selectedEvent.organizerSurname}
-                            organizerScore={String(selectedEvent.organizerScore)}
-                            date={selectedEvent.date}
-                            location={selectedEvent.location}
-                            onPress={() => onMapEventPress(selectedEvent)}
+                            key={displayedEvent.id}
+                            title={displayedEvent.title}
+                            type={displayedEvent.type}
+                            organizerId={displayedEvent.organizerId}
+                            organizerName={displayedEvent.organizerName}
+                            organizerSurname={displayedEvent.organizerSurname}
+                            organizerScore={String(displayedEvent.organizerScore)}
+                            date={displayedEvent.date}
+                            location={displayedEvent.location}
+                            onPress={() => onMapEventPress(displayedEvent)}
                             variant="suggested"
                             isMine={isMine}
                             style={{ width: horizontalScale(350), alignSelf: "center" }}
@@ -265,7 +356,7 @@ export default function MapScreen() {
                             );
                         })()
                     )}
-                </View>
+                </Animated.View>
             ) : (
                 <View style={styles.noSelectedEventContainer}>
                     <Text style={styles.noSelectedEventText}>Select an event marker to see details</Text>
@@ -419,6 +510,22 @@ const styles = StyleSheet.create({
         color: "#d946ef",
         fontSize: moderateScale(16),
         fontWeight: "700",
+        fontFamily: defaultFontFamily,
+    },
+    clusterContainer: {
+        backgroundColor: "#d946ef",
+        borderColor: "#8b5cf6",
+        borderWidth: 2,
+        borderRadius: moderateScale(20),
+        width: horizontalScale(40),
+        height: verticalScale(40),
+        justifyContent: "center",
+        alignItems: "center",
+    },
+    clusterText: {
+        color: "#FFFFFF",
+        fontSize: moderateScale(14),
+        fontWeight: "bold",
         fontFamily: defaultFontFamily,
     },
 });
