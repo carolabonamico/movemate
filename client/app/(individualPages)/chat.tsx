@@ -1,4 +1,3 @@
-import { defaultFontFamily } from "@/assets/utils/fonts";
 import { LinearGradient } from 'expo-linear-gradient';
 // 1. Aggiungi Stack agli import
 import { useLocalSearchParams, Stack } from 'expo-router';
@@ -17,11 +16,11 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useHeaderHeight } from '@react-navigation/elements';
 
-import { LoadingScreen } from '../../assets/components/loadingScreen';
-import webSocketService from '../../assets/components/webSocketService';
-import { API_ENDPOINTS } from '../../assets/utils/apiConfig';
-import { horizontalScale, moderateScale, verticalScale } from '../../assets/utils/dimensions';
-import { UserContext } from '../../assets/utils/userContext';
+import { LoadingScreen } from '@/assets/components/loadingScreen';
+import webSocketService from '@/assets/components/webSocketService';
+import { API_ENDPOINTS } from '@/assets/utils/apiConfig';
+import { horizontalScale, moderateScale, verticalScale } from '@/assets/utils/dimensions';
+import { UserContext } from '@/assets/utils/userContext';
 
 type Message = {
     eventId: number;
@@ -33,7 +32,8 @@ type Message = {
 
 function MessageBubble({ item, mine} : { item: Message; mine: boolean }) {
     const time = new Date(item.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    const initial = item.userName.charAt(0).toUpperCase();
+    const senderName = item.userName?.trim() || "Unknown User";
+    const initial = senderName.charAt(0).toUpperCase();
 
     return (
         <View style={[styles.messageRow, mine ? styles.rightAlign : styles.leftAlign]}>
@@ -50,7 +50,7 @@ function MessageBubble({ item, mine} : { item: Message; mine: boolean }) {
                 </LinearGradient>
             ) : (
                 <View style={[styles.bubble, styles.otherBubble]}>
-                    <Text style={styles.senderName}>{item.userName}</Text>
+                    <Text style={styles.senderName}>{senderName}</Text>
                     <Text style={styles.messageText}>{item.text}</Text>
                     <Text style={styles.timestamp}>{time}</Text>
                 </View>
@@ -60,13 +60,16 @@ function MessageBubble({ item, mine} : { item: Message; mine: boolean }) {
 }
 
 export default function ChatRoom() {
-    const user = useContext(UserContext);
+    const userContext = useContext(UserContext);
+    const user = userContext?.user;
     const [isLoading, setIsLoading] = useState(true);
     const insets = useSafeAreaInsets();
     
     const headerHeight = useHeaderHeight();
 
     const params = useLocalSearchParams<{ eventID: string; eventTitle: string }>();
+    const eventId = Number(params.eventID);
+    const eventTitle = Array.isArray(params.eventTitle) ? params.eventTitle[0] : params.eventTitle;
     const listRef = useRef<FlatList<Message> | null >(null);
 
     const [messages, setMessages] = useState<Message[]>([]);
@@ -89,14 +92,19 @@ export default function ChatRoom() {
     }, [messages]);
 
     useEffect(() => {
+        if (!Number.isFinite(eventId)) {
+            setIsLoading(false);
+            return;
+        }
+
         setIsLoading(true);
-        fetch(API_ENDPOINTS.messages(Number(params.eventID)))
+        fetch(API_ENDPOINTS.messages(eventId))
             .then(response => response.json())
             .then(data => {
                 setMessages(data.map((msg: any) => ({
                     eventId: msg.eventId,
                     userId: msg.userId,
-                    userName: msg.userName,
+                    userName: msg.userName?.trim() || msg.username?.trim() || "Unknown User",
                     text: msg.text,
                     createdAt: msg.createdAt
                 })));
@@ -105,13 +113,14 @@ export default function ChatRoom() {
             .catch(error => console.error('Error loading messages:', error));
 
         webSocketService.connect();
+        webSocketService.joinEvent(eventId);
 
         const messageCallback = (data: any) => {
             if (data.type === 'chat') {
                 setMessages(prevMessages => [...prevMessages, {
                     eventId: data.eventId,
                     userId: data.userId,
-                    userName: data.userName,
+                    userName: data.userName?.trim() || data.username?.trim() || "Unknown User",
                     text: data.text,
                     createdAt: data.createdAt
                 }]);
@@ -125,35 +134,37 @@ export default function ChatRoom() {
             webSocketService.disconnect();
         }
 
-    }, [params.eventID]);
+    }, [eventId]);
 
     const sendMessage = async () => {
-        if (input.trim()) {
-            const userId = user.id;
-            const userName = user.username;
-            const messageData = {
-                eventId: Number(params.eventID),
-                userId,
-                userName,
-                text: input.trim(),
-                createdAt: new Date().toISOString()
-            };
-
-            webSocketService.sendChatMessage(messageData.eventId, messageData.userId, messageData.userName, messageData.text);
-
-            try {
-                await fetch(API_ENDPOINTS.sendMessage, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(messageData),
-                });
-            } catch (error) {
-                console.error('Error saving message:', error);
-            }
-
-            setMessages(prevMessages => [...prevMessages, messageData]);
-            setInput('');
+        if (!user || !Number.isFinite(eventId) || !input.trim()) {
+            return;
         }
+
+        const userId = user.id;
+        const userName = user.username?.trim() || user.name?.trim() || "You";
+        const messageData = {
+            eventId,
+            userId,
+            userName,
+            text: input.trim(),
+            createdAt: new Date().toISOString()
+        };
+
+        webSocketService.sendChatMessage(messageData.eventId, messageData.userId, messageData.userName, messageData.text);
+
+        try {
+            await fetch(API_ENDPOINTS.sendMessage, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(messageData),
+            });
+        } catch (error) {
+            console.error('Error saving message:', error);
+        }
+
+        setMessages(prevMessages => [...prevMessages, messageData]);
+        setInput('');
     };
 
     if (isLoading) {
@@ -162,7 +173,7 @@ export default function ChatRoom() {
 
     return(
         <SafeAreaView style={{ flex: 1, backgroundColor: '#F5F5F5' }} edges={['left', 'right']}>
-            <Stack.Screen options={{ title: params.eventTitle || 'Chat' }} />
+            <Stack.Screen options={{ title: eventTitle || 'Chat' }} />
 
             <KeyboardAvoidingView
                 style={styles.chatPageContainer}
@@ -173,7 +184,10 @@ export default function ChatRoom() {
                     ref={listRef}
                     data={sortedMessages}
                     keyExtractor={(item, index) => index.toString()}
-                    renderItem={({ item }) => <MessageBubble item={item} mine={item.userName === user.username} />}
+                    renderItem={({ item }) => {
+                        const mine = (!!user && item.userId === user.id) || (!!item.userName && !!user?.username && item.userName === user.username);
+                        return <MessageBubble item={item} mine={mine} />;
+                    }}
                     contentContainerStyle={styles.messageListContent} 
                     keyboardShouldPersistTaps="handled" 
                     style={styles.messageList}
@@ -189,7 +203,7 @@ export default function ChatRoom() {
                     />
                     <TouchableOpacity onPress={sendMessage} activeOpacity={0.8}>
                         <LinearGradient colors={["#d946ef", "#ec4899"]} style={styles.sendButton} >
-                            <Image source={require('../../assets/images/send-icon.png')} style={styles.sendIcon} />
+                            <Image source={require('@/assets/images/send-icon.png')} style={styles.sendIcon} />
                         </LinearGradient>
                     </TouchableOpacity>
                 </View>
