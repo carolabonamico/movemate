@@ -1,5 +1,5 @@
 import { horizontalScale, verticalScale } from "@/assets/utils/dimensions";
-import { useRouter } from "expo-router";
+import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { EventCard } from "../../assets/components/eventCard";
@@ -8,15 +8,15 @@ import { useEvents } from "../../assets/utils/eventsContext";
 import type { Event } from "../data";
 
 
-export default function suggestedEventsScreen() {
+export default function SuggestedEventsScreen() {
     const router = useRouter();
-
+    const params = useLocalSearchParams();
     const { suggestedEvents } = useEvents();
 
     const onSuggestedEventPress = (e: Event) => {
         router.push({
             pathname: "/eventDetails",
-            params: { id: String(e.id) },
+            params: { id: String(e.id), fromTab: "Home" },
         });
     };
 
@@ -28,29 +28,33 @@ export default function suggestedEventsScreen() {
         );
     }
 
-
     return (
-        <ScrollView contentContainerStyle={styles.container}>
-            <View style={styles.suggestedEventsList}>
-                {suggestedEvents.map((event) => (
-                    <View key={event.id} style={styles.suggestedEventCardContainer}>
-                        <EventCard
-                            key={event.id}
-                            title={event.title}
-                            type={event.type}
-                            organizerId={event.organizerId}
-                            organizerName={event.organizerName}
-                            organizerSurname={event.organizerSurname}
-                            organizerScore={String(event.organizerScore)}
-                            date={event.date}
-                            location={event.location}
-                            onPress={() => onSuggestedEventPress(event)}
-                            variant="suggested"
-                        />
-                    </View>
-                ))}
-            </View>
-        </ScrollView>
+        <>
+            <Stack.Screen options={{
+                headerBackTitle: Array.isArray(params.fromTab) ? params.fromTab[0] : params.fromTab || "Back"
+            }}/>
+            <ScrollView contentContainerStyle={styles.container}>
+                <View style={styles.suggestedEventsList}>
+                    {suggestedEvents.map((event) => (
+                        <View key={event.id} style={styles.suggestedEventCardContainer}>
+                            <EventCard
+                                key={event.id}
+                                title={event.title}
+                                type={event.type}
+                                organizerId={event.organizerId}
+                                organizerName={event.organizerName}
+                                organizerSurname={event.organizerSurname}
+                                organizerScore={String(event.organizerScore)}
+                                date={event.date}
+                                location={event.location}
+                                onPress={() => onSuggestedEventPress(event)}
+                                variant="suggested"
+                            />
+                        </View>
+                    ))}
+                </View>
+            </ScrollView>
+        </>
     );
 }
 

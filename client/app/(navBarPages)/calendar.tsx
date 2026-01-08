@@ -33,7 +33,8 @@ export default function CalendarScreen() {
 
     const router = useRouter();
 
-    const { upcomingEvents, loadUpcomingEvents, getParticipantStatus } = useEvents();
+    // 1. IMPORTIAMO ANCHE suggestedEvents
+    const { upcomingEvents, suggestedEvents, loadUpcomingEvents, getParticipantStatus } = useEvents();
 
     const [isLoading, setIsLoading] = useState(true);
     const [isLoadingEvents, setIsLoadingEvents] = useState(false);
@@ -43,13 +44,11 @@ export default function CalendarScreen() {
 
     const selectedDateRef = useRef<string>(new Date().toISOString().split('T')[0]);
 
-    // From the upcoming events, retrieve the dates so that they can be marked on the calendar
     const retrieveMarkedDates = useCallback((events: Event[]) => {
         const dictionary: MarkedDates = {};
 
         events.forEach((event) => {
             const day = event.date.split('T')[0];
-
             dictionary[day] = {
                 marked: true,
                 dotColor: "#8b5cf6",
@@ -57,7 +56,6 @@ export default function CalendarScreen() {
             };
         });
 
-        // If today is marked because has any event (so it exists in dictionary), select it by default
         const selectedDate = selectedDateRef.current;
         if (dictionary[selectedDate]) {
             dictionary[selectedDate].selected = true;
@@ -85,14 +83,11 @@ export default function CalendarScreen() {
 
     const fetchJoinStatus = useCallback(async () => {
         const statusPromises = upcomingEvents.map((event => getParticipantStatus(event.id, user?.id).then(isJoined => ({ eventId: event.id, isJoined }))));
-
         const results = await Promise.all(statusPromises);
-
         const statuses: EventJoinStatus = {};
         results.forEach(({ eventId, isJoined }) => {
             statuses[eventId] = isJoined;
         });
-
         setJoinStatuses(statuses);
     }, [upcomingEvents, getParticipantStatus, user?.id]);
 
@@ -123,7 +118,6 @@ export default function CalendarScreen() {
         const prevDate = selectedDateRef.current;
         const updatedMarkedDates = { ...markedDates };
 
-        // Unselect the previously selected date
         if (updatedMarkedDates[prevDate]) {
             updatedMarkedDates[prevDate] = {
                 ...updatedMarkedDates[prevDate],
@@ -132,7 +126,6 @@ export default function CalendarScreen() {
             delete updatedMarkedDates[prevDate].selectedColor;
         }
 
-        // If the current selected date is within the marked dates, select it
         if (updatedMarkedDates[selectedDate]) {
             updatedMarkedDates[selectedDate] = {
                 ...updatedMarkedDates[selectedDate],
@@ -159,7 +152,7 @@ export default function CalendarScreen() {
     const onSelectedDateEventPress = (e: Event) => {
         router.push({
             pathname: "/eventDetails",
-            params: { id: String(e.id) },
+            params: { id: String(e.id), fromTab: "Calendar" },
         });
     };
 
@@ -230,11 +223,28 @@ export default function CalendarScreen() {
                         <Text style={styles.selectedDateEventsHeader}>Events on this day</Text>
                         <ScrollView style={styles.selectedDateEventsContainer} contentContainerStyle={styles.selectedDateEventsContent}>
                             <View style={styles.selectedDateEventsList}>
-                                {selectedDateEvents.map((event) => (
+                                {selectedDateEvents.map((event) => {
+                                    // LOGICA DEI BADGE AGGIORNATA
+                                    const isOrganizer = user?.id === event.organizerId || user?.name === event.organizerName;
+                                    const isJoined = joinStatuses[event.id];
+                                    
+                                    // 2. Controllo vero: l'evento è nella lista dei suggeriti?
+                                    const isSuggested = suggestedEvents.some(suggested => suggested.id === event.id);
+
+                                    return (
                                     <View key={event.id} style={styles.selectedDateEventCardContainer}>
-                                        { joinStatuses[event.id] && (
-                                            <Image source={require("../../assets/images/check-mark.png")} style={styles.joinBadge} />
-                                        )}
+                                        
+                                        {/* Caso 1: Organizer */}
+                                        {isOrganizer ? (
+                                            <Image source={require("../../assets/images/label.png")} style={styles.badge} />
+                                        ) : isJoined ? (
+                                        /* Caso 2: Joined */
+                                            <Image source={require("../../assets/images/check-mark.png")} style={styles.badge} />
+                                        ) : isSuggested ? (
+                                        /* Caso 3: Solo se è VERAMENTE SUGGESTED */
+                                            <Image source={require("../../assets/images/lightbulb.png")} style={styles.badge} />
+                                        ) : null /* Caso 4: Evento normale, nessun badge */}
+
                                         <EventCard
                                             key={event.id}
                                             title={event.title}
@@ -249,7 +259,7 @@ export default function CalendarScreen() {
                                             variant="past"
                                         />
                                     </View>
-                                ))}
+                                )})}
                             </View>
                         </ScrollView>
                     </>
@@ -350,14 +360,14 @@ const styles = StyleSheet.create({
     },
     selectedDateEventsList: {
         flexDirection: "column",
-        width: "85%",
+        width: "90%",
         paddingBottom: verticalScale(16),
     },
     selectedDateEventCardContainer: {
         position: "relative",
         marginBottom: verticalScale(20),
     },
-    joinBadge: {
+    badge: {
         position: "absolute",
         width: horizontalScale(30),
         height: verticalScale(30),

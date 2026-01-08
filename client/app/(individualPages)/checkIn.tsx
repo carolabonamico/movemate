@@ -2,7 +2,7 @@ import { LoadingScreen } from "@/assets/components/loadingScreen";
 import { horizontalScale, moderateScale, verticalScale } from "@/assets/utils/dimensions";
 import { defaultFontFamily } from "@/assets/utils/fonts";
 import { LinearGradient } from 'expo-linear-gradient';
-import { Stack, useRouter } from "expo-router";
+import { Stack, useRouter, useLocalSearchParams } from "expo-router";
 import { useContext, useState } from "react";
 import { Image, Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import * as Progress from 'react-native-progress';
@@ -15,6 +15,9 @@ import { questions } from "../data";
 export default function CheckIn() {
 
     const user = useContext(UserContext);
+
+    const params = useLocalSearchParams();
+    const backButtonTitle = (Array.isArray(params.fromTab) ? params.fromTab[0] : params.fromTab) || "Back";
 
     if (!user) {
         return <LoadingScreen text="Loading user..." />;
@@ -78,7 +81,7 @@ export default function CheckIn() {
     const handleSubmit = async () => {
         try{
             await checkIn({ userId: user.id, mood: selectedMood, date: new Date().toISOString() });
-            router.replace("/suggestedEvents");
+            router.replace({ pathname: "/suggestedEvents", params: { fromTab: backButtonTitle } });
         }
         catch(error){
             console.error("Error during check-in submission:", error);
@@ -101,7 +104,9 @@ export default function CheckIn() {
 
     return (
         <>
-            <Stack.Screen/>
+            <Stack.Screen options={{
+                headerBackTitle: Array.isArray(params.fromTab) ? params.fromTab[0] : params.fromTab || "Back"
+            }}/>
             <View style={styles.checkInContainer}>
                 <View style={styles.progressBarContainer}>
                     <Text style={styles.progressText}>Question {currentQuestionIndex + 1} of {questions.length}</Text>
@@ -238,18 +243,19 @@ const styles = StyleSheet.create({
         marginTop: "10%",
     },
     progressText: {
-        fontSize: moderateScale(24),
+        fontSize: moderateScale(22),
         fontWeight: '600',
         color: '#111827',
         textAlign: 'center',
         fontFamily: defaultFontFamily,
+        marginBottom: verticalScale(5),
     },
     questionOptionsContainer: {
         flex: 1,
         justifyContent: 'center',
         alignItems: 'center',
         width: "100%",
-        marginBottom: "50%",
+        marginBottom: verticalScale(130),
     },
     questionText: {
         fontSize: moderateScale(22),
@@ -260,7 +266,7 @@ const styles = StyleSheet.create({
         marginBottom: verticalScale(30),
     },
     optionsContainer: {
-        width: '75%',
+        width: '80%',
     },
     optionsContainerTwoOptions: {
         justifyContent: 'center',
@@ -274,7 +280,7 @@ const styles = StyleSheet.create({
         justifyContent: 'space-between',
     },
     optionButtonWrapper: {
-        marginBottom: "10%",
+        marginBottom: verticalScale(20),
     },
     optionButton: {
         padding: moderateScale(15),
@@ -284,7 +290,7 @@ const styles = StyleSheet.create({
         borderColor: '#111827',
     },
     optionText: {
-        fontSize: moderateScale(20),
+        fontSize: moderateScale(18),
         color: '#111827',
         textAlign: 'center',
         fontWeight: '600',
@@ -302,7 +308,7 @@ const styles = StyleSheet.create({
     },
     navigationButtonsContainer: {
         position: 'absolute',
-        bottom: "25%",
+        bottom: verticalScale(110),
         left: horizontalScale(20),
         right: horizontalScale(20),
         flexDirection: 'row',
@@ -316,7 +322,7 @@ const styles = StyleSheet.create({
         borderRadius: moderateScale(30),
         backgroundColor: '#ffffffff',
         borderWidth: 0.5, 
-        borderColor: "#d946ef"
+        borderColor: "#d946ef",
     },
     navigationButtonDisabled: {
         opacity: 0.3,
@@ -324,12 +330,12 @@ const styles = StyleSheet.create({
     navigationButtonText: {
         color: '#d946ef',
         fontSize: moderateScale(18),
-        fontWeight: '800',
+        fontWeight: '700',
         fontFamily: defaultFontFamily,
     },
     quitButton: {
         position: 'absolute',
-        bottom: "15%",
+        bottom: verticalScale(40),
         marginTop: verticalScale(15),
         alignItems: 'center',
         backgroundColor: "#ffffffff",
@@ -339,7 +345,7 @@ const styles = StyleSheet.create({
     },
     quitButtonText: {
         color: '#000000ff',
-        fontSize: moderateScale(24),
+        fontSize: moderateScale(18),
         fontWeight: '700',
         fontFamily: defaultFontFamily,
     },

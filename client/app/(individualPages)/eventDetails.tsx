@@ -13,6 +13,7 @@ import type { Event } from "../data";
 
 export default function EventDetails() {
     const user = useContext(UserContext);
+    const params = useLocalSearchParams();
 
     if (!user) {
         return <LoadingScreen text="Loading user..." />;
@@ -28,7 +29,6 @@ export default function EventDetails() {
 
     const { getEventDetails, getParticipantStatus, toggleJoinEvent, deleteEvent } = useEvents();
 
-    const params = useLocalSearchParams<{ id: string; }>();
     const eventID = Number(params.id);
 
     const fetchEventDetails = useCallback(async (eventID: number) => {
@@ -99,7 +99,13 @@ export default function EventDetails() {
 
     return (
         <>
-
+            <Stack.Screen
+                options={{
+                    headerBackTitle: Array.isArray(params.fromTab)
+                    ? params.fromTab[0]
+                    : params.fromTab || "Back"
+                }}
+            />
             <View style={styles.mainContainer}>
                 <ScrollView 
                     contentContainerStyle={styles.scrollContent}

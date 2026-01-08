@@ -1,8 +1,9 @@
-const { fakerIT: faker } = require('@faker-js/faker'); // Faker Italiano per i nomi
+const { fakerIT: faker } = require('@faker-js/faker');
 const db = require('./database'); 
 const dayjs = require('dayjs');
 
-// Helper Functions DB
+// --- 1. HELPER DB (Devono stare in alto!) ---
+
 const run = (sql, params = []) => new Promise((resolve, reject) => {
   db.run(sql, params, function(err) {
     if (err) reject(err);
@@ -17,60 +18,58 @@ const all = (sql, params = []) => new Promise((resolve, reject) => {
   });
 });
 
-// --- DATI COSTANTI ---
+// --- 2. DATI E LOGICA (Devono stare prima del seed) ---
 
-// Luoghi di Torino (Italiano)
-const locations = [
-  'Parco del Valentino', 
-  'Piazza Castello', 
-  'Murazzi del Po', 
-  'Monte dei Cappuccini', 
-  'Piazza San Carlo', 
-  'Politecnico di Torino', 
-  'Stadio Olimpico', 
-  'Giardini Reali',
-  'Piazza Vittorio Veneto',
-  'Officine Grandi Riparazioni'
-];
-
-const eventTypes = ['Sports', 'Food & Drinks', 'Culture', 'Nature', 'Wellness', 'Games', 'Party', 'Leisure'];
-const validMoods = ['HAPPY', 'NEUTRAL', 'SAD', 'STRESSED'];
-
-// Titoli Eventi (Italiano)
-const eventTitles = {
-  'Sports': ['Partita di Calcetto', 'Torneo di Padel', 'Basket 3vs3', 'Yoga al parco', 'Corsa collettiva'],
-  'Food & Drinks': ['Aperitivo ai Murazzi', 'Pizza Night', 'Sushi & Friends', 'Degustazione Vini', 'Brunch della Domenica'],
-  'Culture': ['Visita al Museo Egizio', 'Mostra Cinema', 'Club del Libro', 'Teatro Carignano', 'Concerto Jazz'],
-  'Nature': ['Trekking Collina', 'Picnic al Valentino', 'Gita a Superga', 'Clean-up Day', 'Osservazione Stelle'],
-  'Wellness': ['Meditazione di Gruppo', 'Pilates al tramonto', 'Bagno di suoni', 'Mindfulness Walk', 'Terme Relax'],
-  'Games': ['Serata Giochi da Tavolo', 'Torneo di Scacchi', 'Escape Room', 'Lan Party', 'Trivia Night'],
-  'Party': ['Festa in Terrazza', 'Karaoke Night', 'Silent Disco', 'Compleanno a sorpresa', 'Techno Night'],
-  'Leisure': ['Passeggiata in centro', 'Shopping Via Roma', 'Cinema all\'aperto', 'Workshop Ceramica', 'Fotografia Street']
+const locationMap = {
+  'Sports': ['Parco del Valentino', 'Stadio Olimpico Grande Torino', 'Centro Sportivo Robilant', 'Parco della Pellerina'],
+  'Food & Drinks': ['Murazzi del Po', 'Quadrilatero Romano', 'San Salvario', 'Mercato Centrale', 'Eataly Lingotto'],
+  'Culture': ['Museo Egizio', 'Mole Antonelliana', 'Teatro Regio', 'GAM - Galleria Arte Moderna', 'Palazzo Madama'],
+  'Nature': ['Monte dei Cappuccini', 'Parco della Mandria', 'Basilica di Superga', 'Parco del Valentino', 'Lungo Po'],
+  'Wellness': ['QC Termetorino', 'Parco del Valentino', 'Giardini Reali', 'Studio Yoga Centro'],
+  'Games': ['Jolly Joker Game Cafè', 'Centro Commerciale Lingotto', 'Escape Room Torino', 'Parco Dora'],
+  'Party': ['Murazzi del Po', 'Discoteca Pick-Up', 'Hiroshima Mon Amour', 'Bunker', 'Centralino Club'],
+  'Leisure': ['Via Roma', 'Piazza Castello', 'Piazza San Carlo', 'Lingotto Fiere', 'Officine Grandi Riparazioni']
 };
 
-// Messaggi chat (INGLESE)
-const chatMessages = [
-  "Hi everyone! What time are we meeting exactly?",
-  "I'm bringing the drinks!",
-  "Does anyone need a ride to the venue?",
-  "Can't wait, this looks amazing!",
-  "Running 10 mins late, sorry guys.",
-  "Where did you guys park?",
-  "Count me in!",
-  "I'm bringing a friend if that's okay.",
-  "Fingers crossed for good weather!",
-  "Great idea organizing this event.",
-  "I'm here, standing near the entrance.",
-  "Is there any food nearby?",
-  "Hey, is it too late to join?",
-  "Does anyone have an extra ticket?"
-];
+const eventTypes = Object.keys(locationMap);
+const validMoods = ['HAPPY', 'NEUTRAL', 'SAD', 'STRESSED'];
 
-// --- SEEDING FUNCTION ---
+const eventTitles = {
+  'Sports': ['Partita di Calcetto', 'Torneo di Padel', 'Basket 3vs3', 'Yoga al parco', 'Running di gruppo'],
+  'Food & Drinks': ['Aperitivo ai Murazzi', 'Pizza e Birra', 'Sushi All You Can Eat', 'Degustazione Vini', 'Brunch Domenicale'],
+  'Culture': ['Visita Museo Egizio', 'Maratona Cinema', 'Club del Libro', 'Spettacolo Teatrale', 'Mostra Fotografica'],
+  'Nature': ['Trekking Collina', 'Picnic al Valentino', 'Gita a Superga', 'Clean-up del Parco', 'Tramonto al Monte'],
+  'Wellness': ['Meditazione', 'Pilates al tramonto', 'Bagno di suoni', 'Mindfulness Walk', 'Relax alle Terme'],
+  'Games': ['Serata Giochi da Tavolo', 'Torneo Scacchi', 'Escape Room', 'Lan Party', 'Trivia Quiz'],
+  'Party': ['Festa in Terrazza', 'Karaoke Trash', 'Silent Disco', 'Techno Night', 'Compleanno a sorpresa'],
+  'Leisure': ['Shopping in Centro', 'Passeggiata Storica', 'Cinema all\'aperto', 'Corso Ceramica', 'Giro Fotografico']
+};
+
+const contextMessages = {
+  'Sports': ["Do we need to bring our own equipment?", "I'll bring the ball.", "Is there a shower at the venue?", "Let's meet 15 mins early to warm up.", "Game on!"],
+  'Food & Drinks': ["Is there a vegan option?", "I'm starving!", "Table is booked under Mattia.", "Let's split the bill.", "Anyone up for a drink after?"],
+  'Party': ["What's the dress code?", "I'm bringing some beers.", "Is there an entry fee?", "Send me the location pin please.", "Let's get this party started!"],
+  'Culture': ["Did you buy the tickets online?", "Meeting point at the entrance?", "I've heard great reviews about this.", "Shhh, the show is starting!", "Do we need a guide?"],
+  'General': ["Hi everyone! Looking forward to this.", "Running 5 mins late!", "Where exactly are we meeting?", "Can I bring a friend?", "See you soon!"]
+};
+
+const getRealisticHour = (type) => {
+  switch (type) {
+    case 'Food & Drinks': return faker.helpers.arrayElement([12, 13, 19, 20, 21]);
+    case 'Party': return faker.number.int({ min: 21, max: 23 });
+    case 'Sports': return faker.number.int({ min: 9, max: 19 });
+    case 'Culture': return faker.number.int({ min: 10, max: 18 });
+    case 'Nature': return faker.number.int({ min: 8, max: 16 });
+    case 'Leisure': return faker.number.int({ min: 10, max: 18 });
+    default: return faker.number.int({ min: 10, max: 20 });
+  }
+};
+
+// --- 3. SEEDING FUNCTION (Deve stare in fondo!) ---
 
 const seedDatabase = async () => {
   try {
-    console.log('--- Starting Seeding (Torino + English Chat) ---');
+    console.log('--- Starting Realistic Seeding (Torino) ---');
 
     // 1. Cleanup
     await run("PRAGMA foreign_keys = OFF");
@@ -80,118 +79,107 @@ const seedDatabase = async () => {
     }
     await run("PRAGMA foreign_keys = ON");
 
-    // 2. Users
     const now = dayjs();
-    const yesterday = now.subtract(1, 'day').toISOString();
-    
-    // Utente principale
+
+    // 2. Users
     await run(
         'INSERT INTO users (username, name, surname, avgScore, streak, lastCheckin) VALUES (?, ?, ?, ?, ?, ?)', 
-        ['Mattia', 'Mattia', 'Rossi', 0, 5, yesterday]
+        ['Mattia', 'Mattia', 'Rossi', 4.8, 15, now.subtract(2, 'hour').toISOString()]
     );
     
     const fakeUsersData = [];
     for (let i = 0; i < 14; i++) { 
-      // Faker genera nomi italiani grazie a fakerIT
       const firstName = faker.person.firstName();
       const lastName = faker.person.lastName();
       const username = faker.internet.username({ firstName, lastName }).replace(/[^a-zA-Z0-9_]/g, '').toLowerCase();
-      const streak = faker.number.int({ min: 0, max: 12 });
-      
-      const lastCheckin = streak > 0 
-        ? now.subtract(faker.number.int({min: 0, max: 1}), 'day').toISOString() 
-        : null;
+      const streak = Math.random() > 0.7 ? faker.number.int({ min: 2, max: 20 }) : 0;
+      const lastCheckin = streak > 0 ? now.subtract(faker.number.int({min: 0, max: 24}), 'hour').toISOString() : null;
 
       fakeUsersData.push([username, firstName, lastName, 0, streak, lastCheckin]);
     }
     
     for (const user of fakeUsersData) {
-      await run(
-        'INSERT INTO users (username, name, surname, avgScore, streak, lastCheckin) VALUES (?, ?, ?, ?, ?, ?)', 
-        user
-      );
+      await run('INSERT INTO users (username, name, surname, avgScore, streak, lastCheckin) VALUES (?, ?, ?, ?, ?, ?)', user);
     }
     
     const users = await all('SELECT id, username FROM users');
     const userIds = users.map(u => u.id);
-    console.log(`${users.length} users created (Italian names).`);
+    console.log(`${users.length} users created.`);
 
     // 3. Events
-    const eventsCount = 25;
+    const eventsCount = 30;
 
     for (let i = 0; i < eventsCount; i++) {
       const type = faker.helpers.arrayElement(eventTypes);
       const title = faker.helpers.arrayElement(eventTitles[type]);
       const organizerId = faker.helpers.arrayElement(userIds);
-      
-      const isPast = Math.random() > 0.4; // 40% Futuri, 60% Passati
-      
-      const date = isPast 
-        ? now.subtract(faker.number.int({ min: 1, max: 60 }), 'day').hour(18 + i%4).minute(0).toISOString()
-        : now.add(faker.number.int({ min: 1, max: 30 }), 'day').hour(18 + i%4).minute(0).toISOString();
+      const location = faker.helpers.arrayElement(locationMap[type]);
 
-      // Coordinate Torino
-      const lat = 45.0703 + faker.number.float({ min: -0.04, max: 0.04 });
-      const lng = 7.6869 + faker.number.float({ min: -0.04, max: 0.04 });
+      const isPast = Math.random() > 0.4; 
+      
+      let eventDate = isPast 
+        ? now.subtract(faker.number.int({ min: 1, max: 60 }), 'day')
+        : now.add(faker.number.int({ min: 1, max: 30 }), 'day');
+      
+      eventDate = eventDate.hour(getRealisticHour(type)).minute(faker.helpers.arrayElement([0, 15, 30, 45])).second(0);
+
+      const lat = 45.0703 + faker.number.float({ min: -0.03, max: 0.03 });
+      const lng = 7.6869 + faker.number.float({ min: -0.03, max: 0.03 });
 
       await run(`
         INSERT INTO events (title, description, type, date, location, latitude, longitude, organizerId, maxParticipants, numParticipants)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `, [
         title, 
-        `Descrizione evento a Torino: ${title}.`, 
+        `Unisciti a noi per ${title} presso ${location}! Sarà divertente.`, 
         type, 
-        date, 
-        faker.helpers.arrayElement(locations),
+        eventDate.toISOString(), 
+        location,
         lat, 
         lng,
         organizerId, 
-        faker.number.int({ min: 5, max: 20 }), 
+        faker.number.int({ min: 4, max: 15 }),
         0
       ]);
     }
     
-    const events = await all('SELECT id, organizerId, title, date FROM events');
-    console.log(`${events.length} events created in Torino.`);
+    const events = await all('SELECT id, organizerId, title, date, type, maxParticipants FROM events');
+    console.log(`${events.length} realistic events created.`);
 
-    // 4. Participants, Messages, Reviews
+    // 4. Participants & Interactions
     let totalParticipants = 0, totalMessages = 0, totalReviews = 0;
 
     for (const event of events) {
       const eventDate = dayjs(event.date);
       const potentialParticipants = userIds.filter(id => id !== event.organizerId);
-      const participantsCount = faker.number.int({ min: 1, max: 8 });
+      
+      // LOGICA LIMITI PARTECIPANTI
+      const absoluteMax = Math.min(event.maxParticipants, potentialParticipants.length);
+      const participantsCount = faker.number.int({ min: 1, max: absoluteMax });
       const selectedParticipants = faker.helpers.arrayElements(potentialParticipants, participantsCount);
 
       for (const userId of selectedParticipants) {
-        // Join
         await run('INSERT INTO participants (userId, eventId, joinStatus) VALUES (?, ?, ?)', [userId, event.id, 1]);
         
-        // Messages (English)
-        if (Math.random() > 0.6) { 
+        // Chat
+        if (Math.random() > 0.5) { 
             const currentUser = users.find(u => u.id === userId);
-            const currentUserName = currentUser ? currentUser.username : 'Unknown';
-
-            const msgCount = faker.number.int({ min: 1, max: 2 });
+            const msgCount = faker.number.int({ min: 1, max: 3 });
+            
             for(let m=0; m<msgCount; m++) {
-                
-                // LOGICA DATE COERENTE
-                // Calcoliamo una data di invio messaggio basata sulla data dell'evento
-                let msgDate = eventDate.subtract(faker.number.int({min: 1, max: 120}), 'hour');
+                const specificMessages = contextMessages[event.type] || contextMessages['General'];
+                const pool = Math.random() > 0.3 ? specificMessages : contextMessages['General'];
+                const text = faker.helpers.arrayElement(pool);
 
-                // SE l'evento è nel futuro (es. tra 10 giorni), il messaggio non può essere scritto tra 9 giorni.
-                // Deve essere scritto nel passato rispetto ad OGGI.
+                let msgDate = eventDate.subtract(faker.number.int({min: 1, max: 120}), 'hour');
                 if (msgDate.isAfter(now)) {
                     msgDate = now.subtract(faker.number.int({min: 1, max: 48}), 'hour');
                 }
 
-                // Seleziona frase in INGLESE
-                const text = faker.helpers.arrayElement(chatMessages);
-
                 await run('INSERT INTO messages (eventId, userId, userName, text, createdAt) VALUES (?, ?, ?, ?, ?)', [
                     event.id,
                     userId,
-                    currentUserName,
+                    currentUser.username,
                     text,
                     msgDate.toISOString()
                 ]);
@@ -199,32 +187,39 @@ const seedDatabase = async () => {
             }
         }
 
-        // Reviews (Solo per eventi passati)
+        // Reviews
         if (eventDate.isBefore(now)) {
-             const rating = faker.number.float({ min: 3, max: 5, multipleOf: 0.5 });
+             let baseRating = (event.organizerId % 2 === 0) ? 4.0 : 3.0;
+             let rating = baseRating + faker.number.float({ min: -0.5, max: 1.0 });
+             rating = Math.min(5, Math.max(1, Math.round(rating * 2) / 2));
+
              await run(`INSERT INTO reviews (eventId, reviewerId, organizerId, rating) VALUES (?, ?, ?, ?)`, 
                 [event.id, userId, event.organizerId, rating]);
              totalReviews++;
         }
       }
+      
       await run('UPDATE events SET numParticipants = ? WHERE id = ?', [selectedParticipants.length, event.id]);
       totalParticipants += selectedParticipants.length;
     }
-    console.log(`${totalParticipants} participants, ${totalMessages} messages (English), ${totalReviews} reviews.`);
+    console.log(`Stats: ${totalParticipants} participants, ${totalMessages} messages, ${totalReviews} reviews.`);
 
     // 5. Checkins
-    for (let i = 0; i < 20; i++) {
+    for (let i = 0; i < 30; i++) {
+      const checkinDate = now.subtract(faker.number.int({ min: 0, max: 10 }), 'day')
+                             .hour(faker.number.int({min: 8, max: 22})).minute(0);
+      
       await run('INSERT INTO checkins (userId, mood, date) VALUES (?, ?, ?)', [
         faker.helpers.arrayElement(userIds), 
         faker.helpers.arrayElement(validMoods),
-        now.subtract(faker.number.int({ min: 0, max: 10 }), 'day').toISOString()
+        checkinDate.toISOString()
       ]);
     }
 
     // 6. Update AvgScore
     await run(`UPDATE users SET avgScore = COALESCE((SELECT ROUND(AVG(rating), 1) FROM reviews WHERE reviews.organizerId = users.id), 0)`);
     
-    console.log('Database ready!');
+    console.log('Database seeded successfully with HIGH realism!');
   } catch (error) {
     console.error('Error:', error);
   }

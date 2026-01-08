@@ -5,6 +5,8 @@ import { useRouter } from "expo-router";
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { Image, Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import MapView, { Marker } from "react-native-maps";
+import { useSafeAreaInsets } from "react-native-safe-area-context"; 
+
 import { EventCard } from "../../assets/components/eventCard";
 import { useEvents } from "../../assets/utils/eventsContext";
 import { getImageFromType } from "../../assets/utils/imageProvider";
@@ -18,7 +20,9 @@ type EventJoinStatus = {
 export default function MapScreen() {
     const initialLatitude = 45.0703;
     const initialLongitude = 7.6869;
-    
+
+    const insets = useSafeAreaInsets(); 
+
     const router = useRouter();
     const user = useContext(UserContext);
 
@@ -59,16 +63,12 @@ export default function MapScreen() {
     
     const fetchJoinStatus = useCallback(async () => {
         const allEvents = [...upcomingEvents, ...suggestedEvents];
-
         const statusPromises = allEvents.map((event => getParticipantStatus(event.id, user?.id).then(isJoined => ({ eventId: event.id, isJoined }))));
-
         const results = await Promise.all(statusPromises);
-
         const statuses: EventJoinStatus = {};
         results.forEach(({ eventId, isJoined }) => {
             statuses[eventId] = isJoined;
         });
-
         setJoinStatuses(statuses);
     }, [upcomingEvents, suggestedEvents, getParticipantStatus, user?.id]);
 
@@ -112,7 +112,7 @@ export default function MapScreen() {
     const onMapEventPress = (e: Event) => {
         router.push({
             pathname: "/eventDetails",
-            params: { id: String(e.id) },
+            params: { id: String(e.id), fromTab: "Map" },
         });
     };
 
@@ -123,16 +123,13 @@ export default function MapScreen() {
             setSuggestions([]);
             return;
         }
-
         const suggestions = [...upcomingEvents, ...suggestedEvents].filter(event => event.title.toLowerCase().includes(trimmedTitle));
         setSuggestions(suggestions);
     }
 
-    // Used to update the selected event whenever it is changed
     useEffect(() => {
         if (selectedEvent) {
             const updatedEvent = [...upcomingEvents, ...suggestedEvents].find(e => e.id === selectedEvent.id);
-
             if (!updatedEvent) {
                 setSelectedEvent(undefined);
                 setJoined(false);
@@ -148,7 +145,7 @@ export default function MapScreen() {
     }
 
     return (
-        <View style={styles.mapPageContainer}>
+        <View style={[styles.mapPageContainer, { paddingTop: insets.top }]}>
 
             <Modal visible={showSearchError} transparent animationType="fade" onRequestClose={() => setShowSearchError(false)}>
                 <View style={styles.modalLayout}>
@@ -203,6 +200,8 @@ export default function MapScreen() {
                 style={styles.map}
                 region={region}
                 showsUserLocation={true}
+                onPress={() => {
+                }}
             >
                 <Marker coordinate={{ latitude: initialLatitude, longitude: initialLongitude }} title="You are here">
                     <Image source={require("../../assets/images/position.png")} style={styles.markerImage} />
@@ -222,7 +221,6 @@ export default function MapScreen() {
                         </Marker>
                     )
                 })}
-
             </MapView>
 
             {selectedEvent ? (
@@ -264,7 +262,7 @@ export default function MapScreen() {
                 </View>
             ) : (
                 <View style={styles.noSelectedEventContainer}>
-                    <Text style={styles.noSelectedEventText}>Select an event marker to see the event details</Text>
+                    <Text style={styles.noSelectedEventText}>Select an event marker to see details</Text>
                 </View>
             )}
         </View>
@@ -275,8 +273,104 @@ const styles = StyleSheet.create({
     mapPageContainer: {
         flex: 1,
         backgroundColor: "#F5F5F5",
-        gap: verticalScale(10),
     },
+    map: {
+        flex: 1,
+        width: "100%",
+    },
+    searchContainer: {
+        alignSelf: "center",
+        width: horizontalScale(300),
+        flexDirection: "row",
+        alignItems: "center",
+        zIndex: 10,
+        marginBottom: verticalScale(10),
+        marginTop: verticalScale(10),
+    },
+    input: {
+        flex: 1,
+        height: verticalScale(40),
+        borderColor: "#d946ef",
+        borderWidth: 0.5,
+        borderRadius: moderateScale(30),
+        paddingHorizontal: horizontalScale(10),
+        backgroundColor: "#F5F5F5",
+        marginRight: horizontalScale(8),
+    },
+    searchIcon: {
+        width: horizontalScale(24),
+        height: verticalScale(24),
+    },
+    suggestionsContainer: {
+        position: "absolute",
+        top: verticalScale(45),
+        left: 0,
+        right: 0,
+        backgroundColor: "#FFFFFF",
+        borderWidth: 1,
+        borderColor: "#DDD",
+        borderRadius: moderateScale(8),
+        maxHeight: verticalScale(150),
+        overflow: "hidden",
+        zIndex: 20, 
+        elevation: 10,
+    },
+    suggestionItem: {
+        paddingVertical: verticalScale(8),
+        paddingHorizontal: horizontalScale(12),
+        borderBottomWidth: 1,
+        borderBottomColor: "#F0F0F0",
+    },
+    suggestionText: {
+        fontSize: moderateScale(14),
+        color: "#111827",
+    },
+    cardContainer: {
+        position: "absolute", 
+        bottom: verticalScale(20), 
+        alignSelf: "center",
+        width: horizontalScale(350),
+        zIndex: 10, 
+    },
+    badgesOverlay: {
+        position: "absolute",
+        top: verticalScale(-14),
+        right: horizontalScale(-8),
+        flexDirection: "row",
+        zIndex: 20,
+        pointerEvents: "box-none",
+    },
+    badge: {
+        padding: 2,
+        marginLeft: horizontalScale(4),
+    },
+    noSelectedEventContainer: {
+        position: "absolute",
+        bottom: verticalScale(40),
+        alignSelf: "center",
+        backgroundColor: "rgba(255, 255, 255, 0.9)",
+        paddingVertical: moderateScale(10),
+        paddingHorizontal: moderateScale(20),
+        borderRadius: moderateScale(25),
+        zIndex: 5,
+        shadowColor: "#000",
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.1,
+        shadowRadius: 4,
+        elevation: 3,
+        borderWidth: 0.5,
+        borderColor: "#d946ef",
+    },
+    noSelectedEventText: {
+        fontSize: moderateScale(14),
+        fontWeight: "700",
+        color: "#111827",
+    },
+    markerImage: {
+        width: horizontalScale(30),
+        height: verticalScale(30),
+    },
+    // --- STILI MODAL ---
     modalLayout: {
         flex: 1,
         justifyContent: "center",
@@ -312,7 +406,7 @@ const styles = StyleSheet.create({
         paddingHorizontal: horizontalScale(20),
         marginTop: verticalScale(20),
         borderRadius: moderateScale(30),
-                borderWidth: 0.5,
+        borderWidth: 0.5,
         borderColor: "#d946ef",
     },
     modalButtonContinueText: {
@@ -320,90 +414,5 @@ const styles = StyleSheet.create({
         fontSize: moderateScale(16),
         fontWeight: "700",
         fontFamily: defaultFontFamily,
-    },
-    searchContainer: {
-        position: "relative",
-        flexDirection: "row",
-        alignItems: "center",
-        alignSelf: "center",
-        width: horizontalScale(300),
-        marginTop: verticalScale(60),
-        marginHorizontal: horizontalScale(10),
-        zIndex: 1,
-    },
-    input: {
-        flex: 1,
-        height: verticalScale(40),
-        borderColor: "#d946ef",
-        borderWidth: 0.5,
-        borderRadius: 8,
-        paddingHorizontal: horizontalScale(10),
-        backgroundColor: "#F5F5F5",
-        marginRight: horizontalScale(8),
-    },
-    searchIcon: {
-        width: horizontalScale(24),
-        height: verticalScale(24),
-    },
-    suggestionsContainer: {
-        position: "absolute",
-        top: verticalScale(48),
-        left: 0,
-        right: 0,
-        backgroundColor: "#FFFFFF",
-        borderWidth: 1,
-        borderColor: "#DDD",
-        borderRadius: moderateScale(8),
-        maxHeight: verticalScale(150),
-        overflow: "hidden",
-        zIndex: 1000,
-        elevation: 10,
-    },
-    suggestionItem: {
-        paddingVertical: verticalScale(8),
-        paddingHorizontal: horizontalScale(12),
-        borderBottomWidth: 1,
-        borderBottomColor: "#FFFFFF",
-    },
-    suggestionText: {
-        fontSize: moderateScale(14),
-        color: "#111827",
-    },
-    map: {
-        marginTop: verticalScale(10),
-        width: "100%",
-        height: "55%",
-    },
-    markerImage: {
-        width: horizontalScale(30),
-        height: verticalScale(30),
-    },
-    cardContainer: {
-        position: "relative",
-        alignSelf: "center",
-        width: horizontalScale(350),
-        marginTop: verticalScale(10),
-    },
-    badgesOverlay: {
-        position: "absolute",
-        top: verticalScale(-14),
-        right: horizontalScale(-8),
-        flexDirection: "row",
-        zIndex: 2,
-        pointerEvents: "box-none",
-    },
-    badge: {
-        padding: 2,
-        marginLeft: horizontalScale(4),
-    },
-    noSelectedEventContainer: {
-        flex: 1,
-        justifyContent: "center",
-        alignItems: "center",
-    },
-    noSelectedEventText: {
-        fontSize: moderateScale(16),
-        fontWeight: "800",
-        color: "#111827",
     },
 });
