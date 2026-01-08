@@ -243,16 +243,16 @@ const styles = StyleSheet.create({
     },
     upcomingEventsDetails: {
         color: "#F5F5F5",
-        fontSize: moderateScale(12.5),
+        fontSize: moderateScale(12),
         fontWeight: "600",
         fontFamily: defaultFontFamily,
         letterSpacing: 0.1,
     },
     upcomingEventsCreator: {
-        fontSize: moderateScale(14),
         flexShrink: 1,
-        flex: 1,
-        minWidth: 0,
+       fontWeight: "600",
+        fontFamily: defaultFontFamily,
+        letterSpacing: 0.1,
     },
     pastEventsCard: {
         width: "100%",

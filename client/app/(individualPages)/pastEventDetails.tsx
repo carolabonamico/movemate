@@ -5,6 +5,7 @@ import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useContext, useEffect, useState } from "react";
 import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import StarRating from 'react-native-star-rating-widget';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useEvents } from "../../assets/utils/eventsContext";
 import { getImageFromType } from "../../assets/utils/imageProvider";
 import { UserContext } from "../../assets/utils/userContext";
@@ -13,6 +14,7 @@ import type { Event } from "../data";
 export default function PastEventDetails() {
     const router = useRouter();
     const user = useContext(UserContext);
+    const insets = useSafeAreaInsets();
 
     if (!user) {
         return <LoadingScreen text="Loading user..." />;
@@ -75,7 +77,7 @@ export default function PastEventDetails() {
             <Stack.Screen/>
             <View style={styles.mainContainer}>
                 <ScrollView 
-                    contentContainerStyle={styles.scrollContent}
+                    contentContainerStyle={[styles.scrollContent, { paddingBottom: verticalScale(120) }]} // Aumentato padding per evitare che il contenuto finisca sotto il footer
                     showsVerticalScrollIndicator={false}
                 >
                     <View style={styles.cardContainer}>
@@ -85,9 +87,9 @@ export default function PastEventDetails() {
                         </View>
                         <View style={styles.infoRow}>
                             <Text style={styles.infoText}>
-                                <Text style={{fontWeight: '600'}}>Organized by: </Text>
-                                    {event.organizerSurname} {event.organizerName} 
-                                <Text style={{fontWeight: '400', fontSize: moderateScale(14)}}> ({Number(event.organizerScore)} ⭐)</Text>
+                                <Text style={{fontWeight: '500'}}>Organized by </Text>
+                                {isOrganizer ? "me • " : `${event.organizerSurname} ${event.organizerName} • `}
+                                <Text style={{fontWeight: '400', fontSize: moderateScale(14)}}>{Number(event.organizerScore)} ⭐</Text>
                             </Text>
                         </View>
                     </View>
@@ -126,20 +128,26 @@ export default function PastEventDetails() {
                     </View>
                 </ScrollView>
 
-                <View style={styles.footerContainer}>
-                    {!isReviewed && !isOrganizer ? (
+                <View style={[styles.footerContainer, { paddingBottom: verticalScale(20) + insets.bottom }]}>
+                    {isOrganizer ? (
+                        <View style={styles.ratingGivenContainer}>
+                            <Text style={[styles.ratingGivenText]}>
+                                You cannot rate your own event!
+                            </Text>
+                        </View>
+                    ) : !isReviewed ? (
                         <Pressable
                             style={styles.reviewButton}
                             onPress={() => setShowStarRating(true)}
                         >
                             <Text style={styles.reviewButtonText}>Review Event</Text>
                         </Pressable>
-                    ) : isReviewed ? (
+                    ) : (
                         <View style={styles.ratingGivenContainer}>
                             <Text style={styles.ratingGivenText}>You rated this event: {ratingGiven}</Text>
                             <Image source={require("../../assets/images/star.png")} style={styles.ratingStarIcon} />
                         </View>
-                    ) : null}
+                    )}
                 </View>
 
                 <Modal visible={showStarRating} transparent animationType="fade" onRequestClose={() => handleClosure()}>
@@ -164,7 +172,6 @@ export default function PastEventDetails() {
         </>
     );
 }
-
 
 const styles = StyleSheet.create({
     mainContainer: {
@@ -276,13 +283,14 @@ const styles = StyleSheet.create({
         alignItems: "center",
         justifyContent: "center",
         gap: horizontalScale(8),
-        paddingVertical: verticalScale(30),
+        paddingVertical: verticalScale(10),
     },
     ratingGivenText: {
         fontSize: moderateScale(23),
         fontWeight: "600",
         color: "#111827",
         fontFamily: defaultFontFamily,
+        textAlign: "center",
     },
     ratingStarIcon: {
         width: horizontalScale(24),

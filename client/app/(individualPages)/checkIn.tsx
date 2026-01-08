@@ -137,7 +137,7 @@ export default function CheckIn() {
                     </View>
                 </View>
                 <View style={styles.questionOptionsContainer}>
-                    <Text adjustsFontSizeToFit numberOfLines={2} style={styles.questionText}>{currentQuestion.text}</Text>
+                    <Text style={styles.questionText}>{currentQuestion.text}</Text>
                     <Animated.View
                         style={[styles.optionsContainer,
                         currentQuestion.options.length === 2 && styles.optionsContainerTwoOptions,
@@ -281,6 +281,7 @@ const styles = StyleSheet.create({
         textAlign: "center",
         paddingHorizontal: horizontalScale(20),
         marginBottom: verticalScale(30),
+        textAlignVertical: "center",
     },
     optionsContainer: {
         width: '80%',

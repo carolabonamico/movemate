@@ -158,7 +158,7 @@ export default function Home() {
                 )}/>
             )}
 
-            <Link href="/pastEvents" asChild>
+            <Link href={{ pathname: "/pastEvents", params: { fromTab: "Home" } }} asChild>
               <Pressable style={styles.pastEventsButton}>
                 <Image source={require("../../assets/images/hearth.png")} style={styles.heartIcon}/>
                 <Text adjustsFontSizeToFit numberOfLines={2} style={styles.pastEventsButtonText}>You have participated to {pastEvents.length} events!</Text>
@@ -262,14 +262,14 @@ const styles = StyleSheet.create({
     resizeMode: "contain",
   },
   flatlist: {
-    paddingVertical: verticalScale(8),
-    paddingLeft: horizontalScale(4),
-    paddingRight: horizontalScale(16),
+    paddingVertical: verticalScale(4),
+    paddingLeft: horizontalScale(2),
+    paddingRight: horizontalScale(8),
   },
   upcomingEventsList: {
-    marginRight: horizontalScale(12),
-    marginTop: verticalScale(12),
-    gap: verticalScale(12),
+    marginRight: horizontalScale(8),
+    marginTop: verticalScale(6),
+    gap: verticalScale(8),
     justifyContent: "flex-start",
   },
   pastEventsHeader: {

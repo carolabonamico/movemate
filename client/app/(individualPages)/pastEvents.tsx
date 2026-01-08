@@ -1,6 +1,6 @@
 import { LoadingScreen } from "@/assets/components/loadingScreen";
 import { horizontalScale, moderateScale, verticalScale } from "@/assets/utils/dimensions";
-import { useRouter } from "expo-router";
+import { Stack, useRouter, useLocalSearchParams} from "expo-router";
 import { useCallback, useContext, useEffect, useState } from "react";
 import { Image, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -15,6 +15,7 @@ type EventReviewStatus = {
 
 export default function PastEventsScreen() {
     const user = useContext(UserContext);
+    const params = useLocalSearchParams();
 
     if (!user) {
         return <LoadingScreen text="Loading user..." />;
@@ -76,6 +77,10 @@ export default function PastEventsScreen() {
     }
 
     return (
+        <>
+        <Stack.Screen options={{
+                headerBackTitle: Array.isArray(params.fromTab) ? params.fromTab[0] : params.fromTab || "Back"
+        }}/>
         <ScrollView contentContainerStyle={styles.container}>
             <View style={styles.pastEventsList}>
                 {pastEvents.map((event) => (
@@ -106,6 +111,7 @@ export default function PastEventsScreen() {
                 ))}
             </View>
         </ScrollView>
+        </>
     );
 }
 
