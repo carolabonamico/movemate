@@ -1,7 +1,7 @@
-import { API_ENDPOINTS } from '@/assets/utils/apiConfig';
-import { EventsProvider } from '@/assets/utils/eventsContext';
-import { defaultFontFamily } from "@/assets/utils/fonts";
-import { CheckInContext, UserContext } from '@/assets/utils/userContext';
+import { API_ENDPOINTS } from '../assets/utils/apiConfig';
+import { EventsProvider } from '../assets/utils/eventsContext';
+import { defaultFontFamily } from "../assets/utils/fonts";
+import { CheckInContext, UserContext } from '../assets/utils/userContext';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Stack } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -21,36 +21,68 @@ export default function RootLayout() {
   const [userMood, setUserMood] = useState("");
   const [currentUser, setCurrentUser] = useState<User | undefined>(undefined);
 
-  useEffect(() => {
-    // Fetch user from backend - using user ID 1 (Mattia)
-    fetch(`${API_ENDPOINTS.users}/1`)
-      .then(res => res.json())
-      .then(data => {
+  const reloadUser = useCallback(async () => {
+    try {
+      const res = await fetch(`${API_ENDPOINTS.users}/1`);
+      if (res.ok) {
+        const data = await res.json();
         if (data) {
           setCurrentUser(data);
         }
-      })
-      .catch(err => console.error('Error fetching user:', err));
+      }
+    } catch (err) {
+      console.error('Error reloading user:', err);
+    }
   }, []);
+
+  useEffect(() => {
+    reloadUser();
+  }, [reloadUser]);
+
+  const loadCheckInStatus = useCallback(async () => {
+    if (!currentUser) return;
+    try {
+      // Check if user has already checked in today
+      const checkinRes = await fetch(`${API_ENDPOINTS.checkinToday(currentUser.id)}`);
+      if (checkinRes.ok) {
+        const checkinData = await checkinRes.json();
+        if (checkinData.hasCheckedInToday) {
+          // Get today's checkin details to get the mood
+          const todaysCheckinRes = await fetch(`${API_ENDPOINTS.todaysCheckin(currentUser.id)}`);
+          if (todaysCheckinRes.ok) {
+            const todaysCheckin = await todaysCheckinRes.json();
+            if (todaysCheckin && todaysCheckin.mood) {
+              setCheckInCompleted(true);
+              setUserMood(todaysCheckin.mood);
+            }
+          }
+        }
+      }
+    } catch (err) {
+      console.error('Error loading check-in status:', err);
+    }
+  }, [currentUser]);
+
+  useEffect(() => {
+    if (currentUser) {
+      loadCheckInStatus();
+    }
+  }, [currentUser, loadCheckInStatus]);
 
   const setCheckInStatus = useCallback((completed: boolean, mood: string) => {
     setCheckInCompleted(completed);
     setUserMood(mood);
   }, []);
 
-  const incrementStreak = useCallback(() => {
-    setCurrentUser(prev => prev ? { ...prev, streak: prev.streak + 1, lastCheckin: new Date().toISOString() } : prev);
-  }, []);
-
   const checkInContextValue = useMemo(() => ({
     checkInCompleted,
     userMood,
     setCheckInStatus,
-    incrementStreak,
-  }), [checkInCompleted, userMood, setCheckInStatus, incrementStreak]);
+    loadCheckInStatus,
+  }), [checkInCompleted, userMood, setCheckInStatus, loadCheckInStatus]);
 
   return (
-    <UserContext.Provider value={currentUser}>
+    <UserContext.Provider value={{ user: currentUser, reloadUser }}>
       <CheckInContext.Provider value={checkInContextValue}>
         <EventsProvider>
           <Stack screenOptions={{ headerTintColor: "#111827", animation: "slide_from_right", headerTitleStyle: { fontFamily: defaultFontFamily }, headerBackTitle: '' }}>

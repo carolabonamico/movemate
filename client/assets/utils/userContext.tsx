@@ -11,7 +11,10 @@ export type User = {
   lastCheckin: string;
 }
 
-export const UserContext = createContext<User | undefined>(undefined);
+export const UserContext = createContext<{
+  user: User | undefined;
+  reloadUser: () => void;
+} | undefined>(undefined);
 
 export const getOrganizer = async (organizerId: number) : Promise<User | undefined> => {
   try {
@@ -34,14 +37,14 @@ type CheckInContext = {
   checkInCompleted: boolean;
   userMood: string;
   setCheckInStatus: (completed: boolean, mood: string) => void;
-  incrementStreak: () => void;
+  loadCheckInStatus: () => void;
 }
 
 export const CheckInContext = createContext<CheckInContext>({
   checkInCompleted: false,
   userMood: "",
   setCheckInStatus: () => {},
-  incrementStreak: () => {},
+  loadCheckInStatus: () => {},
 });
 // Default export containing both contexts
 export default {

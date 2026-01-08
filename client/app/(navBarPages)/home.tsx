@@ -19,7 +19,7 @@ const toColumns = <T,>(items: T[], rows = 2) => Array.from({ length: Math.ceil(i
 
 export default function Home() {
   const router = useRouter();
-  const user = useContext(UserContext);
+  const { user } = useContext(UserContext)!;
 
   const [isLoading, setIsLoading] = useState(true);
   const { checkInCompleted, userMood } = useContext(CheckInContext);

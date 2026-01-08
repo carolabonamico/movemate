@@ -6,20 +6,19 @@ import { useContext, useEffect, useState } from "react";
 import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import StarRating from 'react-native-star-rating-widget';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useEvents } from "../../assets/utils/eventsContext";
-import { getImageFromType } from "../../assets/utils/imageProvider";
-import { UserContext } from "../../assets/utils/userContext";
+import { useEvents } from "@/assets/utils/eventsContext";
+import { getImageFromType } from "@/assets/utils/imageProvider";
+import { UserContext } from "@/assets/utils/userContext";
 import type { Event } from "../data";
 
 export default function PastEventDetails() {
     const router = useRouter();
-    const user = useContext(UserContext);
-    const insets = useSafeAreaInsets();
-
-    if (!user) {
-        return <LoadingScreen text="Loading user..." />;
+    const context = useContext(UserContext);
+    if (!context) {
+        return <LoadingScreen text="Loading context..." />;
     }
-
+    const { user } = context;
+    const insets = useSafeAreaInsets();
     const params = useLocalSearchParams<{ id: string }>();
     const eventID = Number(params.id);
 
@@ -27,30 +26,36 @@ export default function PastEventDetails() {
     const [tempRating, setTempRating] = useState(0);
     const [showStarRating, setShowStarRating] = useState(false);
     const [event, setEvent] = useState<Event | undefined>(undefined);
-    const [isReviewed, setReviewed] = useState(false);
+    const [isReviewed, setIsReviewed] = useState(false);
     const [ratingGiven, setRatingGiven] = useState(-1);
     const { getEventDetails, reviewEvent, checkIfReviewed } = useEvents();
 
-    const fetchEventAndReviewStatus = async () => {
-        setIsLoading(true);
-        try {
-            const eventDetails = await getEventDetails(eventID);
-            setEvent(eventDetails);
-
-            const reviewStatus = await checkIfReviewed(eventID, user?.id);
-            setReviewed(reviewStatus.reviewed);
-            setRatingGiven(reviewStatus.rating);
-        } catch (error) {
-            console.error("Error fetching event details or review status:", error);
-        }
-        finally {
-            setIsLoading(false);
-        }
-    };
-
     useEffect(() => {
+        if (!user) return;
+
+        const fetchEventAndReviewStatus = async () => {
+            setIsLoading(true);
+            try {
+                const eventDetails = await getEventDetails(eventID);
+                setEvent(eventDetails);
+
+                const reviewStatus = await checkIfReviewed(eventID, user.id);
+                setIsReviewed(reviewStatus.reviewed);
+                setRatingGiven(reviewStatus.rating);
+            } catch (error) {
+                console.error("Error fetching event details or review status:", error);
+            }
+            finally {
+                setIsLoading(false);
+            }
+        };
+
         fetchEventAndReviewStatus();
-    }, [eventID]);
+    }, [eventID, user]);
+
+    if (!user) {
+        return <LoadingScreen text="Loading user..." />;
+    }
 
     if (isLoading || !event) {
         return <LoadingScreen text="Loading event details..." />;
@@ -60,7 +65,7 @@ export default function PastEventDetails() {
         reviewEvent(eventID, tempRating);
         setRatingGiven(tempRating);
         setTempRating(0);
-        setReviewed(true);
+        setIsReviewed(true);
         setShowStarRating(false);
         router.back();
     }
@@ -145,7 +150,7 @@ export default function PastEventDetails() {
                     ) : (
                         <View style={styles.ratingGivenContainer}>
                             <Text style={styles.ratingGivenText}>You rated this event: {ratingGiven}</Text>
-                            <Image source={require("../../assets/images/star.png")} style={styles.ratingStarIcon} />
+                            <Image source={require("@/assets/images/star.png")} style={styles.ratingStarIcon} />
                         </View>
                     )}
                 </View>

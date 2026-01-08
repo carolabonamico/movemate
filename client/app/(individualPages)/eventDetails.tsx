@@ -12,7 +12,7 @@ import { UserContext } from "../../assets/utils/userContext";
 import type { Event } from "../data";
 
 export default function EventDetails() {
-    const user = useContext(UserContext);
+    const { user } = useContext(UserContext)!;
     const params = useLocalSearchParams();
 
     if (!user) {

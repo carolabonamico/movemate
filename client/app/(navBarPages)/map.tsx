@@ -24,7 +24,7 @@ export default function MapScreen() {
     const insets = useSafeAreaInsets(); 
 
     const router = useRouter();
-    const user = useContext(UserContext);
+    const { user } = useContext(UserContext)!;
 
     if (!user) {
         return <LoadingScreen text="Loading user..." />;

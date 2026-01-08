@@ -5,10 +5,35 @@ const participantsDAO = require('@dao/participantsDAO');
 const dayjs = require('dayjs');
 
 class CheckinsService {
+  async hasCheckedInToday(userId, date) {
+    try {
+      const hasChecked = await checkinsDAO.hasCheckedInToday(userId, date);
+      return hasChecked;
+    } catch (error) {
+      throw new Error(`Error checking daily check-in: ${error.message}`);
+    }
+  }
+
+  async getTodaysCheckin(userId, date) {
+    try {
+      const checkin = await checkinsDAO.getTodaysCheckin(userId, date);
+      return checkin;
+    } catch (error) {
+      throw new Error(`Error getting today's check-in: ${error.message}`);
+    }
+  }
+
   async createCheckin(checkinData) {
     const { userId, mood, date } = checkinData;
 
     const currentCheckinDate = date ? dayjs(date) : dayjs();
+    
+    // Check if user has already checked in today
+    const hasCheckedToday = await this.hasCheckedInToday(userId, currentCheckinDate.toDate());
+    if (hasCheckedToday) {
+      throw new Error("User has already checked in today");
+    }
+
     const user = await usersDAO.getUserById(userId);
     
     let newStreak = 1;
@@ -17,12 +42,13 @@ class CheckinsService {
         const lastDate = dayjs(user.lastCheckin);
         const diffInDays = currentCheckinDate.startOf('day').diff(lastDate.startOf('day'), 'day');
 
-        if (diffInDays === 0) {
-            newStreak = user.streak;
-        } else if (diffInDays === 1) {
+        if (diffInDays === 1) {
             newStreak = (user.streak || 0) + 1;
-        } else {
+        } else if (diffInDays > 1) {
             newStreak = 1;
+        } else {
+            // diffInDays === 0, but we already checked above, so this shouldn't happen
+            newStreak = user.streak;
         }
     }
 

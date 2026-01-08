@@ -31,6 +31,36 @@ class CheckinsDAO {
       });
     });
   }
+
+  async hasCheckedInToday(userId, date) {
+    return new Promise((resolve, reject) => {
+      const startOfDay = new Date(date);
+      startOfDay.setHours(0, 0, 0, 0);
+      const endOfDay = new Date(date);
+      endOfDay.setHours(23, 59, 59, 999);
+
+      db.get('SELECT id FROM checkins WHERE userId = ? AND date >= ? AND date <= ?', 
+        [userId, startOfDay.toISOString(), endOfDay.toISOString()], (err, row) => {
+        if (err) reject(err);
+        else resolve(!!row);
+      });
+    });
+  }
+
+  async getTodaysCheckin(userId, date) {
+    return new Promise((resolve, reject) => {
+      const startOfDay = new Date(date);
+      startOfDay.setHours(0, 0, 0, 0);
+      const endOfDay = new Date(date);
+      endOfDay.setHours(23, 59, 59, 999);
+
+      db.get('SELECT * FROM checkins WHERE userId = ? AND date >= ? AND date <= ? ORDER BY date DESC LIMIT 1', 
+        [userId, startOfDay.toISOString(), endOfDay.toISOString()], (err, row) => {
+        if (err) reject(err);
+        else resolve(row);
+      });
+    });
+  }
 }
 
 module.exports = new CheckinsDAO();

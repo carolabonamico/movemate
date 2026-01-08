@@ -15,7 +15,7 @@ type EventReviewStatus = {
 }
 
 export default function PastEventsScreen() {
-    const user = useContext(UserContext);
+    const { user } = useContext(UserContext)!;
     const params = useLocalSearchParams();
 
     if (!user) {

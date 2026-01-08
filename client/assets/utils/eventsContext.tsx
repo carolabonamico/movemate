@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState } from "react";
+import React, { createContext, useContext, useEffect, useState } from "react";
 import { CheckIn, Event, NewEvent, ReviewStatus } from "../../app/data";
 import { API_ENDPOINTS } from "./apiConfig";
 import { CheckInContext, getOrganizer, UserContext } from "./userContext";
@@ -15,6 +15,7 @@ type EventsContextType = {
     toggleJoinEvent: (eventID: number) => void;
     getParticipantStatus: (eventID: number, userID: number) => Promise<boolean>;
     checkIn: (payload: CheckIn) => void;
+    loadSuggestedEvents: (mood: string) => void;
     reviewEvent: (eventID: number, score: number) => void;
     checkIfReviewed: (eventID: number, userID: number) => Promise<ReviewStatus>;
     deleteEvent: (eventID: number) => void;
@@ -23,12 +24,18 @@ type EventsContextType = {
 export const EventsContext = createContext<EventsContextType | undefined >(undefined);
 
 export const EventsProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-    const user = useContext(UserContext);
-    const { setCheckInStatus, incrementStreak } = useContext(CheckInContext);
+    const { user, reloadUser } = useContext(UserContext)!;
+    const { checkInCompleted, userMood } = useContext(CheckInContext);
 
     const [upcomingEvents, setUpcomingEvents] = useState<Event[]>([]);
     const [pastEvents, setPastEvents] = useState<Event[]>([]);
     const [suggestedEvents, setSuggestedEvents] = useState<Event[]>([]);
+
+    useEffect(() => {
+        if (checkInCompleted && userMood && user?.id) {
+            loadSuggestedEvents(userMood);
+        }
+    }, [checkInCompleted, userMood, user?.id]);
         
     const loadUpcomingEvents = async () => {
         try {
@@ -186,16 +193,36 @@ export const EventsProvider: React.FC<{ children: React.ReactNode }> = ({ childr
                 const suggested: Event[] = Array.isArray(result.suggestedEvents) ? result.suggestedEvents : [];
                 
                 setCheckInStatus(true, payload.mood);
-                incrementStreak();
+                reloadUser(); // Reload user to get updated streak
                 setSuggestedEvents(suggested);
+                return result;
             }
             else{
                 const error = await res.json();
-                console.error("Error during check-in:", error);
+                throw new Error(error.error || "Error during check-in");
             } 
         }
         catch (error) {
             console.error("Error during check-in:", error);
+            throw error;
+        }
+    }
+
+    const loadSuggestedEvents = async (mood: string) => {
+        try {
+            const res = await fetch(`${API_ENDPOINTS.suggestedEvents(user?.id || 0, mood)}`);
+            if (res.ok) {
+                const result = await res.json();
+                const suggested: Event[] = Array.isArray(result.suggestedEvents) ? result.suggestedEvents : [];
+                setSuggestedEvents(suggested);
+            }
+            else{
+                const error = await res.json();
+                console.error("Error loading suggested events:", error);
+            }
+        }
+        catch (error) {
+            console.error("Error loading suggested events:", error);
         }
     }
 
@@ -289,8 +316,26 @@ export const EventsProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         }
     };
 
+    const contextValue = {
+        upcomingEvents,
+        pastEvents,
+        suggestedEvents,
+        loadUpcomingEvents,
+        loadPastEvents,
+        planEvent,
+        getEventDetails,
+        editEvent,
+        toggleJoinEvent,
+        getParticipantStatus,
+        checkIn,
+        loadSuggestedEvents,
+        reviewEvent,
+        checkIfReviewed,
+        deleteEvent,
+    };
+
     return (
-        <EventsContext.Provider value={{ upcomingEvents, pastEvents, suggestedEvents, loadUpcomingEvents, loadPastEvents, planEvent, getEventDetails, editEvent, toggleJoinEvent, getParticipantStatus, checkIn, reviewEvent, checkIfReviewed, deleteEvent }}>
+        <EventsContext.Provider value={contextValue}>
             {children}
         </EventsContext.Provider>
     );
@@ -303,4 +348,8 @@ export const useEvents = () => {
     }
     return context;
 };
+
+function setCheckInStatus(arg0: boolean, mood: string) {
+    throw new Error("Function not implemented.");
+}
 

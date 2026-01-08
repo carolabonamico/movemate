@@ -26,7 +26,7 @@ type EventJoinStatus = {
 }
 
 export default function CalendarScreen() {
-    const user = useContext(UserContext);
+    const { user } = useContext(UserContext)!;
 
     if (!user) {
         return <LoadingScreen text="Loading user..." />;
@@ -277,7 +277,10 @@ export default function CalendarScreen() {
                                 renderItem={renderEventItem}
                                 keyExtractor={(item) => String(item.id)}
                                 showsVerticalScrollIndicator={false}
-                                contentContainerStyle={styles.flatListContent}
+                                contentContainerStyle={[
+                                    styles.flatListContent,
+                                    !canScroll && { flexGrow: 1, justifyContent: 'center' }
+                                ]}
                                 scrollEnabled={canScroll}
                                 onScroll={handleScroll}
                                 scrollEventThrottle={16}

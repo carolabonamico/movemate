@@ -1,5 +1,3 @@
-import { LinearGradient } from "expo-linear-gradient";
-import { useRouter } from "expo-router";
 import { useContext, useRef, useState } from "react";
 import { ActivityIndicator, Image, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
@@ -15,13 +13,7 @@ import { eventTypes } from "../data";
 import { horizontalScale, moderateScale, verticalScale } from "../../assets/utils/dimensions";
 
 export default function PlanEventScreen() {
-    const router = useRouter();
-    const user = useContext(UserContext);
-
-    if (!user) {
-        return <LoadingScreen text="Loading user..." />;
-    }
-
+    const { user } = useContext(UserContext)!;
     const { planEvent } = useEvents();
 
     const [eventTitle, setEventTitle] = useState("");
@@ -43,6 +35,10 @@ export default function PlanEventScreen() {
     const [locationSuggestions, setLocationSuggestions] = useState<any[]>([]);
     const [selectedLocation, setSelectedLocation] = useState<{ lat: number, lon: number} | null>(null);
     const locationDebounceRef = useRef<number | null>(null)
+
+    if (!user) {
+        return <LoadingScreen text="Loading user..." />;
+    }
 
     const onChangeDate = (event: any, selectedDate?: Date) => {
         if (Platform.OS === 'android') setShowDatePicker(false);
@@ -90,7 +86,10 @@ export default function PlanEventScreen() {
             const response = await fetch(url, { headers: { Accept: "application/json", "User-Agent": "movemate-polito-hci-2025/1.0" } });
             const data = await response.json();
             setLocationSuggestions(Array.isArray(data) ? data : []);
-        } catch (error) { setLocationSuggestions([]); }
+        } catch (error) { 
+            console.error('Error fetching locations:', error); 
+            setLocationSuggestions([]); 
+        }
     };
 
     const onLocationInputChange = (text: string) => {
@@ -121,10 +120,10 @@ export default function PlanEventScreen() {
             description: eventDescription.trim(),
             date: eventDateTime.trim(),
             location: eventLocation.trim(),
-            latitude: selectedLocation ? selectedLocation.lat : 0.0,
-            longitude: selectedLocation ? selectedLocation.lon : 0.0,
+            latitude: selectedLocation ? selectedLocation.lat : 0,
+            longitude: selectedLocation ? selectedLocation.lon : 0,
             organizerId: user?.id,
-            maxParticipants: parseInt(maxParticipants),
+            maxParticipants: Number.parseInt(maxParticipants),
         };
 
         try {
@@ -135,6 +134,7 @@ export default function PlanEventScreen() {
                 setShowSuccess(false);
             }, 2000);
         } catch (e) {
+            console.error('Error planning event:', e);
             setPlanError("Failed to create event.");
             setShowPlanError(true);
         } finally {
@@ -250,7 +250,7 @@ export default function PlanEventScreen() {
                                     {locationSuggestions.map(item => (
                                         <Pressable key={item.place_id} onPress={() => {
                                             setEventLocation(item.display_name);
-                                            setSelectedLocation({ lat: parseFloat(item.lat), lon: parseFloat(item.lon) });
+                                            setSelectedLocation({ lat: Number.parseFloat(item.lat), lon: Number.parseFloat(item.lon) });
                                             setLocationSuggestions([]);
                                         }} style={styles.locationSuggestionItem}>
                                             <Text style={styles.locationSuggestionText}>{item.display_name}</Text>
