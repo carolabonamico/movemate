@@ -24,7 +24,7 @@ export const EventsContext = createContext<EventsContextType | undefined >(undef
 
 export const EventsProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     const user = useContext(UserContext);
-    const { setCheckInStatus } = useContext(CheckInContext);
+    const { setCheckInStatus, incrementStreak } = useContext(CheckInContext);
 
     const [upcomingEvents, setUpcomingEvents] = useState<Event[]>([]);
     const [pastEvents, setPastEvents] = useState<Event[]>([]);
@@ -186,6 +186,7 @@ export const EventsProvider: React.FC<{ children: React.ReactNode }> = ({ childr
                 const suggested: Event[] = Array.isArray(result.suggestedEvents) ? result.suggestedEvents : [];
                 
                 setCheckInStatus(true, payload.mood);
+                incrementStreak();
                 setSuggestedEvents(suggested);
             }
             else{

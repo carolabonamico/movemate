@@ -1,7 +1,6 @@
 import { defaultFontFamily } from "@/assets/utils/fonts";
 import { LinearGradient } from "expo-linear-gradient";
 import { Image, Pressable, StyleSheet, Text, TextStyle, View, ViewStyle } from "react-native";
-import { Shadow } from "react-native-shadow-2";
 import { horizontalScale, moderateScale, verticalScale } from "../utils/dimensions";
 import { getImageFromType } from "../utils/imageProvider";
 
@@ -18,6 +17,7 @@ type Props = {
     date: string;
     onPress?: () => void;
     variant: CardVariant;
+    isMine?: boolean;
     style?: ViewStyle;
     topStyle?: ViewStyle;
     titleStyle?: TextStyle;
@@ -26,11 +26,13 @@ type Props = {
     detailsStyle?: TextStyle;
 };
 
-export function EventCard({ title, type, organizerId, organizerName, organizerSurname, organizerScore, date, location, onPress, variant, style, topStyle, titleStyle, iconContainerStyle, bottomStyle, detailsStyle}: Props) {
+export function EventCard(props: Readonly<Props>) {
+    const { title, type, organizerName, organizerSurname, organizerScore, date, location, onPress, variant, isMine = false, style, topStyle, titleStyle, iconContainerStyle, bottomStyle, detailsStyle } = props;
     const variantStyles = getVariantStyles(variant);
     const icon = getImageFromType(type);
     const day = date.split('T')[0];
     const time = date.split('T')[1].substring(0,5);
+    const hostLabel = isMine ? `Organized by me • ${organizerScore}` : `Organized by ${organizerSurname} ${organizerName} • ${organizerScore}`;
     
     const CardContent = (
         <Pressable
@@ -59,16 +61,16 @@ export function EventCard({ title, type, organizerId, organizerName, organizerSu
                 <View style={variantStyles.divider} />
 
                 <View style={[styles.bottom, variantStyles.bottom, bottomStyle]}>
-                    <View style={styles.creatorRow}>
+                    <View style={[styles.row, { backgroundColor: variantStyles.chipBackground }]}>
                         <Text
                             style={[styles.details, variantStyles.details, detailsStyle, variant === 'upcoming' && styles.upcomingEventsCreator]} numberOfLines={1} ellipsizeMode="tail" adjustsFontSizeToFit minimumFontScale={0.6}
                         >
-                            Organized by: {organizerSurname} {organizerName} - {organizerScore}
+                            {hostLabel}
                         </Text>
                         <Image source={require("../../assets/images/star.png")} style={styles.creatorStar} />
                     </View>
 
-                    <View style={styles.row}>
+                    <View style={[styles.row, { backgroundColor: variantStyles.rowBackground }]}>
                         <Image source={require("../../assets/images/alarm-clock.png")} style={styles.smallIcon} />
                         <Text
                             style={[styles.details, variantStyles.details, detailsStyle, { flex: 1 }]}
@@ -79,7 +81,7 @@ export function EventCard({ title, type, organizerId, organizerName, organizerSu
                         </Text>
                     </View>
                     
-                    <View style={styles.row}>
+                    <View style={[styles.row, { backgroundColor: variantStyles.rowBackground }]}>
                         <Image source={require("../../assets/images/pin.png")} style={styles.smallIcon} />
                         <Text
                             style={[styles.details, variantStyles.details, detailsStyle, { flex: 1 }]}
@@ -95,19 +97,15 @@ export function EventCard({ title, type, organizerId, organizerName, organizerSu
 
     if (variant === 'upcoming') {
         return (
-            <Shadow distance={4} startColor={'#00000040'} endColor={'#00000000'} offset={[4, 2]} style={{ borderRadius: 30}}>
-                <LinearGradient colors={['#8b5cf6', '#d946ef', '#ec4899']} style={styles.card} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
-                    {CardContent}
-                </LinearGradient>
-            </Shadow>
+            <LinearGradient colors={['#8b5cf6', '#d946ef', '#ec4899']} style={styles.card} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
+                {CardContent}
+            </LinearGradient>
         );
     }
 
     return (
         <View style={{ width: '100%' }}>
-            <Shadow distance={4} startColor={'#00000040'} endColor={'#00000000'} offset={[4, 2]} style={{ borderRadius: 30, alignSelf: 'stretch' }}>
-                {CardContent}
-            </Shadow>
+            {CardContent}
         </View>
     );
 }
@@ -122,22 +120,13 @@ function getVariantStyles(variant: CardVariant) {
                 iconContainer: styles.upcomingEventsIconContainer,
                 bottom: styles.upcomingEventsBottom,
                 details: styles.upcomingEventsDetails,
+                chipBackground: "rgba(255, 255, 255, 0.14)",
+                rowBackground: "rgba(255, 255, 255, 0.16)",
                 iconSize: 50,
                 iconColor: "#F5F5F5",
                 divider: styles.dividerWhite,
             };
         case 'past':
-            return {
-                card: styles.pastEventsCard,
-                top: styles.pastEventsTop,
-                title: styles.pastEventsTitle,
-                iconContainer: styles.pastEventsIconContainer,
-                bottom: styles.pastEventsBottom,
-                details: styles.pastEventsDetails,
-                iconSize: 50,
-                iconColor: "#111827",
-                divider: styles.divider,
-            };
         case 'suggested':
             return {
                 card: styles.pastEventsCard,
@@ -146,6 +135,8 @@ function getVariantStyles(variant: CardVariant) {
                 iconContainer: styles.pastEventsIconContainer,
                 bottom: styles.pastEventsBottom,
                 details: styles.pastEventsDetails,
+                chipBackground: "#F8FAFC",
+                rowBackground: "#F8FAFC",
                 iconSize: 50,
                 iconColor: "#111827",
                 divider: styles.divider,
@@ -156,69 +147,78 @@ function getVariantStyles(variant: CardVariant) {
 const styles = StyleSheet.create({
     card: {
         borderRadius: moderateScale(30),
-        padding: moderateScale(12),
-        minHeight: verticalScale(250),
+        padding: moderateScale(14),
+        height: verticalScale(260),
+        minHeight: verticalScale(230),
+        maxHeight: verticalScale(260),
     },
     top: {
         flexDirection: "row",
         alignItems: "flex-start",
         justifyContent: "space-between",
         gap: horizontalScale(8),
-        marginBottom: verticalScale(10),
+        marginBottom: verticalScale(8),
     },
     iconContainer: {
-        paddingTop: verticalScale(2),
+        padding: moderateScale(8),
         minWidth: horizontalScale(24),
         alignItems: "center",
+        borderRadius: moderateScale(16),
     },
     title: {
-        color: "#111827",
-        fontSize: horizontalScale(18),
-        fontWeight: "700",
+        color: "#0f172a",
+        fontSize: horizontalScale(20),
+        fontWeight: "800",
         textAlign: "left",
         flex: 1,
         flexWrap: "wrap",
         fontFamily: defaultFontFamily,
+        letterSpacing: 0.1,
+        lineHeight: moderateScale(24),
     },
     divider: {
         height: 1,
-        backgroundColor: "#111827",
-        marginVertical: verticalScale(20),
-        opacity: 0.2,
+        backgroundColor: "#0f172a",
+        marginVertical: verticalScale(10),
+        opacity: 0.08,
     },
     dividerWhite: {
         height: 1,
         backgroundColor: "#F5F5F5",
-        marginVertical: verticalScale(20),
-        opacity: 0.3,
+        marginVertical: verticalScale(10),
+        opacity: 0.35,
     },
     bottom: {
-        gap: horizontalScale(6),
+        gap: horizontalScale(8),
     },
     row: {
         flexDirection: "row",
         gap: horizontalScale(8),
         alignItems: 'flex-start',
-        paddingRight: horizontalScale(4),
+        paddingHorizontal: horizontalScale(10),
+        paddingVertical: verticalScale(8),
+        borderRadius: moderateScale(14),
     },
     smallIcon: {
         width: horizontalScale(15), 
         height: verticalScale(15),
-        marginTop: verticalScale(2),
+        marginTop: verticalScale(1),
+        opacity: 0.8,
     },
     details: {
-        color: "#111827",
-        fontSize: horizontalScale(12),
-        fontStyle: "italic",
+        color: "#0f172a",
+        fontSize: horizontalScale(12.5),
         fontWeight: "600",
         fontFamily: defaultFontFamily,
+        letterSpacing: 0.1,
     },
     cardPressed: {
         opacity: 0.75,
     },
     upcomingEventsCard: {
         width: horizontalScale(260),
-        minHeight: verticalScale(220),
+        minHeight: verticalScale(200),
+        borderWidth: 0,
     },
     upcomingEventsTop: {
         flexDirection: "row",
@@ -229,22 +229,24 @@ const styles = StyleSheet.create({
     upcomingEventsTitle: {
         color: "#F5F5F5",
         fontSize: moderateScale(22),
-        fontWeight: "700",
+        fontWeight: "800",
         lineHeight: moderateScale(28),
         fontFamily: defaultFontFamily,
     },
     upcomingEventsIconContainer: {
         marginRight: horizontalScale(8),
+        backgroundColor: "rgba(255, 255, 255, 0.16)",
+        borderColor: "rgba(255, 255, 255, 0.28)",
     },
     upcomingEventsBottom: {
         gap: horizontalScale(8),
     },
     upcomingEventsDetails: {
         color: "#F5F5F5",
-        fontSize: moderateScale(12),
-        fontStyle: "italic",
+        fontSize: moderateScale(12.5),
         fontWeight: "600",
         fontFamily: defaultFontFamily,
+        letterSpacing: 0.1,
     },
     upcomingEventsCreator: {
         fontSize: moderateScale(14),
@@ -255,7 +257,7 @@ const styles = StyleSheet.create({
     pastEventsCard: {
         width: "100%",
         minHeight: verticalScale(120),
-        backgroundColor: "#FAFAFA",
+        backgroundColor: "#FFFFFF",
     },
     pastEventsTop: {
         flexDirection: "row",
@@ -264,30 +266,36 @@ const styles = StyleSheet.create({
         minHeight: verticalScale(50),
     },
     pastEventsTitle: {
-        color: "#111827",
-        fontSize: moderateScale(22),
-        fontWeight: "700",
-        lineHeight: moderateScale(38),
+        color: "#0f172a",
+        fontSize: moderateScale(21),
+        fontWeight: "800",
+        lineHeight: moderateScale(30),
         fontFamily: defaultFontFamily,
+        letterSpacing: 0.1,
     },
     pastEventsIconContainer: {
         marginRight: horizontalScale(18),
+        backgroundColor: "#EEF2FF",
     },
     pastEventsBottom: {
-        gap: horizontalScale(8),
+        gap: horizontalScale(10),
     },
     pastEventsDetails: {
-        color: "#111827",
-        fontSize: moderateScale(12),
-        fontStyle: "italic",
+        color: "#0f172a",
+        fontSize: moderateScale(13),
         fontWeight: "600",
         fontFamily: defaultFontFamily,
+        letterSpacing: 0.1,
     },
     creatorRow: {
         flexDirection: "row",
         alignItems: "center",
         gap: horizontalScale(4),
         flexWrap: "nowrap",
+        paddingHorizontal: horizontalScale(10),
+        paddingVertical: verticalScale(8),
+        borderRadius: moderateScale(14),
+        borderWidth: 1,
     },
     creatorStar: {
         width: moderateScale(15),

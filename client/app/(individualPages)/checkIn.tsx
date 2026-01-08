@@ -12,6 +12,15 @@ import { UserContext } from "../../assets/utils/userContext";
 import type { Answer } from "../data";
 import { questions } from "../data";
 
+type PersistedState = {
+    currentQuestionIndex: number;
+    selectedMood: string;
+    answers: Answer[];
+};
+
+const initialPersistedState = (): PersistedState => ({ currentQuestionIndex: 0, selectedMood: "", answers: [] });
+let persistedState: PersistedState = initialPersistedState();
+
 export default function CheckIn() {
 
     const user = useContext(UserContext);
@@ -28,12 +37,12 @@ export default function CheckIn() {
     const { checkIn } = useEvents();
 
     // State to track current question
-    const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
-    const [selectedMood, setSelectedMood] = useState("");
+    const [currentQuestionIndex, setCurrentQuestionIndex] = useState(persistedState.currentQuestionIndex);
+    const [selectedMood, setSelectedMood] = useState(persistedState.selectedMood);
     const progress = (currentQuestionIndex + 1) / questions.length;
 
     // State to track answers
-    const [answers, setAnswers] = useState<Answer[]>([]);
+    const [answers, setAnswers] = useState<Answer[]>(persistedState.answers);
 
     // Current question
     const currentQuestion = questions[currentQuestionIndex];
@@ -64,23 +73,30 @@ export default function CheckIn() {
             answer: option
         });
         setAnswers(updateAnswers);
+        persistedState.answers = updateAnswers;
+        persistedState.selectedMood = currentQuestionIndex === 0 ? option : persistedState.selectedMood;
     }
 
     const handleNext = () => {
         if (currentQuestionIndex < questions.length - 1) {
-            setCurrentQuestionIndex(currentQuestionIndex + 1);
+            const next = currentQuestionIndex + 1;
+            setCurrentQuestionIndex(next);
+            persistedState.currentQuestionIndex = next;
         }
     };
 
     const handlePrevious = () => {
         if (currentQuestionIndex > 0) {
-            setCurrentQuestionIndex(currentQuestionIndex - 1);
+            const prev = currentQuestionIndex - 1;
+            setCurrentQuestionIndex(prev);
+            persistedState.currentQuestionIndex = prev;
         }
     };
 
     const handleSubmit = async () => {
         try{
             await checkIn({ userId: user.id, mood: selectedMood, date: new Date().toISOString() });
+            persistedState = initialPersistedState();
             router.replace({ pathname: "/suggestedEvents", params: { fromTab: backButtonTitle } });
         }
         catch(error){
@@ -90,6 +106,7 @@ export default function CheckIn() {
 
     const handleQuit = () => {
         setTimeout(() => {
+            persistedState = initialPersistedState();
             router.back();
         }, 500);
     }

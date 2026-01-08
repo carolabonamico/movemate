@@ -83,6 +83,9 @@ export default function PastEventsScreen() {
                         { reviewStatuses[event.id] && (
                             <Image source={require("../../assets/images/memo.png")} style={styles.reviewedBadge}  />
                         )}
+                        {(() => {
+                            const isMine = user?.id === event.organizerId || user?.name === event.organizerName;
+                            return (
                         <EventCard
                             key={event.id}
                             title={event.title}
@@ -95,7 +98,10 @@ export default function PastEventsScreen() {
                             location={event.location}
                             onPress={() => onPastEventPress(event)}
                             variant="past"
+                            isMine={isMine}
                         />
+                            );
+                        })()}
                     </View>
                 ))}
             </View>

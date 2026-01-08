@@ -244,6 +244,9 @@ export default function MapScreen() {
                     { isLoadingEvent ? (
                         <LoadingScreen text="Loading event..." />
                     ) : (
+                        (() => {
+                            const isMine = user?.id === selectedEvent.organizerId || user?.name === selectedEvent.organizerName;
+                            return (
                         <EventCard
                             key={selectedEvent.id}
                             title={selectedEvent.title}
@@ -256,8 +259,11 @@ export default function MapScreen() {
                             location={selectedEvent.location}
                             onPress={() => onMapEventPress(selectedEvent)}
                             variant="suggested"
+                            isMine={isMine}
                             style={{ width: horizontalScale(350), alignSelf: "center" }}
-                        />
+                            />
+                            );
+                        })()
                     )}
                 </View>
             ) : (

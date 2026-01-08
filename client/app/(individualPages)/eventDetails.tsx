@@ -119,7 +119,7 @@ export default function EventDetails() {
                         <View style={styles.infoRow}>
                             <Text style={styles.infoText}>
                                 <Text style={{fontWeight: '600'}}>Organized by: </Text>
-                                    {event.organizerSurname} {event.organizerName} 
+                                {isOrganizer ? "me" : `${event.organizerSurname} ${event.organizerName}`} 
                                 <Text style={{fontWeight: '400', fontSize: moderateScale(14)}}> ({Number(event.organizerScore)} ⭐)</Text>
                             </Text>
                         </View>

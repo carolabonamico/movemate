@@ -221,7 +221,11 @@ export default function CalendarScreen() {
                 ) : (
                     <>
                         <Text style={styles.selectedDateEventsHeader}>Events on this day</Text>
-                        <ScrollView style={styles.selectedDateEventsContainer} contentContainerStyle={styles.selectedDateEventsContent}>
+                        <ScrollView
+                            style={styles.selectedDateEventsContainer}
+                            contentContainerStyle={styles.selectedDateEventsContent}
+                            showsVerticalScrollIndicator={false}
+                        >
                             <View style={styles.selectedDateEventsList}>
                                 {selectedDateEvents.map((event) => {
                                     // LOGICA DEI BADGE AGGIORNATA
@@ -230,36 +234,39 @@ export default function CalendarScreen() {
                                     
                                     // 2. Controllo vero: l'evento è nella lista dei suggeriti?
                                     const isSuggested = suggestedEvents.some(suggested => suggested.id === event.id);
+                                    const isMine = isOrganizer;
 
                                     return (
-                                    <View key={event.id} style={styles.selectedDateEventCardContainer}>
-                                        
-                                        {/* Caso 1: Organizer */}
-                                        {isOrganizer ? (
-                                            <Image source={require("../../assets/images/label.png")} style={styles.badge} />
-                                        ) : isJoined ? (
-                                        /* Caso 2: Joined */
-                                            <Image source={require("../../assets/images/check-mark.png")} style={styles.badge} />
-                                        ) : isSuggested ? (
-                                        /* Caso 3: Solo se è VERAMENTE SUGGESTED */
-                                            <Image source={require("../../assets/images/lightbulb.png")} style={styles.badge} />
-                                        ) : null /* Caso 4: Evento normale, nessun badge */}
+                                        <View key={event.id} style={styles.selectedDateEventCardContainer}>
+                                            
+                                            {/* Caso 1: Organizer */}
+                                            {isOrganizer ? (
+                                                <Image source={require("../../assets/images/label.png")} style={styles.badge} />
+                                            ) : isJoined ? (
+                                            /* Caso 2: Joined */
+                                                <Image source={require("../../assets/images/check-mark.png")} style={styles.badge} />
+                                            ) : isSuggested ? (
+                                            /* Caso 3: Solo se è VERAMENTE SUGGESTED */
+                                                <Image source={require("../../assets/images/lightbulb.png")} style={styles.badge} />
+                                            ) : null /* Caso 4: Evento normale, nessun badge */}
 
-                                        <EventCard
-                                            key={event.id}
-                                            title={event.title}
-                                            type={event.type}
-                                            organizerId={event.organizerId}
-                                            organizerName={event.organizerName}
-                                            organizerSurname={event.organizerSurname}
-                                            organizerScore={String(event.organizerScore)}
-                                            date={event.date}
-                                            location={event.location}
-                                            onPress={() => onSelectedDateEventPress(event)}
-                                            variant="past"
-                                        />
-                                    </View>
-                                )})}
+                                            <EventCard
+                                                key={event.id}
+                                                title={event.title}
+                                                type={event.type}
+                                                organizerId={event.organizerId}
+                                                organizerName={event.organizerName}
+                                                organizerSurname={event.organizerSurname}
+                                                organizerScore={String(event.organizerScore)}
+                                                date={event.date}
+                                                location={event.location}
+                                                onPress={() => onSelectedDateEventPress(event)}
+                                                variant="past"
+                                                isMine={isMine}
+                                                style={{ width: horizontalScale(350), alignSelf: "center" }}
+                                            />
+                                        </View>
+                                    )})}
                             </View>
                         </ScrollView>
                     </>
@@ -344,28 +351,33 @@ const styles = StyleSheet.create({
         marginTop: verticalScale(16),
     },
     selectedDateEventsContainer: {
-        flex: 1,
-        width: "90%",
-        minHeight: Dimensions.get('window').height * 0.4,
+        width: "100%",
+        height: verticalScale(230),
+        maxHeight: verticalScale(230),
+        minHeight: verticalScale(230),
         backgroundColor: "#F5F5F5",
-        alignSelf: "center",
+        alignSelf: "stretch",
         borderRadius: moderateScale(16),
-        overflow: "hidden",
+        overflow: "visible",
     },
     selectedDateEventsContent: {
-        flexGrow: 1,
         alignItems: "center",
-        paddingBottom: verticalScale(60),
-        paddingTop: verticalScale(16),
+        paddingBottom: verticalScale(8),
+        paddingTop: verticalScale(8),
+        paddingHorizontal: horizontalScale(12),
     },
     selectedDateEventsList: {
         flexDirection: "column",
-        width: "90%",
+        width: "100%",
         paddingBottom: verticalScale(16),
+        alignItems: "center",
+        gap: verticalScale(12),
     },
     selectedDateEventCardContainer: {
         position: "relative",
-        marginBottom: verticalScale(20),
+        marginBottom: verticalScale(8),
+        width: "100%",
+        alignItems: "center",
     },
     badge: {
         position: "absolute",

@@ -4,7 +4,7 @@ import { defaultFontFamily } from "@/assets/utils/fonts";
 import { CheckInContext, UserContext } from '@/assets/utils/userContext';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Stack } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { User } from '../assets/utils/userContext';
 
 const HeaderGradient = () => (
@@ -33,19 +33,30 @@ export default function RootLayout() {
       .catch(err => console.error('Error fetching user:', err));
   }, []);
 
-  const setCheckInStatus = (completed: boolean, mood: string) => {
+  const setCheckInStatus = useCallback((completed: boolean, mood: string) => {
     setCheckInCompleted(completed);
     setUserMood(mood);
-  };
+  }, []);
+
+  const incrementStreak = useCallback(() => {
+    setCurrentUser(prev => prev ? { ...prev, streak: prev.streak + 1, lastCheckin: new Date().toISOString() } : prev);
+  }, []);
+
+  const checkInContextValue = useMemo(() => ({
+    checkInCompleted,
+    userMood,
+    setCheckInStatus,
+    incrementStreak,
+  }), [checkInCompleted, userMood, setCheckInStatus, incrementStreak]);
 
   return (
     <UserContext.Provider value={currentUser}>
-      <CheckInContext.Provider value={{ checkInCompleted, userMood, setCheckInStatus }}>
+      <CheckInContext.Provider value={checkInContextValue}>
         <EventsProvider>
           <Stack screenOptions={{ headerTintColor: "#111827", animation: "slide_from_right", headerTitleStyle: { fontFamily: defaultFontFamily }, headerBackTitle: '' }}>
             <Stack.Screen name="(navBarPages)" options={{ headerShown: false }} />
             <Stack.Screen name="(individualPages)/checkIn" options={{ title: 'Check-In', headerBackground: HeaderGradient }} />
-            <Stack.Screen name="(individualPages)/eventDetails" options={{ title: 'Event Details', headerBackground: HeaderGradient, headerBackTitleVisible: false }} />
+            <Stack.Screen name="(individualPages)/eventDetails" options={{ title: 'Event Details', headerBackground: HeaderGradient }} />
             <Stack.Screen name="(individualPages)/editEvent" options={{ title: 'Edit event',  headerBackground: HeaderGradient }} />
             <Stack.Screen name="(individualPages)/pastEvents" options={{ title: 'Past events', headerBackground: HeaderGradient }} />
             <Stack.Screen name="(individualPages)/pastEventDetails" options={{ title: 'Past event details', headerBackground: HeaderGradient, }} />

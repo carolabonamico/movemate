@@ -1,7 +1,6 @@
 import { LoadingScreen } from "@/assets/components/loadingScreen";
 import { horizontalScale, moderateScale, verticalScale } from "@/assets/utils/dimensions";
 import { defaultFontFamily } from "@/assets/utils/fonts";
-import { LinearGradient } from "expo-linear-gradient";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useContext, useEffect, useState } from "react";
 import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -28,8 +27,6 @@ export default function PastEventDetails() {
     const [event, setEvent] = useState<Event | undefined>(undefined);
     const [isReviewed, setReviewed] = useState(false);
     const [ratingGiven, setRatingGiven] = useState(-1);
-    const [showOwnEventError, setShowOwnEventError] = useState(false);
-
     const { getEventDetails, reviewEvent, checkIfReviewed } = useEvents();
 
     const fetchEventAndReviewStatus = async () => {
@@ -70,6 +67,8 @@ export default function PastEventDetails() {
         setTempRating(0);
         setShowStarRating(false);
     }
+
+    const isOrganizer = user.id === event.organizerId;
 
     return (
         <>
@@ -128,27 +127,19 @@ export default function PastEventDetails() {
                 </ScrollView>
 
                 <View style={styles.footerContainer}>
-                    { !isReviewed ? (
-                        <LinearGradient colors={['#8b5cf6', '#d946ef', '#ec4899']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.reviewButtonContainer} >
-                            <Pressable
-                                style={styles.reviewButton}
-                                onPress={() => {
-                                    if (user?.id === event.organizerId) {
-                                        setShowOwnEventError(true);
-                                    } else {
-                                        setShowStarRating(true);
-                                    }
-                                }}
-                            >
-                                <Text style={styles.reviewButtonText}>Review Event</Text>
-                            </Pressable>
-                        </LinearGradient>
-                    ) : (
+                    {!isReviewed && !isOrganizer ? (
+                        <Pressable
+                            style={styles.reviewButton}
+                            onPress={() => setShowStarRating(true)}
+                        >
+                            <Text style={styles.reviewButtonText}>Review Event</Text>
+                        </Pressable>
+                    ) : isReviewed ? (
                         <View style={styles.ratingGivenContainer}>
                             <Text style={styles.ratingGivenText}>You rated this event: {ratingGiven}</Text>
                             <Image source={require("../../assets/images/star.png")} style={styles.ratingStarIcon} />
                         </View>
-                    )}
+                    ) : null}
                 </View>
 
                 <Modal visible={showStarRating} transparent animationType="fade" onRequestClose={() => handleClosure()}>
@@ -169,16 +160,6 @@ export default function PastEventDetails() {
                         </Pressable>
                 </Modal>
 
-                <Modal visible={showOwnEventError} transparent animationType="fade" onRequestClose={() => setShowOwnEventError(false)}>
-                    <Pressable style={styles.modalLayout} onPress={() => setShowOwnEventError(false)}>
-                        <Pressable style={styles.modalContent} onPress={e => e.stopPropagation()}>
-                            <Text style={styles.modalTitle}>You cannot review your own event!</Text>
-                            <Pressable style={styles.modalButtonContinue } onPress={() => setShowOwnEventError(false)}>
-                                <Text style={styles.modalButtonContinueText}>Got it</Text>
-                            </Pressable>
-                        </Pressable>
-                    </Pressable>
-                </Modal>
             </View>
         </>
     );
@@ -200,7 +181,7 @@ const styles = StyleSheet.create({
         left: 0,
         right: 0,
         backgroundColor: "#ffffffc1",
-        paddingVertical: verticalScale(15),
+        paddingVertical: verticalScale(20),
         paddingHorizontal: horizontalScale(20),
         borderTopLeftRadius: moderateScale(20),
         borderTopRightRadius: moderateScale(20),
@@ -270,21 +251,23 @@ const styles = StyleSheet.create({
         fontFamily: defaultFontFamily,
         lineHeight: verticalScale(22),
     },
-    reviewButtonContainer: {
-        width: "60%",
-        borderRadius: moderateScale(30),
-        overflow: 'hidden',
-    },
     reviewButton: {
+        backgroundColor: "#ffffffff",
         paddingVertical: verticalScale(12),
+        paddingHorizontal: horizontalScale(24),
+        width: horizontalScale(200),
+        borderRadius: moderateScale(30),
         alignItems: "center",
         justifyContent: "center",
-        width: '100%',
+        borderWidth: 0.5,
+        borderColor: "#d946ef",
+        flexDirection: "row",
     },
     reviewButtonText: {
-        color: "#ffffffff",
+        color: "#d946ef",
         fontSize: moderateScale(18),
-        fontWeight: "700",
+        fontWeight: "bold",
+        letterSpacing: 1,
         textAlign: "center",
         fontFamily: defaultFontFamily,
     },

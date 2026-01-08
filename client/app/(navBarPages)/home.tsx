@@ -117,10 +117,8 @@ export default function Home() {
                 <FlatList data={columns} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.flatlist} keyExtractor={(_, i) => `col-${i}`} renderItem={({ item: col }) => (
                     <View style={styles.upcomingEventsList}>
                         {col.map((event) => {
-                          // 2. CALCOLO STATI
-                          const isOrganizer = user?.name === event.organizerName;
+                          const isOrganizer = user?.id === event.organizerId || user?.name === event.organizerName;
                           const isJoined = joinedStatuses[event.id];
-                          // Verifichiamo se l'ID è presente nella lista dei suggeriti
                           const isSuggested = suggestedEvents.some(s => s.id === event.id);
 
                           return (
@@ -135,7 +133,6 @@ export default function Home() {
                                        <Image source={require("../../assets/images/check-mark.png") } style={styles.badgeIcon} />
                                      </View>
                                   ) : isSuggested ? (
-                                    /* 3. CASO SUGGESTED: Mostra lightbulb se non hai joinato ma è suggerito */
                                     <View style={styles.badge}>
                                        <Image source={require("../../assets/images/lightbulb.png") } style={styles.badgeIcon} />
                                      </View>
@@ -153,6 +150,7 @@ export default function Home() {
                                 location={event.location}
                                 onPress={() => onEventPress(event)}
                                 variant="upcoming"
+                                isMine={isOrganizer}
                               />
                           </View>
                         )})}
@@ -191,6 +189,7 @@ const styles = StyleSheet.create({
   homeContainer: {
     alignItems: "center",
     padding: horizontalScale(15),
+    paddingBottom: verticalScale(120),
   },
   checkinCard: {
     width: "90%",
@@ -287,6 +286,10 @@ const styles = StyleSheet.create({
     borderColor: "#d946ef",
     borderWidth: 0.5,
     borderRadius: moderateScale(30),
+    marginTop: verticalScale(12),
+    marginBottom: verticalScale(100),
+    alignSelf: "center",
+    width: "90%",
   },
   pastEventsButtonText: {
     flex: 1,
@@ -294,6 +297,7 @@ const styles = StyleSheet.create({
     fontSize: moderateScale(14),
     fontWeight: "800",
     fontFamily: "Montserrat",
+    textAlign: "center",
   },
   heartIcon: {
     width: horizontalScale(35),
