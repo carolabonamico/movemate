@@ -2,7 +2,7 @@ const { fakerIT: faker } = require('@faker-js/faker');
 const db = require('./database'); 
 const dayjs = require('dayjs');
 
-// --- 1. HELPER DB (Devono stare in alto!) ---
+// --- 1. HELPER DB ---
 
 const run = (sql, params = []) => new Promise((resolve, reject) => {
   db.run(sql, params, function(err) {
@@ -18,7 +18,7 @@ const all = (sql, params = []) => new Promise((resolve, reject) => {
   });
 });
 
-// --- 2. DATI E LOGICA (Devono stare prima del seed) ---
+// --- 2. DATI E LOGICA ---
 
 const locationMap = {
   'Sports': ['Parco del Valentino', 'Stadio Olimpico Grande Torino', 'Centro Sportivo Robilant', 'Parco della Pellerina'],
@@ -65,13 +65,12 @@ const getRealisticHour = (type) => {
   }
 };
 
-// --- 3. SEEDING FUNCTION (Deve stare in fondo!) ---
+// --- 3. SEEDING FUNCTION ---
 
 const seedDatabase = async () => {
   try {
     console.log('--- Starting Realistic Seeding (Torino) ---');
 
-    // 1. Cleanup
     await run("PRAGMA foreign_keys = OFF");
     const tables = ['reviews', 'messages', 'checkins', 'participants', 'events', 'users', 'sqlite_sequence'];
     for (const table of tables) {
@@ -81,10 +80,10 @@ const seedDatabase = async () => {
 
     const now = dayjs();
 
-    // 2. Users
+    // 2. Users - IMPOSTIAMO IL CHECK-IN DI MATTIA A IERI (così vedi il bottone Check-in)
     await run(
         'INSERT INTO users (username, name, surname, avgScore, streak, lastCheckin) VALUES (?, ?, ?, ?, ?, ?)', 
-        ['Mattia', 'Mattia', 'Rossi', 4.8, 15, now.subtract(2, 'hour').toISOString()]
+        ['Mattia', 'Mattia', 'Rossi', 4.8, 15, now.subtract(1, 'day').toISOString()] // <--- IERI
     );
     
     const fakeUsersData = [];
@@ -104,6 +103,14 @@ const seedDatabase = async () => {
     
     const users = await all('SELECT id, username FROM users');
     const userIds = users.map(u => u.id);
+    
+    // Trova l'ID di Mattia per le logiche successive
+    const mattiaUser = users.find(u => u.username === 'Mattia');
+    const mattiaId = mattiaUser ? mattiaUser.id : userIds[0];
+
+    // FLAG per garantire almeno un evento senza review
+    let unreviewedEventCreated = false;
+
     console.log(`${users.length} users created.`);
 
     // 3. Events
@@ -153,10 +160,25 @@ const seedDatabase = async () => {
       const eventDate = dayjs(event.date);
       const potentialParticipants = userIds.filter(id => id !== event.organizerId);
       
-      // LOGICA LIMITI PARTECIPANTI
       const absoluteMax = Math.min(event.maxParticipants, potentialParticipants.length);
       const participantsCount = faker.number.int({ min: 1, max: absoluteMax });
       const selectedParticipants = faker.helpers.arrayElements(potentialParticipants, participantsCount);
+
+      // --- LOGICA AGGIUNTA: FORZARE UN EVENTO SENZA REVIEW PER MATTIA ---
+      let skipReviewForMattia = false;
+
+      // Se l'evento è passato, Mattia non è l'organizzatore, e non abbiamo ancora creato il caso speciale
+      if (eventDate.isBefore(now) && !unreviewedEventCreated && event.organizerId !== mattiaId) {
+          // Se Mattia non è già nella lista dei partecipanti casuali, aggiungiamolo a forza
+          if (!selectedParticipants.includes(mattiaId)) {
+              selectedParticipants.push(mattiaId);
+          }
+          // Segnaliamo di saltare la review per lui in questo evento
+          skipReviewForMattia = true;
+          unreviewedEventCreated = true; 
+          console.log(`   -> Created UNREVIEWED past event for Mattia: "${event.title}"`);
+      }
+      // -------------------------------------------------------------
 
       for (const userId of selectedParticipants) {
         await run('INSERT INTO participants (userId, eventId, joinStatus) VALUES (?, ?, ?)', [userId, event.id, 1]);
@@ -189,6 +211,12 @@ const seedDatabase = async () => {
 
         // Reviews
         if (eventDate.isBefore(now)) {
+             // --- MODIFICA QUI: Saltiamo se è il caso speciale ---
+             if (userId === mattiaId && skipReviewForMattia) {
+                 continue; // Niente insert nella tabella reviews
+             }
+             // --------------------------------------------------
+
              let baseRating = (event.organizerId % 2 === 0) ? 4.0 : 3.0;
              let rating = baseRating + faker.number.float({ min: -0.5, max: 1.0 });
              rating = Math.min(5, Math.max(1, Math.round(rating * 2) / 2));
@@ -206,7 +234,7 @@ const seedDatabase = async () => {
 
     // 5. Checkins
     for (let i = 0; i < 30; i++) {
-      const checkinDate = now.subtract(faker.number.int({ min: 0, max: 10 }), 'day')
+      const checkinDate = now.subtract(faker.number.int({ min: 1, max: 10 }), 'day')
                              .hour(faker.number.int({min: 8, max: 22})).minute(0);
       
       await run('INSERT INTO checkins (userId, mood, date) VALUES (?, ?, ?)', [
