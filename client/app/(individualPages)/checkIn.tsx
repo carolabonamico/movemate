@@ -23,7 +23,7 @@ let persistedState: PersistedState = initialPersistedState();
 
 export default function CheckIn() {
 
-    const user = useContext(UserContext);
+    const { user } = useContext(UserContext)!;
 
     const params = useLocalSearchParams();
     const backButtonTitle = (Array.isArray(params.fromTab) ? params.fromTab[0] : params.fromTab) || "Back";

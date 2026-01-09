@@ -25,7 +25,7 @@ export const EventsContext = createContext<EventsContextType | undefined >(undef
 
 export const EventsProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     const { user, reloadUser } = useContext(UserContext)!;
-    const { checkInCompleted, userMood } = useContext(CheckInContext);
+    const { checkInCompleted, userMood, setCheckInStatus } = useContext(CheckInContext);
 
     const [upcomingEvents, setUpcomingEvents] = useState<Event[]>([]);
     const [pastEvents, setPastEvents] = useState<Event[]>([]);
@@ -182,6 +182,9 @@ export const EventsProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
 
     const checkIn = async (payload : CheckIn) => {
+        if (!payload.userId) {
+            throw new Error("User not logged in");
+        }
         try {
             const res = await fetch(`${API_ENDPOINTS.checkin}`, {
                 method: 'POST',
@@ -348,8 +351,4 @@ export const useEvents = () => {
     }
     return context;
 };
-
-function setCheckInStatus(arg0: boolean, mood: string) {
-    throw new Error("Function not implemented.");
-}
 

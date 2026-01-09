@@ -26,6 +26,10 @@ class CheckinsService {
   async createCheckin(checkinData) {
     const { userId, mood, date } = checkinData;
 
+    if (!userId) {
+      throw new Error("User ID is required for check-in");
+    }
+
     const currentCheckinDate = date ? dayjs(date) : dayjs();
     
     // Check if user has already checked in today
@@ -61,7 +65,7 @@ class CheckinsService {
             date: currentCheckinDate.toISOString() 
         });
     } catch (e) {
-        throw new Error("Check-in save warning:", e.message);
+        throw new Error(`Check-in save warning: ${e.message}`);
     }
 
     const suggestedEvents = await this.generateSuggestedEvents(mood, date, userId);

@@ -8,7 +8,8 @@
     "ios": "expo start --ios",
     "web": "expo start --web"
   },
-  "dependencies": {},
-  "devDependencies": {},
+  "dependencies": {
+    "expo": "^54.0.31"
+  },
   "private": true
 }
