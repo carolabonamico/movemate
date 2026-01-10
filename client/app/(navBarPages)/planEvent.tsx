@@ -11,10 +11,13 @@ import { UserContext } from "../../assets/utils/userContext";
 import type { NewEvent } from "../data";
 import { eventTypes } from "../data";
 import { horizontalScale, moderateScale, verticalScale } from "../../assets/utils/dimensions";
+import { useNavigation } from "expo-router";
+import { CommonActions } from "@react-navigation/native";
 
 export default function PlanEventScreen() {
     const { user } = useContext(UserContext)!;
     const { planEvent } = useEvents();
+    const navigation = useNavigation();
 
     const [eventTitle, setEventTitle] = useState("");
     const [eventType, setEventType] = useState("");
@@ -113,7 +116,7 @@ export default function PlanEventScreen() {
         setShowCreationConfirmation(false);
 
         const eventDateTime = new Date(`${eventDateDisplay}T${eventTimeDisplay}`).toISOString();
-
+        
         const newEvent: NewEvent = {
             title: eventTitle.trim(),
             type: eventType,
@@ -127,11 +130,25 @@ export default function PlanEventScreen() {
         };
 
         try {
-            await planEvent(newEvent);
+            const result = await planEvent(newEvent);
+
             setShowSuccess(true);
             resetFields();
+
             setTimeout(() => {
                 setShowSuccess(false);
+
+                if (result) {
+                    navigation.dispatch(
+                        CommonActions.reset({
+                            index: 1,
+                            routes: [
+                                { name: '(navBarPages)', params: { screen: 'home' } },
+                                { name: '(individualPages)/eventDetails', params: { id: result, fromTab: "Home" } },
+                            ],
+                        })
+                    );
+                }
             }, 2000);
         } catch (e) {
             console.error('Error planning event:', e);

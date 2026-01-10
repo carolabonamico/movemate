@@ -71,7 +71,7 @@ export const EventsProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         }
     };
 
-    const planEvent = async (newEvent: NewEvent) => {
+    const planEvent = async (newEvent: NewEvent): Promise<number | undefined> => {
         try {
             const res = await fetch(`${API_ENDPOINTS.events}`, {
                 method: 'POST',
@@ -90,14 +90,18 @@ export const EventsProvider: React.FC<{ children: React.ReactNode }> = ({ childr
                     };
                     setUpcomingEvents(prev => [...prev, eventWithOrganizer]);
                 }
+                
+                return createdEvent.id; 
             }
             else{
                 const error = await res.json();
                 console.error("Error planning new event:", error);
+                return undefined;
             }
         }
         catch (error) {
             console.error("Error planning new event:", error);
+            return undefined;
         }
     };
 
