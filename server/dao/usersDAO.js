@@ -48,6 +48,23 @@ class UsersDAO {
       });
     });
   }
+
+  // Aggiorna un utente
+  async updateUser(id, updateData) {
+    return new Promise((resolve, reject) => {
+      const fields = Object.keys(updateData);
+      const values = Object.values(updateData);
+      const setClause = fields.map(field => `${field} = ?`).join(', ');
+      
+      const sql = `UPDATE users SET ${setClause} WHERE id = ?`;
+      values.push(id);
+      
+      db.run(sql, values, function(err) {
+        if (err) reject(err);
+        else resolve(this.changes);
+      });
+    });
+  }
 }
 
 module.exports = new UsersDAO();
