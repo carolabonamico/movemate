@@ -3,6 +3,12 @@ const eventsService = require('@services/eventsService');
 const getEvents = async (req, res) => {
   try {
     const { type, userId } = req.query;
+    if (type && type !== 'history') {
+      return res.status(400).json({ error: 'Invalid type parameter. Use "history" or omit for upcoming events.' });
+    }
+    if (type === 'history' && (!userId || Number.isNaN(Number.parseInt(userId)))) {
+      return res.status(400).json({ error: 'userId is required and must be a number for history type.' });
+    }
     const events = await eventsService.getAllEvents(type, userId);
     res.json(events);
   } catch (error) {
@@ -32,7 +38,11 @@ const createEvent = async (req, res) => {
 
 const getEventById = async (req, res) => {
   try {
-     const event = await eventsService.findEventById(Number.parseInt(req.params.id));
+     const id = Number.parseInt(req.params.id);
+     if (Number.isNaN(id)) {
+       return res.status(400).json({ error: 'Invalid event ID' });
+     }
+     const event = await eventsService.findEventById(id);
      if(event) res.json(event);
      else res.status(404).json({error: 'Event not found'});
   } catch (error) {

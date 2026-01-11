@@ -5,8 +5,7 @@
   "scripts": {
     "dev": "nodemon index.js",
     "start": "node index.js",
-    "seed": "node seed.js",
-    "test": "jest"
+    "seed": "node seed.js"
   },
   "keywords": [],
   "author": "",
@@ -38,8 +37,6 @@
     "@routes": "routes"
   },
   "devDependencies": {
-    "nodemon": "^3.0.0",
-    "jest": "^29.7.0",
-    "supertest": "^7.0.0"
+    "nodemon": "^3.0.0"
   }
 }

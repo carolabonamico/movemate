@@ -155,6 +155,7 @@ All responses are in JSON format. Below is a detailed description of each endpoi
 ```
 
 **Error Responses:**
+- 400: `{ "error": "Invalid user ID" }`
 - 404: `{ "error": "User not found" }`
 - 500: `{ "error": "Internal server error" }`
 
@@ -189,6 +190,8 @@ All responses are in JSON format. Below is a detailed description of each endpoi
 ```
 
 **Error Responses:**
+- 400: `{ "error": "Invalid type parameter. Use \"history\" or omit for upcoming events." }`
+- 400: `{ "error": "userId is required and must be a number for history type." }`
 - 500: `{ "error": "Internal server error" }`
 
 #### Create a new event
@@ -228,6 +231,7 @@ None
 Event object (see above), including `organizerScore`.
 
 **Error Responses:**
+- 400: `{ "error": "Invalid event ID" }`
 - 404: `{ "error": "Event not found" }`
 - 500: `{ "error": "Internal server error" }`
 
@@ -308,6 +312,8 @@ None
 ```
 
 **Error Responses:**
+- 400: `{ "error": "Invalid event ID" }`
+- 400: `{ "error": "Invalid user ID" }`
 - 500: `{ "error": "Internal server error" }`
 
 ---
@@ -352,6 +358,7 @@ None
 ```
 
 **Error Responses:**
+- 400: `{ "error": "Invalid user ID" }`
 - 500: `{ "error": "Internal server error" }`
 
 #### Get today's check-in details
@@ -373,6 +380,7 @@ Check-in object for today or null:
 or `null` if not checked in.
 
 **Error Responses:**
+- 400: `{ "error": "Invalid user ID" }`
 - 500: `{ "error": "Internal server error" }`
 
 
@@ -390,6 +398,8 @@ None
 ```
 
 **Error Responses:**
+- 400: `{ "error": "Invalid user ID" }`
+- 400: `{ "error": "Mood parameter is required" }`
 - 500: `{ "error": "Internal server error" }`
 
 ---
@@ -512,6 +522,7 @@ Array of review objects for the event:
 ```
 
 **Error Responses:**
+- 400: `{ "error": "Invalid event ID" }`
 - 500: `{ "error": "Internal server error" }`
 
 ---

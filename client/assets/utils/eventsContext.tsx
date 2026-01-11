@@ -55,8 +55,9 @@ export const EventsProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     };
 
     const loadPastEvents = async () => {
+        if (!user?.id) return;
         try {
-            const res = await fetch(`${API_ENDPOINTS.events}?type=history&userId=${user?.id}`);
+            const res = await fetch(`${API_ENDPOINTS.events}?type=history&userId=${user.id}`);
             if (res.ok) {
                 const events = await res.json();
                 setPastEvents(events);

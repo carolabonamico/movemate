@@ -23,7 +23,10 @@ const createUser = async (req, res) => {
 
 const getUser = async (req, res) => {
   try {
-    const id = parseInt(req.params.id);
+    const id = Number.parseInt(req.params.id);
+    if (Number.isNaN(id)) {
+      return res.status(400).json({ error: 'Invalid user ID' });
+    }
     const user = await usersService.getUserById(id);
     
     if (user) {

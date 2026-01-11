@@ -21,8 +21,14 @@ const toggleJoinEvent = async (req, res) => {
 
 const getParticipantStatus = async (req, res) => {
   try {
-    const eventId = parseInt(req.params.id);
-    const userId = parseInt(req.query.userId);
+    const eventId = Number.parseInt(req.params.id);
+    if (Number.isNaN(eventId)) {
+      return res.status(400).json({ error: 'Invalid event ID' });
+    }
+    const userId = Number.parseInt(req.query.userId);
+    if (Number.isNaN(userId)) {
+      return res.status(400).json({ error: 'Invalid user ID' });
+    }
 
     const status = await participantsService.getParticipantStatus(userId, eventId);
     res.json(status);

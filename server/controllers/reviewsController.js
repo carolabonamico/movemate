@@ -27,7 +27,10 @@ const createReview = async (req, res) => {
 
 const getReviewsByEvent = async (req, res) => {
   try {
-      const eventId = parseInt(req.params.eventId);
+      const eventId = Number.parseInt(req.params.eventId);
+      if (Number.isNaN(eventId)) {
+        return res.status(400).json({ error: 'Invalid event ID' });
+      }
       const reviews = await reviewsService.getReviewsByEvent(eventId);
       res.json(reviews);
   } catch (error) {

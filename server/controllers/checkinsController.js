@@ -5,15 +5,22 @@ const createCheckin = async (req, res) => {
     const result = await checkinsService.createCheckin(req.body);
     res.status(201).json(result);
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    if (error.message.includes('required') || error.message.includes('already checked')) {
+      res.status(400).json({ error: error.message });
+    } else {
+      res.status(500).json({ error: error.message });
+    }
   }
 };
 
 const hasCheckedInToday = async (req, res) => {
   try {
-    const { userId } = req.params;
+    const userId = Number.parseInt(req.params.userId);
+    if (Number.isNaN(userId)) {
+      return res.status(400).json({ error: 'Invalid user ID' });
+    }
     const date = new Date();
-    const hasChecked = await checkinsService.hasCheckedInToday(parseInt(userId), date);
+    const hasChecked = await checkinsService.hasCheckedInToday(userId, date);
     res.status(200).json({ hasCheckedInToday: hasChecked });
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -22,9 +29,12 @@ const hasCheckedInToday = async (req, res) => {
 
 const getTodaysCheckin = async (req, res) => {
   try {
-    const { userId } = req.params;
+    const userId = Number.parseInt(req.params.userId);
+    if (Number.isNaN(userId)) {
+      return res.status(400).json({ error: 'Invalid user ID' });
+    }
     const date = new Date();
-    const checkin = await checkinsService.getTodaysCheckin(parseInt(userId), date);
+    const checkin = await checkinsService.getTodaysCheckin(userId, date);
     res.status(200).json(checkin);
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -33,9 +43,16 @@ const getTodaysCheckin = async (req, res) => {
 
 const getSuggestedEvents = async (req, res) => {
   try {
-    const { userId, mood } = req.params;
+    const userId = Number.parseInt(req.params.userId);
+    if (Number.isNaN(userId)) {
+      return res.status(400).json({ error: 'Invalid user ID' });
+    }
+    const { mood } = req.params;
+    if (!mood) {
+      return res.status(400).json({ error: 'Mood parameter is required' });
+    }
     const date = new Date();
-    const suggestedEvents = await checkinsService.generateSuggestedEvents(mood, date, parseInt(userId));
+    const suggestedEvents = await checkinsService.generateSuggestedEvents(mood, date, userId);
     res.status(200).json({ suggestedEvents });
   } catch (error) {
     res.status(500).json({ error: error.message });
