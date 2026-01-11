@@ -1,353 +1,559 @@
+
 # MoveMate Backend
 
----
+This is the backend server for the MoveMate application. It is a Node.js application using Express.js and SQLite.
 
-## COSE UTILI (da vedere)
-
-* Generazione Dati Automatica (`Faker.js` usato nello script di seed per generari, per esempio, nomi luighi e date realistiche) -> Invece di inserire eventi a mano nel DB, si può usare uno script che ne genera 20 o 50 in un secondo, con nomi, date e luoghi realistici tramite la libreria `@faker-js/faker`.
-Quindi il riempimento dati avviene tramite mock (sarà un comando come `npm run seed`).
-
-* Usare URL che generano immagini mock a caso.
-    * Per gli Avatar: https://ui-avatars.com/api/?name=Mario+Rossi (Genera l'icona con le iniziali).
-    * Per gli Eventi: https://picsum.photos/seed/{seed}/200/300 (Genera foto reali a caso).
-
-* Usare day.js
-
----
-
-
-## Tecnologie
+## Technologies
 - **Node.js + Express.js**
 - **SQLite** (file: `movemate.db`)
 
-Il server gira su `http://localhost:3000`
+The server runs at `http://localhost:3000`
 
 ---
 
-## Struttura Database (Entities & Relazioni)
 
-**Entità principali:**
+## Database Structure (Entities & Relationships)
 
-| Entità            | Descrizione breve                        | Relazioni principali                                |
-| :---              | :---                                     | :---                                                |
-| **users**         | Utenti (Organizzatori e Partecipanti)    | 1:N con events, reviews, messages                   |
-| **events**        | Eventi (passati, futuri, suggeriti)      | 1:N con messages, 1:N con reviews, 1:N participants |
-| **participants**  | Tabella pivot per le adesioni            | N:M tra users ed events (Composite Key)             |
-| **checkins**      | Check-in giornalieri utenti              | N:1 con users (userId è FK)                         |
-| **messages**      | Messaggi chat per evento                 | N:1 con events, N:1 con users                       |
-| **reviews**       | Recensioni (Assegnate all'Organizzatore) | N:1 con users (Organizer/Reviewer), N:1 con events  |
+**Main Entities:**
 
----
-
-## Database
-
-### 1. Tabella `users`
-Gestisce gli utenti registrati
-
-| Campo         | Tipo      | Descrizione                                           | 
-| :---          | :---      | :---                                                  |
-| `id`          | INTEGER   | Chiave primaria (Auto-increment)                      |
-| `username`    | TEXT      | Username dell'utente                                  |
-| `name`        | TEXT      | Nome dell'utente                                      |
-| `surname`     | TEXT      | Cognome dell'utente                                   | 
-| `avgScore`    | REAL      | Opzionale recensione se utente è anche organizzatore  |
-| `streak`      | INTEGER   | Giorni consecutivi di checkin                         |
-| `lastCheckin` | TEXT      | Data dell'ultimo checkin valido                       | 
+| Entity         | Description                                 | Main Relationships                                 |
+| :---           | :---                                        | :---                                               |
+| **users**      | Users (Organizers and Participants)         | 1:N with events, reviews, messages                  |
+| **events**     | Events (past, future, suggested)            | 1:N with messages, reviews, participants           |
+| **participants**| Pivot table for event participation         | N:M between users and events (Composite Key)        |
+| **checkins**   | Daily user check-ins                        | N:1 with users (userId is FK)                      |
+| **messages**   | Chat messages per event                     | N:1 with events, N:1 with users                    |
+| **reviews**    | Reviews (for Organizers)                    | N:1 with users (Organizer/Reviewer), N:1 with events|
 
 ---
 
-### 2. Tabella `events`
-Gestisce gli eventi suggeriti, passati e futuri.
+## Database Tables
 
-| Campo               | Tipo      | Descrizione                                 |
-| :---                | :---      | :---                                        |
-| `id`                | INTEGER   | Chiave primaria (Auto-increment)            |
-| `title`             | TEXT      | Nome dell'evento                            |
-| `type`              | TEXT      | Categoria per filtri                        |
-| `description`       | TEXT      | Descrizione estesa                          |
-| `date`              | TEXT      | Data e ora in formato ISO                   |
-| `location`          | TEXT      | Indirizzo leggibile                         |
-| `latitude`          | REAL      | Coordinata per i pin sulla Mappa            |
-| `longitude`         | REAL      | Coordinata per i pin sulla Mappa            |
-| `organizerId`       | INTEGER   | ID o Nome di chi organizza                  |
-| `maxParticipants`   | INTEGER   | Numero massimo partecipanti                 |
-| `numParticipants`   | INTEGER   | Numero attuale partecipanti (default 0)     |
+### 1. `users`
+Registered users
 
----
+| Field         | Type      | Description                                         |
+| :---          | :---      | :---                                                |
+| `id`          | INTEGER   | Primary key (Auto-increment)                        |
+| `username`    | TEXT      | Unique username                                     |
+| `name`        | TEXT      | User's first name                                   |
+| `surname`     | TEXT      | User's last name                                    |
+| `avgScore`    | REAL      | Average review score (if user is organizer)         |
+| `streak`      | INTEGER   | Consecutive check-in days                           |
+| `lastCheckin` | TEXT      | Last valid check-in date (ISO string)               |
 
-### 3. Tabella `participants`
-Gestisce gli utenti che partecipano ad un evento.
+### 2. `events`
+Suggested, past, and future events
 
-| Campo     | Tipo      | Descrizione                                   |
-| :---      | :---      | :---                                          |
-| `userId`  | TEXT      | Identificativo dell'utente                    |
-| `eventId` | INTEGER   | Identificativo dell'evento                    |
-| `join`    | INTEGER   | Flag per indicare se l'utente è joinato       |
+| Field             | Type      | Description                                 |
+| :---              | :---      | :---                                        |
+| `id`              | INTEGER   | Primary key (Auto-increment)                |
+| `title`           | TEXT      | Event name                                  |
+| `type`            | TEXT      | Category for filtering                      |
+| `description`     | TEXT      | Extended description                        |
+| `date`            | TEXT      | Date and time (ISO string)                  |
+| `location`        | TEXT      | Readable address                            |
+| `latitude`        | REAL      | Map pin latitude                            |
+| `longitude`       | REAL      | Map pin longitude                           |
+| `organizerId`     | INTEGER   | Organizer's user ID                         |
+| `maxParticipants` | INTEGER   | Maximum number of participants              |
+| `numParticipants` | INTEGER   | Current number of participants (default 0)  |
 
----
+### 3. `participants`
+Users participating in an event
 
-### 4. Tabella `checkins`
-Salva i dati del "Daily Check-in" per tracciare l'umore dell'utente nel tempo.
-
-| Campo     | Tipo      | Descrizione                                   |
-| :---      | :---      | :---                                          |
-| `id`      | INTEGER   | Chiave primaria                               |
-| `userId`  | INTEGER   | Identificativo dell'utente                    |
-| `mood`    | TEXT      | Valori: HAPPY, NEUTRAL, SAD, STRESSED         |
-| `date`    | TEXT      | Data del check-in (Timestamp ISO)             |  
-
----
-
-### 5. Tabella `messages`
-Gestisce lo storico della chat per ogni specifico evento.
-
-| Campo         | Tipo      | Descrizione                                   |
+| Field         | Type      | Description                                   |
 | :---          | :---      | :---                                          |
-| `id`          | INTEGER   | Chiave primaria                               |
-| `eventId`     | INTEGER   | Foreign Key (collega il messaggio all'evento) |
-| `userId`      | INTEGER   | Chi ha inviato il messaggio                   |
-| `username`    | TEXT      | Nome visualizzato                             |
-| `text`        | TEXT      | Contenuto del messaggio                       |
-| `createdAt`   | TEXT      | Orario di invio                               |
+| `userId`      | INTEGER   | User identifier (FK)                          |
+| `eventId`     | INTEGER   | Event identifier (FK)                         |
+| `joinStatus`  | INTEGER   | 0: Not joined/left, 1: Joined                 |
+
+### 4. `checkins`
+Daily check-in data to track user mood
+
+| Field     | Type      | Description                                   |
+| :---      | :---      | :---                                          |
+| `id`      | INTEGER   | Primary key                                   |
+| `userId`  | INTEGER   | User identifier (FK)                          |
+| `mood`    | TEXT      | Values: HAPPY, NEUTRAL, SAD, STRESSED         |
+| `date`    | TEXT      | Check-in date (ISO timestamp)                 |
+
+### 5. `messages`
+Chat history for each event
+
+| Field       | Type      | Description                                   |
+| :---        | :---      | :---                                          |
+| `id`        | INTEGER   | Primary key                                   |
+| `eventId`   | INTEGER   | Event FK                                      |
+| `userId`    | INTEGER   | Sender user FK                                |
+| `userName`  | TEXT      | Display name                                  |
+| `text`      | TEXT      | Message content                               |
+| `createdAt` | TEXT      | Sent timestamp (ISO)                          |
+
+### 6. `reviews`
+Reviews for organizers after past events
+
+| Field         | Type      | Description                                 |
+| :---          | :---      | :---                                        |
+| `id`          | INTEGER   | Primary key                                 |
+| `eventId`     | INTEGER   | Event reviewed (FK)                         |
+| `reviewerId`  | INTEGER   | Reviewer user ID (FK)                       |
+| `organizerId` | INTEGER   | Organizer user ID (FK)                      |
+| `rating`      | REAL      | Star rating (1-5, decimals allowed)         |
+
+
+## API Documentation
+
+All responses are in JSON format. Below is a detailed description of each endpoint, including request/response bodies and possible error messages.
 
 ---
 
-### 6. Tabella `reviews`
-Per le recensioni degli organizzatori dopo un evento passato.
+### Users
 
-| Campo        | Tipo      | Descrizione                                 |
-| :---         | :---      | :---                                        |
-| `id`         | INTEGER   | Chiave primaria                             |
-| `eventId`    | INTEGER   | Evento a cui si riferisce la review         |
-| `reviewerId` | INTEGER   | Identificativo di chi lascia la recensione  | 
-| `organizerId`| INTEGER   | Identificativo dell'organizzatore           |
-| `rating`     | REAL      | Numero di stelle (1-5, decimali ammessi)    |
+#### Create a new user
+**POST** `/api/users`
+
+**Request Body:**
+```
+{
+    "username": "MarioRossi",
+    "name": "Mario",
+    "surname": "Rossi"
+}
+```
+
+**Response:**
+```
+{
+    "id": 1,
+    "username": "MarioRossi",
+    "name": "Mario",
+    "surname": "Rossi",
+    "avgScore": 0,
+    "streak": 0,
+    "lastCheckin": null
+}
+```
+
+**Error Responses:**
+- 409: `{ "error": "Username already taken" }`
+- 400: `{ "error": "[Field] is required" }`
+- 500: `{ "error": "Internal server error" }`
+
+#### Get user profile
+**GET** `/api/users/:id`
+
+**Response:**
+```
+{
+    "id": 1,
+    "username": "MarioRossi",
+    "avgScore": 4.8,
+    "streak": 10,
+    "lastCheckin": "2025-10-20T07:00:00.000Z"
+}
+```
+
+**Error Responses:**
+- 404: `{ "error": "User not found" }`
+- 500: `{ "error": "Internal server error" }`
+
+---
+
+### Events
+
+#### Get all events
+**GET** `/api/events`
+
+**Query Params:**
+- `type=history&userId=X` (for user event history)
+
+**Response:**
+```
+[
+    {
+        "id": 1,
+        "title": "Sunrise Yoga",
+        "type": "nature",
+        "description": "...",
+        "date": "2025-10-20T07:00:00.000Z",
+        "location": "Central Park",
+        "latitude": 40.785,
+        "longitude": -73.968,
+        "organizerId": 1,
+        "organizerScore": 4.8,
+        "maxParticipants": 10,
+        "numParticipants": 5
+    }
+]
+```
+
+**Error Responses:**
+- 500: `{ "error": "Internal server error" }`
+
+#### Create a new event
+**POST** `/api/events`
+
+**Request Body:**
+```
+{
+    "title": "Soccer Match",
+    "description": "5 vs 5",
+    "type": "leisure",
+    "date": "2025-11-10T19:00:00.000Z",
+    "location": "Sports Field",
+    "latitude": 45.4642,
+    "longitude": 9.1900,
+    "organizerId": 1,
+    "maxParticipants": 10
+}
+```
+
+**Response:**
+Returns the created event object (see above).
+
+**Error Responses:**
+- 404: `{ "error": "Organizer not found" }`
+- 400: `{ "error": "[Field] is required" }`, `{ "error": "Event must be in the future" }`, etc.
+- 500: `{ "error": "Internal server error" }`
 
 
-## Riepilogo API
+#### Get event details
+**GET** `/api/events/:id`
 
-| Metodo    | Endpoint                | Descrizione breve           | Query Params / Note                                         |
-| :---      | :---                    | :---                        | :---                                                        |
-| **GET**   | `/api/events`           | Ottieni lista eventi        | Default: futuri. Usa `?type=history&userId=X` per i passati.|
-| **POST**  | `/api/events`           | Crea un nuovo evento        | Richiede `organizerId`.                                     |
-| **GET**   | `/api/events/:id`       | Dettaglio singolo evento    | Include `organizerScore`.                                   |
-| **DELETE**| `/api/events/:id`       | Cancella singolo evento     | Richiede `eventId`.                                         |
-| **PATCH** | `/api/events/:id`       | Modifica un evento          | Aggiorna solo i campi inviati.                              |
-| **POST**  | `/api/events/:id/join`  | Toggle Partecipazione       | Funziona come interruttore (Join / Leave).                  |
-| **GET**   | `/api/events/:id/status`| Verifica status iscrizione  | Restituisce `{ joined: true/false }`.                       |
-| **POST**  | `/api/checkin`          | Invia check-in              | Restituisce eventi suggeriti.                               |
-| **GET**   | `/api/chat/:eventId`    | Messaggi chat evento        | -                                                           |
-| **POST**  | `/api/chat`             | Invia messaggio chat        | Richiede `userId` e `eventId`.                              |
-| **POST**  | `/api/reviews`          | Crea Recensione             | Aggiorna media voto Organizzatore.                          |
-| **GET**   | `/api/reviews/event/:id`| Leggi Recensioni            | Lista recensioni per quell'evento.                          |
-| **POST**  | `/api/users`            | Crea Utente                 | -                                                           |
-| **GET**   | `/api/users/:id`        | Info Utente                 | Include `avgScore` aggiornato.                              |
+**Request Body:**
+None
 
-Per dettagli e payload vedi le sezioni successive.
+**Returns:**
+Event object (see above), including `organizerScore`.
 
-## API Endpoints (REST)
+**Error Responses:**
+- 404: `{ "error": "Event not found" }`
+- 500: `{ "error": "Internal server error" }`
 
-Tutte le risposte sono in formato JSON.
 
-### 1. Utenti (Users)
+#### Update an event
+**PATCH** `/api/events/:id`
 
-* **Crea un nuovo utente**
-    * **POST** `/api/users`
-    * **Body:**
-        ```json
-        {
-          "username": "MarioRossi",
-          "name": "Mario",
-          "surname": "Rossi"
-        }
-        ```
+**Request Body:**
+Partial event object (only fields to update).
 
-* **Ottieni Profilo Utente**
-    Restituisce l'utente con il suo `avgScore` (Punteggio reputazione) aggiornato.
-    * **GET** `/api/users/:id`
-    * **Risposta:**
-        ```json
-        {
-          "id": 1,
-          "username": "MarioRossi",
-          "avgScore": 4.8,
-          "streak": 10,
-          "lastCheckin": "2025-10-20T07:00:00.000Z"
-        }
-        ```
+**Returns:**
+Updated event object.
 
-### 2. Eventi (Events)
+**Error Responses:**
+- 404: `{ "error": "Event not found or no changes made" }`
+- 400: `{ "error": "Cannot reduce maxParticipants" }`, etc.
+- 500: `{ "error": "Internal server error" }`
 
-* **Ottieni tutti gli eventi**
-    Usato per Home, Mappa e Calendario.
-    * **GET** `/api/events` (Eventi Futuri)
-    * **GET** `/api/events?type=history&userId=1` (Storico Eventi Utente)
-    * **Risposta:**
-        ```json
-        [
-          {
-            "id": 1,
-            "title": "Sunrise Yoga",
-            "type": "nature",
-            "date": "2025-10-20T07:00:00.000Z",
-            "latitude": 40.785,
-            "longitude": -73.968,
-            "organizerId": 1,
-            "organizerScore": 4.8, 
-            "numParticipants": 5
-          }
-        ]
-        ```
 
-* **Crea un nuovo evento**
-    * **POST** `/api/events`
-    * **Body:**
-        ```json
-        {
-          "title": "Partita Calcetto",
-          "description": "5 vs 5",
-          "type": "leisure",
-          "date": "2025-11-10T19:00:00.000Z",
-          "location": "Campo Sportivo",
-          "latitude": 45.4642,
-          "longitude": 9.1900,
-          "organizerId": 1,
-          "maxParticipants": 10
-        }
-        ```
+#### Delete an event
+**DELETE** `/api/events/:id`
 
-* **Modifica Evento**
-    Aggiorna solo i campi forniti.
-    * **PATCH** `/api/events/:id`
-    * **Body:**
-        ```json
-        {
-          "title": "Partita Calcetto (Annullata)",
-          "maxParticipants": 12
-        }
-        ```
+**Request Body:**
+```
+{
+    "userId": 1
+}
+```
 
-* **Cancella Evento**
-    Cancella un singolo evento
-    * **DELETE** `/api/events/:id`
-    * **Risposta:**
-        ```json
-        {
-          "success": true,
-          "message": "Event deleted successfully"
-        }
-        ```
+**Returns:**
+```
+{
+    "success": true,
+    "message": "Event deleted successfully"
+}
+```
 
-* **Gestione Partecipazione (Join/Leave)**
-    Funziona come un interruttore: se l'utente non c'è, entra. Se c'è, esce.
-    * **POST** `/api/events/:id/join`
-    * **Body:** `{ "userId": 1 }`
+**Error Responses:**
+- 404: `{ "error": "Event not found" }`
+- 403: `{ "error": "Only the organizer can delete this event" }`
+- 500: `{ "error": "Internal server error" }`
 
-* **Verifica Stato Partecipazione**
-    * **GET** `/api/events/:id/status?userId=1`
-    * **Risposta:** `{ "joined": true }`
 
-### 3. Daily Check-in
+#### Join/Leave event (toggle)
+**POST** `/api/events/:id/join`
 
-* **Invia umore**
-  Restituisce automaticamente eventi suggeriti basati sul mood:  
-    Se il mood è 'HAPPY' restituisce eventi di tipo 'Party', 'Sports', 'Games'.  
-    Se il mood è 'SAD' restituisce eventi di tipo 'Food & Drinks', 'Nature', 'Leisure'.  
-    Se il mood è 'STRESSED' restituisce eventi di tipo 'Wellness', 'Nature', 'Culture'.  
-    Se il mood è 'NEUTRAL' restituisce eventi di tipo 'Food & Drinks', 'Leisure', 'Culture', 'Games'.  
+**Request Body:**
+```
+{
+    "userId": 1
+}
+```
 
-    * **POST** `/api/checkin`
-    * **Body:**
-        ```json
-        {
-          "userId": 1,
-          "mood": "HAPPY",
-          "date": "2025-10-20T09:00:00.000Z"
-        }
-        ```
-    * **Risposta:**
-        ```json
-        {
-          "message": "Check-in saved",
-          "suggestedEvents": [ ... ]
-        }
-        ```
+**Returns:**
+```
+{
+    "joined": true
+}
+```
 
-### 4. Chat
+**Error Responses:**
+- 404: `{ "error": "User not found" }`, `{ "error": "Event not found" }`
+- 400: `{ "error": "Event is full" }`, `{ "error": "Cannot join a past event" }`
+- 500: `{ "error": "Internal server error" }`
 
-* **Ottieni messaggi evento**
-    * **GET** `/api/chat/:eventId`
 
-* **Invia messaggio**
-    * **POST** `/api/chat`
-    * **Body:**
-        ```json
-        {
-          "eventId": 1,
-          "userId": 1,
-          "userName": "Mario",
-          "text": "Ciao a tutti!"
-        }
-        ```
+#### Check participation status
+**GET** `/api/events/:id/status?userId=1`
 
-### 5. Recensioni
+**Request Body:**
+None
 
-* **Invia recensione**
-    La recensione è assegnata all'organizzatore dell'evento. Aggiorna in tempo reale la sua reputazione.
-    * **POST** `/api/reviews`
-    * **Body:**
-        ```json
-        {
-          "eventId": 1,
-          "reviewerId": 2,
-          "organizerId": 1,
-          "rating": 5
-        }
-        ```
+**Returns:**
+```
+{
+    "joined": true
+}
+```
 
-* **Leggi recensioni evento**
-    * **GET** `/api/reviews/event/:eventId`
+**Error Responses:**
+- 500: `{ "error": "Internal server error" }`
+
+---
+
+### Daily Check-in
+
+
+#### Submit mood check-in
+**POST** `/api/checkin`
+
+**Request Body:**
+```
+{
+    "userId": 1,
+    "mood": "HAPPY",
+    "date": "2025-10-20T09:00:00.000Z"
+}
+```
+
+**Returns:**
+```
+{
+    "message": "Check-in saved",
+    "suggestedEvents": [ /* array of event objects */ ]
+}
+```
+
+**Error Responses:**
+- 500: `{ "error": "Internal server error" }`
+
+#### Check if user has checked in today
+**GET** `/api/checkin/today/:userId`
+
+**Request Body:**
+None
+
+**Returns:**
+```
+{
+    "hasCheckedInToday": true
+}
+```
+
+**Error Responses:**
+- 500: `{ "error": "Internal server error" }`
+
+#### Get today's check-in details
+**GET** `/api/checkin/today/details/:userId`
+
+**Request Body:**
+None
+
+**Returns:**
+Check-in object for today or null:
+```
+{
+    "id": 1,
+    "userId": 1,
+    "mood": "HAPPY",
+    "date": "2025-10-20T09:00:00.000Z"
+}
+```
+or `null` if not checked in.
+
+**Error Responses:**
+- 500: `{ "error": "Internal server error" }`
+
+
+#### Get suggested events by mood
+**GET** `/api/checkin/suggested/:userId/:mood`
+
+**Request Body:**
+None
+
+**Returns:**
+```
+{
+    "suggestedEvents": [ /* array of event objects */ ]
+}
+```
+
+**Error Responses:**
+- 500: `{ "error": "Internal server error" }`
+
+---
+
+### Chat
+
+
+#### Get messages for an event
+**GET** `/api/chat/:eventId`
+
+**Request Body:**
+None
+
+**Returns:**
+Array of message objects for the event:
+```
+[
+    {
+        "id": 1,
+        "eventId": 1,
+        "userId": 2,
+        "userName": "Luigi",
+        "text": "Welcome!",
+        "createdAt": "2025-10-20T10:00:00.000Z"
+    }
+]
+```
+
+**Error Responses:**
+- 404: `{ "error": "Event not found" }`
+- 500: `{ "error": "Internal server error" }`
+
+
+#### Send a chat message
+**POST** `/api/chat`
+
+**Request Body:**
+```
+{
+    "eventId": 1,
+    "userId": 1,
+    "userName": "Mario",
+    "text": "Hello everyone!"
+}
+```
+
+**Returns:**
+The created message object:
+```
+{
+    "id": 1,
+    "eventId": 1,
+    "userId": 1,
+    "userName": "Mario",
+    "text": "Hello everyone!",
+    "createdAt": "2025-10-20T10:00:00.000Z"
+}
+```
+
+**Error Responses:**
+- 404: `{ "error": "Event not found" }`, `{ "error": "User not found" }`
+- 400: `{ "error": "Message text cannot be empty" }`
+- 500: `{ "error": "Internal server error" }`
+
+---
+
+### Reviews
+
+
+#### Create a review
+**POST** `/api/reviews`
+
+**Request Body:**
+```
+{
+    "eventId": 1,
+    "reviewerId": 2,
+    "organizerId": 1,
+    "rating": 5
+}
+```
+
+**Returns:**
+The created review object:
+```
+{
+    "id": 1,
+    "eventId": 1,
+    "reviewerId": 2,
+    "organizerId": 1,
+    "rating": 5
+}
+```
+
+**Error Responses:**
+- 404: `{ "error": "Event not found" }`
+- 400: `{ "error": "Rating must be between 1 and 5" }`, `{ "error": "You already reviewed this event" }`, etc.
+- 403: `{ "error": "You cannot review your own event" }`
+- 500: `{ "error": "Internal server error" }`
+
+
+#### Get reviews for an event
+**GET** `/api/reviews/event/:eventId`
+
+**Request Body:**
+None
+
+**Returns:**
+Array of review objects for the event:
+```
+[
+    {
+        "id": 1,
+        "eventId": 1,
+        "reviewerId": 2,
+        "organizerId": 1,
+        "rating": 5
+    }
+]
+```
+
+**Error Responses:**
+- 500: `{ "error": "Internal server error" }`
 
 ---
 
 ## WebSocket (Real-time Chat)
 
-Il server utilizza **WebSocket nativi** (libreria `ws`) sulla porta `8080`.
-Il client deve connettersi e inviare messaggi come stringhe JSON.
+The server uses native **WebSocket** (`ws` library) on port `8080`.
+The client must connect and send messages as JSON strings.
 
-* **Connessione**
-  URL: `ws://localhost:8080`
+### Connection
+URL: `ws://localhost:8080`
 
-* **Join Event (Entrare in una chat)**
-    Appena connesso, il client deve inviare questo payload JSON per ricevere i messaggi di uno specifico evento.
-    ```json
-    {
-      "type": "join",
-      "eventId": 1
-    }
-    ```
+### Join Event (enter a chat)
+Immediately after connecting, the client must send this JSON payload to join a specific event chat:
+```
+{
+    "type": "join",
+    "eventId": 1
+}
+```
 
-* **Send Message (Inviare un messaggio)**
-    ```json
-    {
-      "type": "chat",
-      "eventId": 1,
-      "userId": 1,
-      "userName": "Mario",
-      "text": "Ciao a tutti!",
-      "createdAt": "2025-10-20T10:00:00.000Z"
-    }
-    ```
+### Send Message
+```
+{
+    "type": "chat",
+    "eventId": 1,
+    "userId": 1,
+    "userName": "Mario",
+    "text": "Hello everyone!",
+    "createdAt": "2025-10-20T10:00:00.000Z"
+}
+```
 
-* **Receive Message (Ricezione)**
-    Il server invierà al client messaggi JSON con questa struttura:
-    ```json
-    {
-      "type": "chat",
-      "eventId": 1,
-      "userId": 2,
-      "userName": "Luigi",
-      "text": "Benvenuti!",
-      "createdAt": "..."
-    }
-    ```
+### Receive Message
+The server will send clients JSON messages with this structure:
+```
+{
+    "type": "chat",
+    "eventId": 1,
+    "userId": 2,
+    "userName": "Luigi",
+    "text": "Welcome!",
+    "createdAt": "..."
+}
+```

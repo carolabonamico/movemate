@@ -6,6 +6,10 @@
     "scheme": "movemate",
     "orientation": "portrait",
     "icon": "./assets/images/movemate-icon.png",
+    "description": "A mobile application to connect people for local events and activities.",
+    "assetBundlePatterns": [
+      "assets/images/*"
+    ],
     "web": {
       "output": "static",
       "favicon": "./assets/images/movemate-icon.png"

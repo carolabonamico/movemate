@@ -47,18 +47,7 @@ app.use((err, req, res, next) => {
 
 // Root endpoint
 app.get('/', (req, res) => {
-  res.json({
-    message: 'Welcome to MoveMate API',
-    endpoints: [
-      'GET /api/events',
-      'POST /api/events',
-      'POST /api/checkin',
-      'GET /api/chat/:eventId',
-      'POST /api/chat',
-      'POST /api/reviews',
-      'POST /api/users' // <--- Aggiunto alla documentazione
-    ]
-  });
+  res.status(200).send('Welcome to MoveMate API');
 });
 
 // WebSocket server for real-time chat
@@ -128,3 +117,5 @@ server.listen(PORT, '0.0.0.0', () => {
   console.log(`Server running on http://localhost:${PORT}`);
   console.log(`WebSocket server running on ws://localhost:${WS_PORT}`);
 });
+
+module.exports = server;
