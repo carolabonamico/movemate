@@ -9,7 +9,7 @@ type EventsContextType = {
     suggestedEvents: Event[];
     loadUpcomingEvents: () => void;
     loadPastEvents: () => void;
-    planEvent: (newEvent: NewEvent) => void;
+    planEvent: (newEvent: NewEvent) => Promise<number | undefined>;
     getEventDetails: (eventID: number) => Promise<Event | undefined>;
     editEvent: (editedEvent: Event) => void;
     toggleJoinEvent: (eventID: number) => void;
@@ -92,7 +92,7 @@ export const EventsProvider: React.FC<{ children: React.ReactNode }> = ({ childr
                     setUpcomingEvents(prev => [...prev, eventWithOrganizer]);
                 }
                 
-                return createdEvent.id; 
+                return createdEvent.id;
             }
             else{
                 const error = await res.json();

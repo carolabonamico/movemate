@@ -1,18 +1,18 @@
+import DateTimePicker from '@react-native-community/datetimepicker';
 import { useContext, useRef, useState } from "react";
 import { ActivityIndicator, Image, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
-import DateTimePicker from '@react-native-community/datetimepicker';
 
 import { LoadingScreen } from "@/assets/components/loadingScreen";
 import { defaultFontFamily } from "@/assets/utils/fonts";
+import { CommonActions } from "@react-navigation/native";
+import { useNavigation } from "expo-router";
+import { horizontalScale, moderateScale, verticalScale } from "../../assets/utils/dimensions";
 import { useEvents } from "../../assets/utils/eventsContext";
 import { validateInputs } from "../../assets/utils/inputValidator";
 import { UserContext } from "../../assets/utils/userContext";
 import type { NewEvent } from "../data";
 import { eventTypes } from "../data";
-import { horizontalScale, moderateScale, verticalScale } from "../../assets/utils/dimensions";
-import { useNavigation } from "expo-router";
-import { CommonActions } from "@react-navigation/native";
 
 export default function PlanEventScreen() {
     const { user } = useContext(UserContext)!;
@@ -138,7 +138,7 @@ export default function PlanEventScreen() {
             setTimeout(() => {
                 setShowSuccess(false);
 
-                if (result) {
+                if (result !== undefined) {
                     navigation.dispatch(
                         CommonActions.reset({
                             index: 1,

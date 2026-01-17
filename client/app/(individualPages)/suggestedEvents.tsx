@@ -1,19 +1,19 @@
-import { horizontalScale, verticalScale, moderateScale } from "@/assets/utils/dimensions";
+import { horizontalScale, moderateScale, verticalScale } from "@/assets/utils/dimensions";
+import { Ionicons } from "@expo/vector-icons";
+import { LinearGradient } from 'expo-linear-gradient';
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useContext, useEffect, useRef, useState } from "react";
 import { Animated, Easing, FlatList, NativeScrollEvent, NativeSyntheticEvent, SafeAreaView, StyleSheet, Text, View } from "react-native";
 import { EventCard } from "../../assets/components/eventCard";
 import { useEvents } from "../../assets/utils/eventsContext";
 import { UserContext } from "../../assets/utils/userContext";
-import { LinearGradient } from 'expo-linear-gradient';
-import { Ionicons } from "@expo/vector-icons";
 import type { Event } from "../data";
 
 export default function SuggestedEventsScreen() {
     const router = useRouter();
     const params = useLocalSearchParams();
     const { suggestedEvents } = useEvents();
-    const user = useContext(UserContext);
+    const { user } = useContext(UserContext)!;
 
     const [isAtTop, setIsAtTop] = useState(true);
     const bounceValue = useRef(new Animated.Value(0)).current;
