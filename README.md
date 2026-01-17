@@ -16,6 +16,13 @@ The project is divided into two main parts:
 
 ## Setup
 
+### Root Directory
+
+First, install the dependencies in the root directory:
+```bash
+npm install
+```
+
 ### Server
 
 1.  Navigate to the `server` directory:
