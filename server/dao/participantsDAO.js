@@ -4,7 +4,7 @@ const eventsDAO = require('./eventsDAO');
 class ParticipantsDAO {
   
   async toggleJoinEvent(userId, eventId) {
-    return new Promise(async (resolve, reject) => {
+    return new Promise((resolve, reject) => {
       db.get('SELECT joinStatus FROM participants WHERE userId = ? AND eventId = ?', [userId, eventId], (err, row) => {
         if (err) return reject(err);
 

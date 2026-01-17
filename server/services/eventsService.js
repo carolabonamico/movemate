@@ -8,7 +8,7 @@ class EventsService {
     if (filterType === 'history' && userId) {
         return await eventsDAO.getHistoryEvents(userId);
     } else {
-        return await eventsDAO.getUpcomingEvents();
+        return await eventsDAO.getUpcomingEvents(null, 10);
     }
   }
 

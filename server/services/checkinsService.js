@@ -1,7 +1,6 @@
 const checkinsDAO = require('@dao/checkinsDAO'); 
 const eventsDAO = require('@dao/eventsDAO');
 const usersDAO = require('@dao/usersDAO');
-const participantsDAO = require('@dao/participantsDAO');
 const dayjs = require('dayjs');
 
 class CheckinsService {
@@ -79,7 +78,7 @@ class CheckinsService {
   }
 
   async generateSuggestedEvents(frontendMood, checkinDate, userId) {
-    const allEvents = await eventsDAO.getUpcomingEvents();
+    const allEvents = await eventsDAO.getUpcomingEvents(userId);
     
     const referenceDate = checkinDate ? new Date(checkinDate) : new Date();
 
@@ -118,19 +117,7 @@ class CheckinsService {
         return [];
     }
 
-    const eventsWithParticipation = await Promise.all(
-        suggestions.map(async (event) => {
-            try {
-                const status = await participantsDAO.getParticipantStatus(event.id, userId);
-                return { ...event, joined: !!(status && status.joined) };
-            }
-            catch (error) {
-                throw new Error("Error fetching participation status during check-in:");
-            }
-        })
-    );
-
-    suggestions = eventsWithParticipation.filter(e => !e.joined).sort(() => 0.5 - Math.random());
+    suggestions = suggestions.sort(() => 0.5 - Math.random());
     return suggestions.slice(0, 5);
   }
 }

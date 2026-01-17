@@ -125,17 +125,33 @@ class EventsDAO {
     });
   }
 
-  async getUpcomingEvents() {
+  async getUpcomingEvents(userId = null, limit = null) {
     return new Promise((resolve, reject) => {
       const now = new Date().toISOString();
-      const sql = `
+      let sql = `
         SELECT e.*, u.username AS organizerUsername, u.name AS organizerName, u.surname AS organizerSurname, u.avgScore AS organizerScore
         FROM events e
         JOIN users u ON e.organizerId = u.id
         WHERE e.date >= ?
-        ORDER BY e.date ASC
       `;
-      db.all(sql, [now], (err, rows) => {
+      const params = [now];
+
+      if (userId) {
+        sql += ` AND NOT EXISTS (
+          SELECT 1 FROM participants p 
+          WHERE p.eventId = e.id AND p.userId = ? AND p.joinStatus = 1
+        )`;
+        params.push(userId);
+      }
+
+      sql += ` ORDER BY e.date ASC`;
+
+      if (limit) {
+        sql += ` LIMIT ?`;
+        params.push(limit);
+      }
+
+      db.all(sql, params, (err, rows) => {
         if (err) reject(err);
         else resolve(rows);
       });
