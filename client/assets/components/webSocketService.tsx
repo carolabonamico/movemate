@@ -11,14 +11,12 @@ class WebSocketService {
     readonly maxReconnectAttempts: number = 5;
 
     static getInstance(): WebSocketService {
-        if (!WebSocketService.instance) {
-            WebSocketService.instance = new WebSocketService();
-        }
+        WebSocketService.instance ??= new WebSocketService();
         return WebSocketService.instance;
     }
 
     connect(): void {
-        if (this.socketRef) {
+        if (this.socketRef && this.isConnected) {
             return;
         }
 
@@ -28,6 +26,7 @@ class WebSocketService {
             console.log('WebSocket connected');
             this.isConnected = true;
             this.reconnectAttempts = 0;
+            this.executeCallback('connected', { type: 'connected' });
         };
 
         this.socketRef.onmessage = (m: MessageEvent) => {

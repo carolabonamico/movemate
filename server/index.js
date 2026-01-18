@@ -77,8 +77,10 @@ wss.on('connection', function connection(ws, req) {
 
             } else if (data.type === 'chat') {
                 // Broadcast chat message to all in the room
-                const eventId = ws.eventId;
+                const eventId = data.eventId;
+                console.log(`Broadcasting chat message to event ${eventId}`);
                 if (rooms[eventId]) {
+                    console.log(`Room has ${rooms[eventId].length} clients`);
                     rooms[eventId].forEach(client => {
                         if (client.readyState === WebSocket.OPEN) {
                             client.send(JSON.stringify({
@@ -91,6 +93,8 @@ wss.on('connection', function connection(ws, req) {
                             }));
                         }
                     });
+                } else {
+                    console.log(`No room found for event ${eventId}`);
                 }
             }
         } catch (error) {
