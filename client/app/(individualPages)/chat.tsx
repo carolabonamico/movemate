@@ -112,13 +112,6 @@ export default function ChatRoom() {
             })
             .catch(error => console.error('Error loading messages:', error));
 
-        webSocketService.connect();
-        
-        const connectedCallback = () => {
-            console.log('Connected, joining event:', eventId);
-            webSocketService.joinEvent(eventId);
-        };
-
         const messageCallback = (data: any) => {
             if (data.type === 'chat') {
                 setMessages(prevMessages => [...prevMessages, {
@@ -131,11 +124,15 @@ export default function ChatRoom() {
             }
         };
 
-        webSocketService.addCallback('connected', connectedCallback);
+        const connectedCallback = () => {
+            console.log('Connected, joining event:', eventId);
+            webSocketService.joinEvent(eventId);
+        };
+
         webSocketService.addCallback('chat', messageCallback);
+        webSocketService.addCallback('connected', connectedCallback);
         
-        // Se già connesso, fai join immediatamente
-        setTimeout(() => webSocketService.joinEvent(eventId), 100);
+        webSocketService.connect();
 
         return () => {
             webSocketService.removeCallback('connected', connectedCallback);

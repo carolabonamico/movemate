@@ -17,6 +17,13 @@ class WebSocketService {
 
     connect(): void {
         if (this.socketRef && this.isConnected) {
+            // Già connesso, notifica subito
+            this.executeCallback('connected', { type: 'connected' });
+            return;
+        }
+
+        if (this.socketRef) {
+            // Connessione in corso
             return;
         }
 
